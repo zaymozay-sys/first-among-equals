@@ -1,2 +1,16 @@
-# first-among-equals
-First Among Equals — tactical fantasy RPG with PvE and PvP battles
+# Первый среди равных / First Among Equals
+
+Тактическая фэнтези RPG: PvE и PvP на поле 6×6 (предварительно), без карты путешествий. Отдельная игра, не замена «Хрупкого мира».
+
+Статус: проектирование; игрового релиза нет.
+
+- [Концепция и механики](docs/design.md)
+- [Решения и открытые вопросы](docs/decisions.md)
+- [Архитектура](docs/architecture.md)
+- [Баланс и экономика](docs/balance.md)
+- [Художественный стиль](docs/art-spec.md)
+- [Дорожная карта](docs/roadmap.md)
+- [Передача работы](HANDOFF.md)
+- [История изменений](CHANGELOG.md)
+
+Общее ядро: [game-core](https://github.com/zaymozay-sys/game-core). Исходная игра ХМ не изменяется в рамках начального этапа ПСР.
