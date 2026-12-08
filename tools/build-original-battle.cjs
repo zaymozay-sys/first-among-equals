@@ -14,7 +14,7 @@ let html=replaceOnce(src,'<head>','<head>\n<script src="psr-isolation.js"></scri
 html=html.replace(/<link rel="manifest"[^>]*>/,'').replace(/<script src="js\/(?:update|devjump)\.js[^"]*"><\/script>/g,'');
 html=replaceOnce(html,'<title>Хрупкий мир — три в ряд</title>','<title>Первый среди равных — оригинальный бой (тест)</title>');
 html=html.replace('<body class="mode-map">','<body class="mode-map psr-original-battle">');
-html=html.replace('</head>','<style>body.psr-original-battle #map-view,body.psr-original-battle #splash{display:none!important}</style></head>');
+html=html.replace('</head>','<link rel="stylesheet" href="psr-lobby.css"><style>body.psr-original-battle #map-view,body.psr-original-battle #splash{display:none!important}</style></head>');
 // Preserve all original combat UI, all original CSS and game.js. Only boot routing changes.
 let boot=fs.readFileSync(path.join(out,'js/boot.js'),'utf8');
 boot=replaceOnce(boot,'buildSpellbar();','PSRPrepare();\nbuildSpellbar();');
@@ -25,6 +25,7 @@ html=html.replace(/(<script src="js\/boot\.js[^"]*"><\/script>)/,'<script src="p
 fs.writeFileSync(path.join(out,'index.html'),html);
 fs.copyFileSync(path.join(root,'dev/psr-isolation.js'),path.join(out,'psr-isolation.js'));
 fs.copyFileSync(path.join(root,'dev/psr-battle-host.js'),path.join(out,'psr-battle-host.js'));
+fs.copyFileSync(path.join(root,'dev/psr-lobby.css'),path.join(out,'psr-lobby.css'));
 for(const [file,r] of Object.entries(manifest.files))if(r.source!=='index.html')assert.equal(hash(fs.readFileSync(path.join(out,r.source))),r.blob,file);
 for(const [p,sha] of Object.entries(manifest.originalArt))assert.equal(hash(fs.readFileSync(path.join(out,p))),sha,p);
 fs.writeFileSync(path.join(out,'SOURCE.txt'),'Test only. Original HM source '+manifest.commit+'; original game.js, styles and artwork are unchanged. Only boot routing and isolated test profile. No real progression or elixir drop yet.\n');

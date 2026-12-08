@@ -1,0 +1,20 @@
+/* Draft selection lobby only. No battle styles are overridden. */
+body.psr-lobby{display:block;overflow:auto;height:auto;min-height:100vh;background:#17181b;color:#eadfc8}
+body.psr-lobby .game,body.psr-lobby #map-view{display:none!important}
+#psr-lobby{width:min(94%,780px);margin:24px auto 36px;font:15px/1.5 system-ui,sans-serif}
+#psr-lobby h1{font:500 clamp(24px,4vw,36px)/1.2 Georgia,serif;color:#e7c993;text-transform:none;letter-spacing:0;text-align:left}
+#psr-lobby h2{font:500 22px Georgia,serif;color:#e7c993;margin:0 0 10px}
+#psr-lobby p{margin:6px 0 12px;color:#c9c1b2}
+#psr-lobby .psr-panel{background:#24252a;border:1px solid #806544;border-radius:8px;padding:16px;display:flow-root;margin:12px 0}
+#psr-lobby [hidden]{display:none!important}
+#psr-lobby .psr-portrait{width:110px;float:left;margin:0 16px 10px 0}
+#psr-lobby .psr-portrait svg{display:block;width:100%;height:auto}
+#psr-lobby .psr-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#psr-lobby label{display:grid;gap:4px;min-width:0;color:#d9cfbd;font-size:13px}
+#psr-lobby select,#psr-lobby input{box-sizing:border-box;width:100%;min-width:0;background:#17181b;border:1px solid #756348;color:#f3ebda;border-radius:4px;padding:8px;font:inherit;min-height:40px}
+#psr-lobby .psr-arenas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#psr-lobby button{border:1px solid #a98c58;background:#34302a;color:#f2dec0;border-radius:5px;padding:12px;font:600 15px system-ui;min-height:44px;cursor:pointer}
+#psr-lobby button[aria-pressed=true],#psr-start{background:#665032!important;border-color:#e0bd77!important}
+#psr-start{width:100%;margin-top:6px}
+#psr-lobby #monster-search{margin-bottom:10px}
+@media(max-width:520px){#psr-lobby .psr-portrait{width:82px;margin-right:10px}#psr-lobby .psr-fields{clear:both;grid-template-columns:1fr 1fr}#psr-lobby .psr-fields label:last-child{grid-column:1/-1}}
