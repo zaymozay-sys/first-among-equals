@@ -20,6 +20,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright-core@1.51.1
       - run: npm run test:browser
+      - run: node tests/board-visual-parity.cjs
 
       - uses: actions/upload-artifact@v4
         if: always()
