@@ -30,7 +30,7 @@ async function api(url,body){
    if(v.turn!==(p==='/api/enemy'?'right':'left'))return fail('wrong-turn',v);
    if(p==='/api/action'&&!['swap','cast','faction','item'].includes(body.kind))return fail('invalid-command',v);
    const r=p==='/api/enemy'?session.autoStep():session.command(body.kind,body.payload);
-   return {ok:r.ok,error:r.reason,view:session.view('left')};
+   return {ok:r.ok,error:r.reason,view:session.view('left'),playback:r.playback||[]};
   }
   return fail('not-found');
  }catch(e){return fail(e instanceof RangeError?'invalid-selection':'invalid-request');}

@@ -1,9 +1,16 @@
 {
   "repository": "zaymozay-sys/game-core",
-  "commit": "036fe348fe977874303b6ceace63d9469361834c",
+  "commit": "1ab454e7b93cc7efd8d49a71318d3b74f047df43",
   "files": {
     "public/shared/board-surface.js": "74533e3832207dd28c3cc1317fec6921694ec335",
     "public/shared/board-surface.css": "c0f79bdcc2217f34fb38fe0d4ee48a91ec9a79c8",
-    "public/shared/sound.js": "ee21f70367af8b1e04d351bc315747ff1bfde285"
+    "public/shared/sound.js": "ee21f70367af8b1e04d351bc315747ff1bfde285",
+    "public/shared/board-playback.js": "c81e0049ce0787154fb5cb9e6c380d1060c3e12c",
+    "public/shared/engine.js": "d629fd66aca7ec5fee7ab89c0559b906ef1ce1ee"
+  },
+  "engineSource": {
+    "repository": "zaymozay-sys/first-among-equals",
+    "commit": "59c1630052cb06d9eeff576b0d841028744a74bc",
+    "path": "vendor/game-core/src/engine.cjs"
   }
 }

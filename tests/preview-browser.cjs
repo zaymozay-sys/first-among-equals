@@ -33,6 +33,7 @@ const server=http.createServer((req,res)=>{
    const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>Number(b.dataset.type)));
    const m=Engine.legalMoves(board)[0];assert.ok(m);
    await page.locator('#board .cell').nth(m.a).click();await page.locator('#board .cell').nth(m.b).click();
+   await page.locator('#board[data-phase=swap]').waitFor();await page.locator('#board[data-phase=clear]').waitFor();
    await page.locator('#feedback-content[data-revision]').waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.locator('#back').click();await page.locator('#hall').waitFor();

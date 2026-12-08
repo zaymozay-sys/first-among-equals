@@ -125,7 +125,7 @@ body{background:radial-gradient(ellipse at 65% 0,#423021 0,#211f23 26%,#14171d 5
 /* Host layout only; the actual field is drawn by the pinned shared module. */
 #battle .arena-frame{position:relative;min-width:0;padding:14.106%}
 #battle .arena-ornament{display:none}
-#battle .board{--field:#241a10;--cell:#2c2013;--cell-line:#170f09;--bt3-board:url('art/ui/battle3-board-full.webp');background-image:url('art/gems/board.webp');background-size:cover;background-position:center}
+#battle .board{--field:#241a10;--cell:#2c2013;--cell-line:#170f09;--bt3-board:url('../art/ui/battle3-board-full.webp');background-image:url('art/gems/board.webp');background-size:cover;background-position:center}
 #battle .board .cell-bg i{background:rgba(10,11,14,.34);border-color:rgba(230,220,200,.10);opacity:1}
 #battle .board-input{position:absolute;inset:0;display:grid;grid-template:repeat(6,1fr)/repeat(6,1fr);z-index:6}
 #battle .board-input .cell{padding:0;margin:0;background:transparent;border:0;min-width:0;min-height:0;opacity:1;cursor:inherit;touch-action:none}
