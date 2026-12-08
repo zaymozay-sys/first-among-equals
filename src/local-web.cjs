@@ -56,7 +56,7 @@ function createLocalServer(){
      if(!['swap','cast','faction','item'].includes(b.kind)||!plain(b.payload)||!Object.keys(b).every(k=>['session','revision','kind','payload'].includes(k)))return respond(res,400,{error:'invalid-command'});
      r=s.command(b.kind,b.payload);
     }
-    return respond(res,r.ok?200:409,{ok:r.ok,error:r.reason,view:fullView(s)});
+    return respond(res,r.ok?200:409,{ok:r.ok,error:r.reason,view:fullView(s),animation:r.animation||[]});
    }
    return respond(res,404,{error:'not-found'});
   }catch(e){return respond(res,400,{error:e instanceof RangeError?'invalid-selection':'invalid-request'});}

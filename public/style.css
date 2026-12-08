@@ -133,3 +133,20 @@ body{background:radial-gradient(ellipse at 65% 0,#423021 0,#211f23 26%,#14171d 5
 #battle .duel-emblem img{display:block;width:100%;height:100%;object-fit:contain}
 #battle .hero-battle-art{background:radial-gradient(ellipse,#544330,#1a1b22 78%)}
 @media(max-width:640px){.hero-preview>img{height:100px}.hero-preview-info img{width:34px;height:34px}}
+
+/* HM gold board: original frame and original gems, six equal cells, 86% gem scale. */
+#battle .arena-frame{padding:14.106% 14.106%;border:0;background:transparent;box-shadow:none;border-radius:0}
+#battle .arena-ornament{display:none}
+#battle .board{position:relative;display:grid;gap:0;padding:0;border:0;border-radius:6px;overflow:visible;background:#241a10 url('/art/gems/board.webp') center/cover;box-shadow:none;touch-action:none;transition:filter .35s ease}
+#battle .board::after{content:'';position:absolute;inset:-19.65%;pointer-events:none;z-index:5;background:url('/art/ui/battle3-board-full.webp') center/100% 100% no-repeat}
+#battle .board.enemy-turn{filter:brightness(.5) saturate(.7)}
+#battle .cell,#battle .cell.empty{padding:0;background:#2c20138c;border:1px solid #170f098c;border-radius:0;overflow:visible;display:block}
+#battle .cell .gem{position:relative;display:grid;place-items:center;width:86%;height:86%;margin:7%;transition:transform .2s ease,filter .2s ease;pointer-events:none}
+#battle .cell img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #0008)}
+#battle .cell .value{right:-4%;bottom:-4%;min-width:24%;padding:0 3px;border-radius:7px;background:#101114;border:1px solid #b9bcc6;color:white;font-size:clamp(10px,1.9vmin,12px);font-weight:700;line-height:1.2;text-align:center}
+#battle .cell .value.x5{border-color:#ffc94d;color:#ffc94d}
+#battle .cell.selected{outline:none;background:#2c20138c;box-shadow:none;z-index:2}
+#battle .cell.selected .gem{transform:scale(1.12);filter:brightness(1.25)}
+#battle .cell.moving{z-index:3}
+#battle .cell.locked{background:#85858870;border-color:#b0b0b0}
+#battle .board.playing .cell{pointer-events:none}

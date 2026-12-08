@@ -77,6 +77,36 @@ function actionLabel(kind,payload){
  if(kind==='faction')return 'Герой · фракционный приём';
  return 'Герой · расходник';
 }
+function renderBoard(board,can=false){
+ const node=$('board');node.replaceChildren();
+ for(let i=0;i<36;i++){
+  const type=board.typ[i],value=board.val[i],b=el('button',null,'cell');b.type='button';b.disabled=!can;b.dataset.index=i;
+  const gem=el('span',null,'gem');
+  if(type===null){b.classList.add('veil');gem.textContent='?';b.setAttribute('aria-label','Скрытый камень');}
+  else if(type===-1){b.classList.add('empty');b.setAttribute('aria-label','Пустая клетка');}
+  else{const im=el('img');im.src='/art/gems/'+stoneKeys[type]+'.webp';im.alt='';gem.append(im);if(value>1)gem.append(el('span','×'+value,'value x'+value));b.setAttribute('aria-label',stoneNames[type]+' ×'+value);}
+  b.append(gem);
+  if(view.lockCol!==null&&i%6===view.lockCol)b.classList.add('locked');
+  if(selected===i)b.classList.add('selected');b.setAttribute('aria-pressed',String(selected===i));b.onclick=()=>cell(i);node.append(b);
+ }
+}
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function playFrames(list,g){
+ const node=$('board');if(!Array.isArray(list)||!list.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ node.classList.add('playing');
+ try{
+  for(const frame of list){
+   if(g!==generation)return;const tiles=[...node.querySelectorAll('.cell')];node.dataset.phase=frame.kind;
+   const jobs=[];
+   if(frame.kind==='clear'){for(const i of frame.cells){const gem=tiles[i]?.querySelector('.gem');if(gem)jobs.push(gem.animate([{transform:'scale(1)',opacity:1},{transform:'scale(1.35)',opacity:0}],{duration:200,fill:'forwards'}).finished.catch(()=>{}));}}
+   else if(frame.moves.length){
+    for(const [a,b] of frame.moves){const gem=tiles[a]?.querySelector('.gem');if(!gem||tiles[a].classList.contains('empty'))continue;const from=tiles[a].getBoundingClientRect(),to=tiles[b].getBoundingClientRect();tiles[a].classList.add('moving');jobs.push(gem.animate([{transform:'translate(0,0)'},{transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px)'}],{duration:250,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'}).finished.catch(()=>{}));}
+   }else{jobs.push(pause(150));}
+   if(jobs.length)await Promise.all(jobs);
+   if(g!==generation)return;renderBoard(frame.board);
+  }
+ }finally{if(g===generation){node.classList.remove('playing');delete node.dataset.phase;}}
+}
 function render(){
  if(!view)return;const left=view.fighters.left,right=view.fighters.right,can=!busy&&!view.result&&view.turn==='left';
  $('left-name').textContent=(factions[left.faction]||'Герой')+' · '+left.level+' ур.';$('right-name').textContent=view.opponent?.name||right.monsterId||'Противник';
@@ -86,14 +116,7 @@ function render(){
  $('turn').dataset.state=view.result?'finished':view.turn==='left'?'player':'enemy';
  $('left-name').closest('.fighter').dataset.active=String(!view.result&&view.turn==='left');
  $('right-name').closest('.fighter').dataset.active=String(!view.result&&view.turn==='right');
- $('board').replaceChildren();for(let i=0;i<36;i++){
-  const type=view.board.typ[i],value=view.board.val[i],b=el('button',null,'cell');b.type='button';b.disabled=!can;
-  if(type===null){b.classList.add('veil');b.textContent='?';b.setAttribute('aria-label','Скрытый камень');}
-  else if(type===-1){b.classList.add('empty');b.setAttribute('aria-label','Пустая клетка');}
-  else{const im=el('img');im.src='/art/gems/'+stoneKeys[type]+'.webp';im.alt='';b.append(im);if(value>1)b.append(el('span','×'+value,'value'));b.setAttribute('aria-label',stoneNames[type]+' ×'+value);}
-  if(view.lockCol!==null&&i%6===view.lockCol)b.classList.add('locked');
-  if(selected===i)b.classList.add('selected');b.setAttribute('aria-pressed',String(selected===i));b.onclick=()=>cell(i);$('board').append(b);
- }
+ $('board').classList.toggle('enemy-turn',view.turn==='right');renderBoard(view.board,can);
  $('items').replaceChildren();for(const [key,n] of Object.entries(left.bag||{})){
  const [kind,tier]=key.split(':'),label=kind==='health'?'Лечение':kind==='power'?'Сила':kind==='stones'?'Камни':key;
  $('items').append(actButton(label+(tier?' · '+tier:''),()=>send('item',{key}),!can||n<=0,{mark:kind==='health'?'✚':kind==='stones'?'◇':'✦',meta:'В наличии: '+n,tone:kind==='health'?'heal':'item',id:'item-'+key,art:['health','power','stones'].includes(kind)?'art/items/elx-'+kind+'.webp':undefined}));
@@ -107,19 +130,23 @@ function render(){
 function cell(i){if(busy||view.turn!=='left'||view.result)return;if(aim){const a=aim;if(a.kind==='tide'){const type=view.board.typ[i];if(![0,1,2].includes(type))return;if(a.from===null){a.from=type;$('hint').textContent='Прилив: выберите другой цвет на поле.';return;}if(type===a.from)return;aim=null;send('cast',{spell:'tide',from:a.from,to:type});return;}aim=null;send(a.kind,a.spell?{spell:a.spell,cell:i}:{cell:i});return;}if(selected===null){selected=i;render();return;}const a=selected;selected=null;if(a===i){render();return;}if(Math.abs(Math.floor(a/6)-Math.floor(i/6))+Math.abs(a%6-i%6)!==1){selected=i;render();return;}send('swap',{a,b:i});}
 async function send(kind,payload){
  if(busy||!session||!view||view.turn!=='left'||view.result)return;busy=true;selected=null;aim=null;render();const g=generation;
- try{const x=await api('/api/action',{session,revision:view.revision,kind,payload});if(g!==generation)return;if(x.view)acceptView(x.view,actionLabel(kind,payload),x.ok);status(x.ok?'':errors[x.error]||x.error||'Действие недоступно');$('hint').textContent='Выберите два соседних камня.';}
+ try{const x=await api('/api/action',{session,revision:view.revision,kind,payload});if(g!==generation)return;if(x.view){await playFrames(x.animation,g);if(g!==generation)return;acceptView(x.view,actionLabel(kind,payload),x.ok);}status(x.ok?'':errors[x.error]||x.error||'Действие недоступно');$('hint').textContent='Выберите два соседних камня.';}
  catch{status('Связь с локальным сервером потеряна.');}finally{if(g===generation){busy=false;render();enemyLoop(g);}}
 }
 async function enemyLoop(g){
  if(g!==generation||!session||!view||view.result||view.turn!=='right'||busy)return;
  busy=true;render();await new Promise(r=>setTimeout(r,420));if(g!==generation)return;
- try{const x=await api('/api/enemy',{session,revision:view.revision});if(g!==generation)return;if(x.view)acceptView(x.view,'Противник · обмен камней',x.ok);if(!x.ok){status(errors[x.error]||x.error);busy=false;render();return;}}
+ try{const x=await api('/api/enemy',{session,revision:view.revision});if(g!==generation)return;if(x.view){await playFrames(x.animation,g);if(g!==generation)return;acceptView(x.view,'Противник · обмен камней',x.ok);}if(!x.ok){status(errors[x.error]||x.error);busy=false;render();return;}}
  catch{if(g===generation){status('Не удалось выполнить ход противника.');busy=false;render();}return;}
  if(g===generation){busy=false;render();enemyLoop(g);}
 }
 $('start').onclick=async()=>{if(!preview||preview.id!==chosen)return;const g=++generation,choice={...preview},appearance=$('hero-appearance').value;$('start').disabled=true;status('');try{const x=await api('/api/start',{faction:$('faction').value,heroLevel:clamp($('hero-level').value),monsterId:choice.id,monsterLevel:choice.level});if(g!==generation)return;if(!x.ok){status('Не удалось начать бой.');return;}session=x.session;view=x.view;resetFeedback();$('hint').textContent='Выберите два соседних камня.';selected=null;aim=null;busy=false;$('hall').hidden=true;$('battle').hidden=false;applyHeroArt(view.fighters.left.faction,appearance,true);$('enemy-portrait').hidden=!choice.portraitUrl;if(choice.portraitUrl){$('enemy-portrait').src=choice.portraitUrl;$('enemy-portrait').alt=choice.name;}render();enemyLoop(g);}catch{status('Сервер недоступен.');}finally{if(g===generation)$('start').disabled=false;}};
+let drag=null;
+$('board').addEventListener('pointerdown',e=>{if(busy||aim||!view||view.result||view.turn!=='left')return;const b=e.target.closest('.cell');if(b)drag={i:Number(b.dataset.index),x:e.clientX,y:e.clientY};});
+$('board').addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||busy||aim)return;const dx=e.clientX-d.x,dy=e.clientY-d.y,threshold=$('board').clientWidth/24;if(Math.max(Math.abs(dx),Math.abs(dy))<threshold)return;const i=d.i,offset=Math.abs(dx)>Math.abs(dy)?Math.sign(dx):6*Math.sign(dy),j=i+offset;if(j<0||j>=36||Math.abs(offset)===1&&Math.floor(i/6)!==Math.floor(j/6))return;e.preventDefault();send('swap',{a:i,b:j});});
+$('board').addEventListener('pointercancel',()=>{drag=null;});
 $('cancel-aim').onclick=cancelAim;
-$('back').onclick=()=>{generation++;session=null;view=null;busy=false;selected=null;aim=null;$('battle').hidden=true;$('hall').hidden=false;status('');};
+$('back').onclick=()=>{generation++;$('board').classList.remove('playing');delete $('board').dataset.phase;drag=null;session=null;view=null;busy=false;selected=null;aim=null;$('battle').hidden=true;$('hall').hidden=false;status('');};
 $('expand-portrait').onclick=()=>{if(!preview?.portraitUrl)return;$('dialog-name').textContent=preview.name;$('dialog-image').src=preview.portraitUrl;$('dialog-image').alt=preview.name;$('portrait-dialog').showModal();};
 $('close-portrait').onclick=()=>$('portrait-dialog').close();
 $('reset-filters').onclick=()=>{$('family').value='';$('search').value='';renderCatalog();loadPreview();};

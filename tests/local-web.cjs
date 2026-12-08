@@ -10,7 +10,7 @@ async function main(){
  try{
   for(const p of ['/','/style.css','/app.js']){const r=await fetch(url+p);assert.equal(r.status,200);assert.ok((await r.text()).length>100);}
   for(const p of Object.keys(manifest.files)){const r=await fetch(url+'/'+p);assert.equal(r.status,200);const b=Buffer.from(await r.arrayBuffer());assert.equal(crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),manifest.files[p]);}
-  const c=await get('/api/catalog');assert.equal(c.status,200);assert.equal(c.body.species.length,89);assert.equal(c.body.species.filter(s=>s.portraitUrl).length,89);assert.equal(Object.keys(manifest.files).length,126);
+  const c=await get('/api/catalog');assert.equal(c.status,200);assert.equal(c.body.species.length,89);assert.equal(c.body.species.filter(s=>s.portraitUrl).length,89);assert.equal(Object.keys(manifest.files).length,127);
   const a=await get('/api/preview?id=rat&level=1'),b=await get('/api/preview?id=rat&level=100');assert.ok(b.body.baseHp>a.body.baseHp);assert.equal(b.body.level,100);
   assert.equal((await get('/api/preview?id=rat&level=101')).status,400);
   assert.equal((await get('/api/preview?id=__proto__&level=1')).status,400);
