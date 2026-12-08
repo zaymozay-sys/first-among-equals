@@ -23,6 +23,25 @@ jobs:
       - run: npm run test:browser
       - run: npm run build:preview
       - run: npm run test:preview
+      # Keep the existing alpha at / and publish only the reviewed original-client candidate in a subdirectory.
+      - uses: actions/checkout@v4
+        with:
+          ref: 29d611b0741d448409895008df5ec1cdf6eb382a
+          path: original-preview-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: 0fa804358003972b61193e509531a6ed139d83f3
+          path: upstream-hm
+          persist-credentials: false
+      - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: node tests/pages-original-preview.cjs
+        env:
+          PREVIEW_ORIGINAL_DIR: original-preview-source/original-battle-dist
+      - run: |
+          mkdir -p preview-dist/preview-original
+          cp -a original-preview-source/original-battle-dist/. preview-dist/preview-original/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: preview-dist/
