@@ -1,0 +1,37 @@
+name: Original HM battle candidate
+on:
+  push:
+    branches: [ui/original-hm-battle]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  original-battle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: 0fa804358003972b61193e509531a6ed139d83f3
+          path: upstream-hm
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/build-original-battle.cjs upstream-hm
+      - run: npm install --no-save --package-lock=false playwright-core@1.51.1
+      - run: node tests/original-battle-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-battle-screenshots
+          path: test-results/original-battle-*.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psr-original-battle-candidate
+          path: original-battle-dist/
+          if-no-files-found: error

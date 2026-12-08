@@ -1,0 +1,31 @@
+'use strict';
+// Test-only build: original HM client, not the previous reconstructed PSR battle.
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const root=path.join(__dirname,'..'),upstream=path.resolve(process.argv[2]||path.join(root,'upstream-hm')),out=path.join(root,'original-battle-dist');
+const manifest=require('../dev/original-hm/source.json');
+assert.equal(cp.execFileSync('git',['-C',upstream,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),manifest.commit);
+const hash=b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+for(const [file,r] of Object.entries(manifest.files))assert.equal(hash(fs.readFileSync(path.join(upstream,r.source))),r.blob,file);
+fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
+for(const dir of ['js','css','art','fonts','icons'])fs.cpSync(path.join(upstream,dir),path.join(out,dir),{recursive:true});
+const src=fs.readFileSync(path.join(upstream,'index.html'),'utf8');
+function replaceOnce(text,from,to){assert.equal(text.split(from).length,2,from);return text.replace(from,to);}
+let html=replaceOnce(src,'<head>','<head>\n<script src="psr-isolation.js"></script>\n<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src \'none\'; object-src \'none\'; form-action \'none\'">');
+html=html.replace(/<link rel="manifest"[^>]*>/,'').replace(/<script src="js\/(?:update|devjump)\.js[^"]*"><\/script>/g,'');
+html=replaceOnce(html,'<title>Хрупкий мир — три в ряд</title>','<title>Первый среди равных — оригинальный бой (тест)</title>');
+html=html.replace('<body class="mode-map">','<body class="mode-map psr-original-battle">');
+html=html.replace('</head>','<style>body.psr-original-battle #map-view,body.psr-original-battle #splash{display:none!important}</style></head>');
+// Preserve all original combat UI, all original CSS and game.js. Only boot routing changes.
+let boot=fs.readFileSync(path.join(out,'js/boot.js'),'utf8');
+boot=replaceOnce(boot,'buildSpellbar();','PSRPrepare();\nbuildSpellbar();');
+const begin=boot.indexOf('MapView.init();'),end=boot.indexOf("window.dispatchEvent(new Event('wip-game-ready'));",begin);
+assert.ok(begin>=0&&end>begin);boot=boot.slice(0,begin)+'MapView.init();\nPSRStart();\n'+boot.slice(end);
+fs.writeFileSync(path.join(out,'js/boot.js'),boot);
+html=html.replace(/(<script src="js\/boot\.js[^"]*"><\/script>)/,'<script src="psr-battle-host.js"></script>\n$1');
+fs.writeFileSync(path.join(out,'index.html'),html);
+fs.copyFileSync(path.join(root,'dev/psr-isolation.js'),path.join(out,'psr-isolation.js'));
+fs.copyFileSync(path.join(root,'dev/psr-battle-host.js'),path.join(out,'psr-battle-host.js'));
+for(const [file,r] of Object.entries(manifest.files))if(r.source!=='index.html')assert.equal(hash(fs.readFileSync(path.join(out,r.source))),r.blob,file);
+for(const [p,sha] of Object.entries(manifest.originalArt))assert.equal(hash(fs.readFileSync(path.join(out,p))),sha,p);
+fs.writeFileSync(path.join(out,'SOURCE.txt'),'Test only. Original HM source '+manifest.commit+'; original game.js, styles and artwork are unchanged. Only boot routing and isolated test profile. No real progression or elixir drop yet.\n');
+console.log('Original battle test build; exact original combat source, CSS and art verified.');
