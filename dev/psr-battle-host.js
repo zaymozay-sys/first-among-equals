@@ -4,16 +4,18 @@ const PSR_FACS=['human','dwarf','elf','lizard'];
 const PSRLevel=v=>Math.max(1,Math.min(100,Math.floor(Number(v)||1)));
 const PSRFac=v=>PSR_FACS.includes(v)?v:'dwarf';
 const PSRGender=v=>v==='f'||v==='female'?'f':'m';
+const PSRName=v=>String(v||'').trim().slice(0,32)||'Герой';
+function PSRHeroParams(q){const saved=PSRHeroStore.read()||{};return {name:PSRName(q.get('name')??saved.name),faction:PSRFac(q.get('faction')??saved.faction),gender:PSRGender(q.get('gender')??saved.gender),level:PSRLevel(q.get('level')??saved.level)};}
 function PSRPrepare(){
  window.PSRLoading?.set(40,'Подготовка героя…');
  Profile.sandbox(true);
  const q=new URLSearchParams(location.search),d=Profile.data;
- d.name='Герой';d.faction=PSRFac(q.get('faction'));d.gender=PSRGender(q.get('gender'));d.xp=Hero.totalFor(PSRLevel(q.get('level')));d.petStay=true;
+ const chosen=PSRHeroParams(q);d.name=chosen.name;d.faction=chosen.faction;d.gender=chosen.gender;d.xp=Hero.totalFor(chosen.level);d.petStay=true;
  d.tutorial=Object.assign(d.tutorial||{},{done:true,step:null});d.testX10=false;d.testAllSpells=false;
 }
 function PSRHome(){
  const q=new URLSearchParams(location.search),keep=new URLSearchParams();
- for(const k of ['faction','gender','level','opponentFaction','opponentGender','opponentLevel','monster','monsterLevel'])if(q.has(k))keep.set(k,q.get(k));
+ for(const k of ['name','faction','gender','level','opponentFaction','opponentGender','opponentLevel','monster','monsterLevel'])if(q.has(k))keep.set(k,q.get(k));
  keep.set('arena',q.get('mode')||'hero');
  window.PSRLoading.navigate(keep.toString(),'Возвращение в зал…');
 }
@@ -47,21 +49,27 @@ function PSRSelection(q){
   wrap.append(input);parent.append(wrap);return input;
  };
  const facOptions=PSR_FACS.map(k=>[k,Factions.get(k).name]),genders=[['m','Мужской'],['f','Женский']];
- const faction=field(ownFields,'Народ','faction','select',facOptions,PSRFac(q.get('faction'))),gender=field(ownFields,'Пол','gender','select',genders,PSRGender(q.get('gender'))),level=field(ownFields,'Уровень','level','number',null,PSRLevel(q.get('level')));
+ const chosen=PSRHeroParams(q),nameLabel=make('label',{for:'psr-hero-name'},'Имя героя'),nameInput=make('input',{id:'psr-hero-name',name:'heroName',type:'text',maxlength:'32',value:chosen.name});nameLabel.append(nameInput);ownFields.append(nameLabel);
+ const faction=field(ownFields,'Народ','faction','select',facOptions,chosen.faction),gender=field(ownFields,'Пол','gender','select',genders,chosen.gender),level=field(ownFields,'Тренировочный уровень','level','number',null,chosen.level);
+ const currentHero=()=>({name:PSRName(nameInput.value),faction:PSRFac(faction.value),gender:PSRGender(gender.value),level:PSRLevel(level.value)});
+ const saveRow=make('div',{class:'psr-hero-save'}),saveHero=make('button',{type:'button',id:'psr-save-hero',class:'psr-small-action'},'Сохранить героя'),loadHero=make('button',{type:'button',id:'psr-load-hero',class:'psr-small-action'},'Восстановить сохранённого'),saveStatus=make('p',{id:'psr-save-status',role:'status'},PSRHeroStore.read()?'Есть локальное сохранение.':'Герой ещё не сохранён.');saveRow.append(saveHero,loadHero,saveStatus);own.append(saveRow);
+ loadHero.disabled=!PSRHeroStore.read();
+ saveHero.onclick=()=>{const v=currentHero();nameInput.value=v.name;level.value=v.level;updateOwn();const ok=PSRHeroStore.write(v);saveStatus.textContent=ok?'Герой сохранён в этом браузере.':'Не удалось сохранить героя: хранилище браузера недоступно.';loadHero.disabled=!PSRHeroStore.read();};
+ loadHero.onclick=()=>{const v=PSRHeroStore.read();if(!v){saveStatus.textContent='Сохранение не найдено.';loadHero.disabled=true;return;}nameInput.value=v.name;faction.value=v.faction;gender.value=v.gender;level.value=v.level;updateOwn();saveStatus.textContent='Сохранённый герой восстановлен.';};
  const ownPic=make('div',{class:'psr-portrait'});own.prepend(ownPic);
- const ownStats=make('p',{class:'psr-summary',id:'own-summary'}),heroDetails=make('div',{id:'psr-hero-details'}),heroIdentity=make('div',{class:'psr-hero-identity'}),heroTitle=make('h3',{id:'psr-hero-title'}),heroNation=make('p',{id:'psr-hero-nation'}),heroDesc=make('p',{id:'psr-hero-desc'}),heroTier=make('p',{id:'psr-hero-tier'}),heroAbility=make('section',{class:'psr-hero-ability'}),abilityTitle=make('h3',{id:'psr-hero-ability-name'}),abilityDesc=make('p',{id:'psr-hero-ability-desc'}),heroGrid=make('dl',{class:'psr-hero-stats','aria-label':'Базовые характеристики без экипировки'}),heroXP=make('p',{id:'psr-hero-xp'}),heroNote=make('p',{class:'psr-section-status'},'Предпросмотр без экипировки, талантов, медалей и активных эффектов. Уровень выбирается вручную для тренировки; прогресс пока не сохраняется.');
+ const ownStats=make('p',{class:'psr-summary',id:'own-summary'}),heroDetails=make('div',{id:'psr-hero-details'}),heroIdentity=make('div',{class:'psr-hero-identity'}),heroTitle=make('h3',{id:'psr-hero-title'}),heroNation=make('p',{id:'psr-hero-nation'}),heroDesc=make('p',{id:'psr-hero-desc'}),heroTier=make('p',{id:'psr-hero-tier'}),heroAbility=make('section',{class:'psr-hero-ability'}),abilityTitle=make('h3',{id:'psr-hero-ability-name'}),abilityDesc=make('p',{id:'psr-hero-ability-desc'}),heroGrid=make('dl',{class:'psr-hero-stats','aria-label':'Базовые характеристики без экипировки'}),heroXP=make('p',{id:'psr-hero-xp'}),heroNote=make('p',{class:'psr-section-status'},'Предпросмотр без экипировки, талантов, медалей и активных эффектов. Сохранение содержит только настройки тренировочного героя. Опыт, предметы и награды за бои пока не сохраняются.');
  heroIdentity.append(heroTitle,heroNation,heroTier,heroDesc);heroAbility.append(abilityTitle,abilityDesc);heroDetails.append(heroIdentity,heroGrid,heroAbility,heroXP,heroNote);own.append(ownStats,heroDetails);
  const statDefs=[['health','Здоровье',''],['power','Сила',''],['defense','Броня',''],['initiative','Проворство','%'],['block','Блок','%'],['ricochet','Рикошет','%'],['fury','Ярость','%'],['cunning','Хитрость','%'],['venom','Отрава','%'],['leech','Шанс регенерации','%'],['leechPower','Сила регенерации','%']];
  function heroPic(f,g){return Art.portrait(Factions.heroKind(f,g));}
  function updateOwn(){const id=PSRFac(faction.value),g=PSRGender(gender.value),l=PSRLevel(level.value),fac=Factions.get(id),title=Factions.heroTitle(id,g),tier=Tiers.get(Hero.tierFor(l));
  const preview=Combat.heroPreview(Hero.baseHp(l),Hero.dmgMult(l),Factions.statsAt(id,Hero.tierFloat(l)));
- ownPic.innerHTML=heroPic(id,g);ownStats.textContent=title+' · уровень '+l+' · здоровье '+preview.max;
+ ownPic.innerHTML=heroPic(id,g);ownStats.textContent=PSRName(nameInput.value)+' · '+title+' · уровень '+l+' · здоровье '+preview.max;
  heroTitle.textContent=title;heroNation.textContent=fac.name+' · '+fac.people;heroDesc.textContent=fac.desc;heroTier.textContent='Уровень '+l;heroTier.style.color=tier.color;
  abilityTitle.textContent=fac.ability.name;abilityDesc.textContent=fac.ability.desc;
  heroGrid.replaceChildren(...statDefs.map(([key,label,suffix])=>{const value=key==='health'?preview.max:key==='power'?Combat.basePower(preview):key==='defense'?Combat.armorOf(preview):preview.stats[key]||0;const cell=make('div',{class:'psr-hero-stat'});cell.append(make('dt',{},label),make('dd',{'data-stat':key},String(value)+suffix));return cell;}));
  heroXP.textContent=l>=Hero.MAX_LEVEL?'Максимальный уровень':'Опыт для следующего уровня: '+Hero.need(l).toLocaleString('ru-RU')+' (по шкале ХМ)';
  }
- faction.onchange=gender.onchange=level.oninput=updateOwn;level.onchange=()=>{level.value=PSRLevel(level.value);updateOwn();};updateOwn();form.append(own);
+ nameInput.oninput=faction.onchange=gender.onchange=level.oninput=updateOwn;level.onchange=()=>{level.value=PSRLevel(level.value);updateOwn();};updateOwn();form.append(own);
  const hall=make('section',{id:'psr-arena-hall','aria-label':'Выбор противника'}),scene=make('div',{class:'psr-approved-scene'}),full=make('img',{id:'psr-approved-art',src:'art/psr/approved-hall.webp',width:'1672',height:'941',alt:'ПСР — Первый среди равных. Золотой зал с двумя аренами.'});
  const mobileTitle=make('img',{class:'psr-mobile-title',src:'art/psr/approved-title.png',alt:'ПСР — Первый среди равных. Выбор противника.'});
  const heroTab=make('button',{type:'button',id:'arena-hero',class:'psr-scene-hit','aria-label':'Арена героев — выбрать соперника'}),monsterTab=make('button',{type:'button',id:'arena-monster',class:'psr-scene-hit','aria-label':'Арена монстров — выбрать противника'});
@@ -128,5 +136,5 @@ function PSRSelection(q){
  heroTab.onclick=()=>chooseArena('hero');monsterTab.onclick=()=>chooseArena('monster');back.onclick=()=>{history.length=0;showHall();};
  root.append(form,section);document.body.append(root);
  if(q.has('arena')){history.push('battle');showArena(q.get('arena')==='monster'?'monster':'hero');}else{setMode('hero');showHall();}
- form.onsubmit=e=>{e.preventDefault();if(mode==='monster'&&!Object.hasOwn(Bestiary.MONSTERS,mon.value))return;const p=new URLSearchParams({mode,faction:faction.value,gender:gender.value,level:String(PSRLevel(level.value))});if(mode==='hero'){p.set('opponentFaction',opponentFaction.value);p.set('opponentGender',opponentGender.value);p.set('opponentLevel',String(PSRLevel(opponentLevel.value)));}else{p.set('monster',mon.value);p.set('monsterLevel',String(PSRLevel(ml.value)));}window.PSRLoading.navigate(p.toString(),'Подготовка арены…');};
+ form.onsubmit=e=>{e.preventDefault();if(mode==='monster'&&!Object.hasOwn(Bestiary.MONSTERS,mon.value))return;const p=new URLSearchParams({mode,name:PSRName(nameInput.value),faction:faction.value,gender:gender.value,level:String(PSRLevel(level.value))});if(mode==='hero'){p.set('opponentFaction',opponentFaction.value);p.set('opponentGender',opponentGender.value);p.set('opponentLevel',String(PSRLevel(opponentLevel.value)));}else{p.set('monster',mon.value);p.set('monsterLevel',String(PSRLevel(ml.value)));}window.PSRLoading.navigate(p.toString(),'Подготовка арены…');};
 }

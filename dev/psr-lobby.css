@@ -109,3 +109,5 @@ body.psr-hall-view #psr-lobby{width:100%;max-width:none;margin:0;padding:0}
 #psr-lobby .psr-hero-stat dd{margin:5px 0 0;color:#f5d99e;font:600 23px/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
 #psr-lobby .psr-hero-ability{padding:14px;border:1px solid #957545;background:linear-gradient(135deg,#302a25,#192332);border-radius:5px}
 @media(max-width:700px){#psr-lobby .psr-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#psr-lobby .psr-hero-save{clear:both;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:14px}#psr-lobby #psr-save-status{flex:1 1 100%;margin:0;font-size:13px;color:#d8c6a7}#psr-lobby #psr-hero-name{font:inherit}
