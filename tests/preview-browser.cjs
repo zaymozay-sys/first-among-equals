@@ -27,6 +27,19 @@ const server=http.createServer((req,res)=>{
    await page.locator('#search').fill('Крыса-падальщик');await page.locator('#monster-name').getByText('Крыса-падальщик',{exact:true}).waitFor();
    await page.locator('#start:not([disabled])').click();await page.locator('#board .cell').last().waitFor();
    assert.equal(await page.locator('#board .cell-bg i').count(),36);assert.equal(await page.locator('#board .turn-glow .seam').count(),14);assert.equal(await page.locator('#board .tile').count(),36);
+   // Exercise the exact shared renderer and safe concealment in a detached field.
+   const veil=await page.evaluate(()=>{
+    const node=document.createElement('div'),grid=Array.from({length:6},()=>Array(6).fill(null));
+    const gems={sapphire:'<svg><image href="art/gems/sapphire.webp"/></svg>',hidden:''};
+    const surface=createBoardSurface({boardEl:node,N:6,GEM_SVG:gems,getGrid:()=>grid,document});
+    const visible={typ:Array(36).fill(0),val:Array(36).fill(5)};
+    reconcilePublicBoard({surface,grid,board:visible});const old=grid[0][0].el,neighbor=grid[0][1].el;
+    const hidden=structuredClone(visible);hidden.typ[0]=null;hidden.val[0]=null;
+    reconcilePublicBoard({surface,grid,board:hidden});const tile=grid[0][0];
+    const safe=!node.contains(old)&&!tile.el.querySelector('image,.mult')&&tile.el.classList.contains('veiled')&&grid[0][1].el===neighbor;
+    reconcilePublicBoard({surface,grid,board:visible});
+    return safe&&!!grid[0][0].el.querySelector('image,.mult')&&grid[0][1].el===neighbor;
+   });assert.equal(veil,true);
    await page.locator('#hero-battle-portrait').evaluate(img=>img.decode());
    await page.locator('#enemy-portrait').evaluate(img=>img.decode());
    for(const im of await page.locator('#spells .action-mark img').all())await im.evaluate(img=>img.decode());

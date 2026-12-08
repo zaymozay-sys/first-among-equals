@@ -1,11 +1,11 @@
 {
   "repository": "zaymozay-sys/game-core",
-  "commit": "e2527c894feb0cba193f1bedb2f5dd7986c5ddcf",
+  "commit": "a6a1cf28dced7242e9d132702cd891b659f74eb0",
   "files": {
     "public/shared/board-surface.js": "74533e3832207dd28c3cc1317fec6921694ec335",
     "public/shared/board-surface.css": "c0f79bdcc2217f34fb38fe0d4ee48a91ec9a79c8",
     "public/shared/sound.js": "ee21f70367af8b1e04d351bc315747ff1bfde285",
-    "public/shared/board-playback.js": "78d0e09dec2927f131af46d15d90e816237e7ccf",
+    "public/shared/board-playback.js": "ed3f375fee9bef1d02a492ef095ee524296ee573",
     "public/shared/engine.js": "d629fd66aca7ec5fee7ab89c0559b906ef1ce1ee"
   },
   "engineSource": {

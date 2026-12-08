@@ -90,16 +90,15 @@ function surface(){
 }
 function renderSharedBoard(board,can){
  const node=$('board'),key=JSON.stringify(board);
- if(boardKey!==key||!node.querySelector('.cell-bg')){
-  boardKey=key;boardGrid=Array.from({length:6},()=>Array(6).fill(null));boardSurface=null;surface().buildBoard();
-  for(let i=0;i<36;i++){
-   const ti=board.typ[i],r=Math.floor(i/6),c=i%6;if(ti===-1)continue;
-   const t=surface().createTile({type:ti===null?'hidden':stoneKeys[ti],ti,value:ti===null?1:board.val[i]},r,c);
-   if(ti===null)t.el.classList.add('veiled');boardGrid[r][c]=t;
-  }
+ if(!boardSurface||!node.querySelector('.cell-bg')){
+  boardGrid=Array.from({length:6},()=>Array(6).fill(null));boardSurface=null;surface().buildBoard();boardKey=null;
   const input=el('div',null,'board-input');for(let i=0;i<36;i++){
    const b=el('button',null,'cell');b.type='button';b.dataset.index=i;b.onclick=()=>cell(i);input.append(b);
   }node.append(input);
+ }
+ if(boardKey!==key){
+  reconcilePublicBoard({surface:surface(),grid:boardGrid,board});
+  boardKey=key;
  }
  const locks=node.querySelector('.locks');locks.replaceChildren();if(view.lockCol!==null){const lock=el('i',null,'lock-col stone');lock.style.left=view.lockCol*100/6+'%';locks.append(lock);}
  node.classList.toggle('enemy-turn',view.turn==='right');
@@ -126,7 +125,7 @@ async function animateConfirmed(x,g){
   if(x.playback?.length){
    await playBoardSteps({surface:s,grid:()=>grid,steps:x.playback,timing:boardTiming,sleep:boardSleep,sound:Sound,alive:()=>g===generation,onPhase:p=>{node.dataset.phase=p;},onHeal:side=>s.showRain($(side+'-name').closest('.fighter')),onRefill:on=>node.classList.toggle('refilling',on)});
    if(g===generation){
-    const typ=grid.flat().map(t=>t?t.ti:-1),val=grid.flat().map(t=>t?t.value:0);
+    const typ=grid.flat().map(t=>t?t.ti:-1),val=grid.flat().map(t=>t?(t.ti===null?null:t.value):0);
     if(typ.every((v,i)=>v===x.view.board.typ[i]&&val[i]===x.view.board.val[i]))boardKey=JSON.stringify(x.view.board);else boardKey=null;
    }
   }
@@ -165,9 +164,9 @@ async function enemyLoop(g){
  catch{if(g===generation){status('Не удалось выполнить ход противника.');busy=false;render();}return;}
  if(g===generation){busy=false;render();enemyLoop(g);}
 }
-$('start').onclick=async()=>{if(!preview||preview.id!==chosen)return;const g=++generation,choice={...preview},appearance=$('hero-appearance').value;$('start').disabled=true;status('');try{const x=await api('/api/start',{faction:$('faction').value,heroLevel:clamp($('hero-level').value),monsterId:choice.id,monsterLevel:choice.level});if(g!==generation)return;if(!x.ok){status('Не удалось начать бой.');return;}session=x.session;view=x.view;boardKey=null;resetFeedback();$('hint').textContent='Выберите два соседних камня.';selected=null;aim=null;busy=false;$('hall').hidden=true;$('battle').hidden=false;applyHeroArt(view.fighters.left.faction,appearance,true);$('enemy-portrait').hidden=!choice.portraitUrl;if(choice.portraitUrl){$('enemy-portrait').src=choice.portraitUrl;$('enemy-portrait').alt=choice.name;}render();enemyLoop(g);}catch{status('Сервер недоступен.');}finally{if(g===generation)$('start').disabled=false;}};
+$('start').onclick=async()=>{if(!preview||preview.id!==chosen)return;const g=++generation,choice={...preview},appearance=$('hero-appearance').value;$('start').disabled=true;status('');try{const x=await api('/api/start',{faction:$('faction').value,heroLevel:clamp($('hero-level').value),monsterId:choice.id,monsterLevel:choice.level});if(g!==generation)return;if(!x.ok){status('Не удалось начать бой.');return;}session=x.session;view=x.view;boardKey=null;boardSurface=null;resetFeedback();$('hint').textContent='Выберите два соседних камня.';selected=null;aim=null;busy=false;$('hall').hidden=true;$('battle').hidden=false;applyHeroArt(view.fighters.left.faction,appearance,true);$('enemy-portrait').hidden=!choice.portraitUrl;if(choice.portraitUrl){$('enemy-portrait').src=choice.portraitUrl;$('enemy-portrait').alt=choice.name;}render();enemyLoop(g);}catch{status('Сервер недоступен.');}finally{if(g===generation)$('start').disabled=false;}};
 $('cancel-aim').onclick=cancelAim;
-$('back').onclick=()=>{generation++;delete $('board').dataset.phase;boardKey=null;boardDrag=null;session=null;view=null;busy=false;selected=null;aim=null;$('battle').hidden=true;$('hall').hidden=false;status('');};
+$('back').onclick=()=>{generation++;delete $('board').dataset.phase;boardKey=null;boardSurface=null;boardDrag=null;session=null;view=null;busy=false;selected=null;aim=null;$('battle').hidden=true;$('hall').hidden=false;status('');};
 $('expand-portrait').onclick=()=>{if(!preview?.portraitUrl)return;$('dialog-name').textContent=preview.name;$('dialog-image').src=preview.portraitUrl;$('dialog-image').alt=preview.name;$('portrait-dialog').showModal();};
 $('close-portrait').onclick=()=>$('portrait-dialog').close();
 $('reset-filters').onclick=()=>{$('family').value='';$('search').value='';renderCatalog();loadPreview();};

@@ -110,4 +110,24 @@ async function playBoardSteps({surface,grid,steps,timing,sleep,sound,alive=()=>t
  }
  return alive();
 }
-if(typeof module!=='undefined')module.exports={projectBoardPlayback,playBoardSteps};
+/* Reconcile only a public snapshot, retaining unchanged DOM nodes. Concealed tiles
+ * are recreated without the original art or value; never merely hide secret data in CSS.
+ * The actual veil artwork/class and tile creation remain the original HM surface. */
+function reconcilePublicBoard({surface,grid,board}){
+ const types=['sapphire','ruby','emerald','onyx'];
+ if(!board||!Array.isArray(board.typ)||!Array.isArray(board.val)||board.typ.length!==36||board.val.length!==36||
+    !board.typ.every((ti,i)=>ti===null?board.val[i]===null:ti===-1?board.val[i]===0:Number.isInteger(ti)&&ti>=0&&ti<=3&&[1,3,5].includes(board.val[i])))throw new TypeError('Invalid public board');
+ let reused=0,replaced=0;
+ for(let i=0;i<36;i++){
+  const r=Math.floor(i/6),c=i%6,ti=board.typ[i],old=grid[r][c];
+  const value=ti===null?1:board.val[i];
+  if(ti===-1){if(old){old.el.remove();grid[r][c]=null;replaced++;}continue;}
+  if(old&&old.ti===ti&&old.value===value){reused++;continue;}
+  if(old)old.el.remove();
+  const t=surface.createTile({type:ti===null?'hidden':types[ti],ti,value},r,c);
+  if(ti===null)t.el.classList.add('veiled');
+  grid[r][c]=t;replaced++;
+ }
+ return {reused,replaced};
+}
+if(typeof module!=='undefined')module.exports={projectBoardPlayback,playBoardSteps,reconcilePublicBoard};
