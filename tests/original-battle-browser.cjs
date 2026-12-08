@@ -8,6 +8,21 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   await page.goto(pathToFileURL(path.resolve('original-battle-dist/index.html')).href);
   await page.locator('#psr-lobby').waitFor();
   await page.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached'});assert.equal(await page.locator('#psr-loading-percent').textContent(),'100%');assert.equal(await page.locator('#psr-loading').isVisible(),false);
+  if(width===1440){
+   const report=await page.evaluate(()=>{let cases=0,errors=[];const check=(ok,label)=>{if(!ok)errors.push(label);};
+    for(const faction of PSR_FACS)for(const level of [1,9,10,14,15,19,20,21,24,25,31,51,100])for(const mode of [0,1,2]){
+     const hero={faction,level},tier=mode===0?1:Hero.tierFor(level),raw=Gear.emptyLoadout();
+     for(const s of PSRGearSlots){const list=Gear.itemsFor(faction).filter(i=>Gear.fits(s,i.type));if(!list.length||mode===0&&s!=='main')continue;const it=list[(level+mode)%list.length];raw[s]={id:it.id,tier,plus:mode===2?5:0,runes:['rune-vitality','rune-haste'],rr:[10,10],gems:[4,9,10],cut:5};}
+     const active=PSRActiveGear(raw,hero),talents=PSRCleanTalents({health:5,power:5,block:5},level);
+     for(const e of Object.values(active).filter(Boolean)){check(level>=15||!e.runes,'rune gate '+level);check(level>=20||!e.gems,'gem gate '+level);check(level>=25||!e.cut,'cut gate '+level);check(Stones.gemList(e).length<=2,'socket cap');check((e.rr||[]).every(r=>r<=Hero.tierFor(level)),'rune rank cap');}
+     check(level>=10||Talents.spent(talents)===0,'talent gate');check(Talents.spent(talents)<=Talents.pointsFor(level),'talent budget');
+     let expected=Gear.combine(Gear.statsFor(active,level),Factions.statsAt(faction,Hero.tierFloat(level)));expected=Gear.combine(expected,Talents.bonus(talents));expected=Gear.combine(expected,Runes.bonusForGear(active));
+     const p=PSRPreview(hero,raw,talents);check(p.max===Hero.baseHp(level)+expected.health,'health '+faction+'/'+level+'/'+mode);check(Object.keys(expected).every(k=>p.stats[k]===expected[k]),'stats '+faction+'/'+level+'/'+mode);cases++;
+    }
+    const source=PSRItem({id:'sword-novice',tier:3,plus:5,cut:5,runes:['rune-vitality'],rr:[3],gems:[4,1],dur:20}),hero={faction:'dwarf',level:31},upgrade=PSRUpgradeItem(source,[source],hero);check(upgrade.ok,'upgrade available');if(upgrade.ok){const e=upgrade.next;check(e.tier===4&&e.plus===5&&e.cut===5&&e.runes[0]==='rune-vitality'&&e.gems.join(',')==='4,1','preserve upgrades');check(e.dur===Gear.durAfterTier(source,4),'durability ratio');check(!PSRUpgradeItem(source,[source,e],hero).ok,'collision rejected');}
+    check(!PSRUpgradeItem(source,[source],{...hero,level:30}).ok,'wear level rejected');check(!PSRApplyPreset({slots:{main:'psr-missing'}},[source],hero).ok,'missing preset item rejected');check(PSRItem({id:'sword-novice',tier:1,plus:99}).plus===Gear.TEMPER_MAX,'temper cap');
+    return {cases,errors};});assert.equal(report.cases,156);assert.deepEqual(report.errors,[]);console.log('PSR enhancement matrix:',report.cases,'combinations of faction, level and loadout; gates, stat parity, upgrade safety.');
+  }
   assert.equal(await page.locator('#arena-hero').getAttribute('aria-pressed'),'true');
   const full=page.locator('#psr-approved-art');await full.evaluate(img=>img.decode());assert.equal(await full.evaluate(img=>img.naturalWidth),1672);assert.equal(await full.evaluate(img=>img.naturalHeight),941);
   assert.equal(await page.locator('#psr-prepare').isVisible(),false);

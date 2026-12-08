@@ -99,3 +99,5 @@ Training gem inlay: original ten guardian gemstones, original art assets items/s
 
 
 Training forge: original Stones.cutBonus/beltCap, Gear.temperCost and +5 cap, Gear.setTier with proportional durability. Cut shown and active at provisional level 25; tier upgrades require next wear level and reject duplicate item+tier to avoid losing items. Upgrade migrates UID references in inventory, flags and presets; runes/gems/cut/temper/durability preserved. Free training only; resource costs, repair, actual wear, refit and real economy deferred. Browser tests check cap, upgrade persistence and actual battle attributes. HM/art untouched, CI pending.
+
+Added deterministic enhancement matrix: 156 combinations (4 factions × 13 boundary levels × 3 loadouts) comparing the lobby preview with original HM stat formulas; validates feature gates, socket/rank caps, talent budget, upgrade collisions, durability ratio and missing preset references. This is formula validation, not full win-rate balance simulation. CI not yet verified.
