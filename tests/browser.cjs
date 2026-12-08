@@ -10,6 +10,16 @@ const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:'+s.address().port);
    await page.locator('#start:not([disabled])').waitFor();
+   for(const faction of ['human','dwarf','elf','lizard']){
+    await page.locator('#faction').selectOption(faction);
+    for(const sex of ['m','f']){
+     await page.locator('#hero-appearance').selectOption(sex);
+     const portrait=page.locator('#hero-preview-art');assert.equal(await portrait.getAttribute('src'),'/art/heroes/'+faction+'-'+sex+'-portrait.webp');
+     await portrait.evaluate(img=>img.decode());assert.ok(await portrait.evaluate(img=>img.naturalWidth>0));
+     const emblem=page.locator('#hero-preview-emblem');assert.equal(await emblem.getAttribute('src'),'/art/ui/emblem-'+faction+'.webp');await emblem.evaluate(img=>img.decode());
+    }
+   }
+   await page.locator('#faction').selectOption('human');await page.locator('#hero-appearance').selectOption('f');
    assert.equal(await page.locator('#catalog button').count(),89);
    assert.equal(await page.locator('#catalog img').count(),89);
    assert.equal(await page.locator('#tier-buttons button').count(),10);
@@ -30,10 +40,44 @@ const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium
    await page.locator('#tier').getByText(/1 уровень/).waitFor();
    await page.locator('#start:not([disabled])').click();await page.locator('#board .cell').last().waitFor();
    assert.equal(await page.locator('#board .cell').count(),36);
+   assert.equal(await page.locator('#battle .fighter').count(),2);
+   const heroPortrait=page.locator('#hero-battle-portrait');assert.equal(await heroPortrait.getAttribute('src'),'/art/heroes/human-f-portrait.webp');await heroPortrait.evaluate(img=>img.decode());
+   const heroEmblem=page.locator('#hero-battle-emblem');assert.equal(await heroEmblem.getAttribute('src'),'/art/ui/emblem-human.webp');await heroEmblem.evaluate(img=>img.decode());
+   assert.equal(await page.locator('#turn').getAttribute('data-state'),'player');
+   assert.equal(await page.locator('.fighter-hero').getAttribute('data-active'),'true');
+   assert.ok(await page.locator('#enemy-portrait').evaluate(img=>img.complete&&img.naturalWidth>0));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   const bounds=await page.locator('#board').boundingBox();assert.ok(bounds&&Math.abs(bounds.width-bounds.height)<=2);
+   if(width<=640){const hero=await page.locator('.fighter-hero').boundingBox(),actions=await page.locator('.battle-actions').boundingBox();assert.ok(hero.y<bounds.y&&actions.y>bounds.y);}
+   if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/battle-'+width+'.png',fullPage:true});}
+
+   assert.equal(await page.locator('#spells .action-card').count(),14);
+   assert.equal(await page.locator('#spells .action-mark img').count(),14);
+   await page.locator('#spells .action-mark.has-art').last().waitFor();
+   for(const img of await page.locator('#spells .action-mark img').all()){await img.waitFor({state:'visible'});assert.ok(await img.evaluate(i=>i.complete&&i.naturalWidth>0));}
+   for(const img of await page.locator('#items .action-mark img').all()){await img.waitFor({state:'visible'});assert.ok(await img.evaluate(i=>i.complete&&i.naturalWidth>0));}
+   await page.locator('#spells [data-action=fire]').click();
+   assert.equal(await page.locator('#spells [data-action=fire]').getAttribute('aria-pressed'),'true');
+   await page.locator('#cancel-aim').click();assert.equal(await page.locator('#spells [data-action=fire]').getAttribute('aria-pressed'),'false');
+   assert.equal(await page.locator('#cancel-aim').isVisible(),false);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(process.env.CI)await page.screenshot({path:'test-results/actions-'+width+'.png',fullPage:true});
    const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>{const img=b.querySelector('img');return img?['sapphire','ruby','emerald','onyx'].indexOf(img.getAttribute('src').split('/').pop().split('.')[0]):-1;}));
    const m=Engine.legalMoves(board)[0];assert.ok(m);
-   await page.locator('#board .cell').nth(m.a).click();await page.locator('#board .cell').nth(m.b).click();
-   await page.locator('#turn').filter({hasText:/^Ваш ход$/}).or(page.locator('#result:not([hidden])')).first().waitFor();
+   assert.equal(await page.locator('#feedback-content').getAttribute('data-revision'),null);
+   const initialResponse=await page.locator('#feedback-content').innerText();
+   await page.locator('#board .cell').nth(m.a).click();
+   assert.equal(await page.locator('#feedback-content').innerText(),initialResponse);
+   await page.locator('#board .cell').nth(m.a).click();
+   await page.locator('#board .cell').nth(m.a).click();
+   const response=page.waitForResponse(r=>r.url().endsWith('/api/action')&&r.request().method()==='POST');
+   await page.locator('#board .cell').nth(m.b).click();
+   const accepted=await (await response).json();assert.equal(accepted.ok,true);
+   await page.locator('#board .cell:not([disabled])').first().or(page.locator('#result:not([hidden])')).first().waitFor();
+   const revision=Number(await page.locator('#feedback-content').getAttribute('data-revision'));assert.ok(revision>=accepted.view.revision&&revision>0);
+   assert.equal(await page.locator('#feedback-content .feedback-label').count(),1);
+   const deltas=await page.locator('#feedback-content [data-delta]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.delta)));assert.ok(deltas.every(n=>Number.isFinite(n)&&n!==0));
+   if(process.env.CI)await page.screenshot({path:'test-results/feedback-'+width+'.png',fullPage:true});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.locator('#back').click();await page.locator('#hall').waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

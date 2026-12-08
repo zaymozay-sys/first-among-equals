@@ -1,0 +1,41 @@
+name: Publish PSR browser alpha
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: psr-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm install --no-save --package-lock=false esbuild@0.25.5 playwright-core@1.51.1
+      - run: npm run test:browser
+      - run: npm run build:preview
+      - run: npm run test:preview
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: preview-dist/
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy tested browser alpha
+        id: deployment
+        uses: actions/deploy-pages@v4
