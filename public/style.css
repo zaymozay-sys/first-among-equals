@@ -122,3 +122,14 @@ body{background:radial-gradient(ellipse at 65% 0,#423021 0,#211f23 26%,#14171d 5
 #battle .action-mark.has-art img{display:block}
 #battle .action-grid .action-card{min-height:64px}
 @media(max-width:640px){#battle .action-mark{flex-basis:32px;height:32px}#battle .action-grid .action-card{min-height:58px}}
+
+/* Hero identity: original faction portraits and heraldry, cosmetic only. */
+.hero-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);align-items:center;gap:10px;margin-top:12px;padding:9px;background:radial-gradient(ellipse at 25% 40%,#534233,#1b1c22 75%);border:1px solid #8b6f47;border-radius:4px}
+.hero-preview>img{display:block;width:100%;height:130px;object-fit:contain}
+.hero-preview-info{display:grid;justify-items:start;gap:5px;min-width:0}
+.hero-preview-info img{width:42px;height:42px;object-fit:contain}
+.hero-preview-info strong{font:600 15px/1.2 Georgia,serif;color:#efd7a6;overflow-wrap:anywhere}
+.hero-preview-info span{overflow-wrap:anywhere}
+#battle .duel-emblem img{display:block;width:100%;height:100%;object-fit:contain}
+#battle .hero-battle-art{background:radial-gradient(ellipse,#544330,#1a1b22 78%)}
+@media(max-width:640px){.hero-preview>img{height:100px}.hero-preview-info img{width:34px;height:34px}}

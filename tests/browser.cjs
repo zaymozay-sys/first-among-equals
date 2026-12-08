@@ -10,6 +10,16 @@ const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:'+s.address().port);
    await page.locator('#start:not([disabled])').waitFor();
+   for(const faction of ['human','dwarf','elf','lizard']){
+    await page.locator('#faction').selectOption(faction);
+    for(const sex of ['m','f']){
+     await page.locator('#hero-appearance').selectOption(sex);
+     const portrait=page.locator('#hero-preview-art');assert.equal(await portrait.getAttribute('src'),'/art/heroes/'+faction+'-'+sex+'-portrait.webp');
+     await portrait.evaluate(img=>img.decode());assert.ok(await portrait.evaluate(img=>img.naturalWidth>0));
+     const emblem=page.locator('#hero-preview-emblem');assert.equal(await emblem.getAttribute('src'),'/art/ui/emblem-'+faction+'.webp');await emblem.evaluate(img=>img.decode());
+    }
+   }
+   await page.locator('#faction').selectOption('human');await page.locator('#hero-appearance').selectOption('f');
    assert.equal(await page.locator('#catalog button').count(),89);
    assert.equal(await page.locator('#catalog img').count(),89);
    assert.equal(await page.locator('#tier-buttons button').count(),10);
@@ -31,6 +41,8 @@ const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium
    await page.locator('#start:not([disabled])').click();await page.locator('#board .cell').last().waitFor();
    assert.equal(await page.locator('#board .cell').count(),36);
    assert.equal(await page.locator('#battle .fighter').count(),2);
+   const heroPortrait=page.locator('#hero-battle-portrait');assert.equal(await heroPortrait.getAttribute('src'),'/art/heroes/human-f-portrait.webp');await heroPortrait.evaluate(img=>img.decode());
+   const heroEmblem=page.locator('#hero-battle-emblem');assert.equal(await heroEmblem.getAttribute('src'),'/art/ui/emblem-human.webp');await heroEmblem.evaluate(img=>img.decode());
    assert.equal(await page.locator('#turn').getAttribute('data-state'),'player');
    assert.equal(await page.locator('.fighter-hero').getAttribute('data-active'),'true');
    assert.ok(await page.locator('#enemy-portrait').evaluate(img=>img.complete&&img.naturalWidth>0));

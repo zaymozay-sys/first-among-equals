@@ -115,6 +115,18 @@
     "art/spells/strike.webp": "a402929f5780bb89bdc934622927caedd9c86353",
     "art/spells/temper.webp": "8b653ef00511d22e3d4fac9c6584f4136158b2ac",
     "art/spells/tide.webp": "1fea1757b097558b56c5afdad7e05a89e3db285f",
-    "art/spells/transmute.webp": "00a852f8258e104a12d6d3e9fd72ca633fb97aa7"
+    "art/spells/transmute.webp": "00a852f8258e104a12d6d3e9fd72ca633fb97aa7",
+    "art/heroes/dwarf-f-portrait.webp": "e4a70840192be27c8b60d8190fb281838327e7e7",
+    "art/heroes/dwarf-m-portrait.webp": "12ab1785941938494be747005f0135a1cdf9ea4c",
+    "art/heroes/elf-f-portrait.webp": "06b4036b4f5ee01fad3c8ddc5a850019f6e57327",
+    "art/heroes/elf-m-portrait.webp": "e703932bf73ce4526bd89281337dd00303d41084",
+    "art/heroes/human-f-portrait.webp": "4cd44abda10518de65c7ad191eeaa50aac9f572b",
+    "art/heroes/human-m-portrait.webp": "2d7765c1f804c1b2e8a66dde5f2974d524bc8306",
+    "art/heroes/lizard-f-portrait.webp": "395ababf4bddd5d3e48d460fc462976d438197e1",
+    "art/heroes/lizard-m-portrait.webp": "508891bab5bf140381707c367f6ede6342877a7b",
+    "art/ui/emblem-dwarf.webp": "94ed470ae293fc1fbe41af52e693a901ae8ca311",
+    "art/ui/emblem-elf.webp": "c9dc0b4937f41c6672061fa8a5e2ed1cc78ff627",
+    "art/ui/emblem-human.webp": "80719fcdab959d52e0f7874e4b6ae21b5493a144",
+    "art/ui/emblem-lizard.webp": "53a81019483c05be6cfc21a38ee345b761f2a536"
   }
 }
