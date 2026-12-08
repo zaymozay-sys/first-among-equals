@@ -19,7 +19,7 @@ function createSession({mode='pve',seed=1,level=1,faction='human',monsterId='rat
     const before=protocol.view(record,record.players.left).board;events=[];
     const out=protocol.apply(record,actor,raw,record.state.clock.lastMs+1);
     if(out.ok)record=out.record;
-    return {ok:out.ok,reason:out.reason,view:protocol.view(record,actor),playback:mode==='pve'&&out.ok?projectBoardPlayback(before,protocol.view(record,record.players.left).board,events,Engine):[]};
+    return {ok:out.ok,reason:out.reason,view:protocol.view(record,actor),playback:mode==='pve'&&out.ok?projectBoardPlayback(before,protocol.view(record,record.players.left).board,events,Engine,payload):[]};
   }
   function autoStep(){
     if(record.state.result)return {ok:false,reason:'battle-ended'};

@@ -124,13 +124,13 @@ async function animateConfirmed(x,g){
  const node=$('board'),grid=boardGrid,s=surface();
  try{
   if(x.playback?.length){
-   await playBoardSteps({surface:s,grid:()=>grid,steps:x.playback,timing:boardTiming,sleep:boardSleep,sound:Sound,alive:()=>g===generation,onPhase:p=>{node.dataset.phase=p;}});
+   await playBoardSteps({surface:s,grid:()=>grid,steps:x.playback,timing:boardTiming,sleep:boardSleep,sound:Sound,alive:()=>g===generation,onPhase:p=>{node.dataset.phase=p;},onHeal:side=>s.showRain($(side+'-name').closest('.fighter')),onRefill:on=>node.classList.toggle('refilling',on)});
    if(g===generation){
     const typ=grid.flat().map(t=>t?t.ti:-1),val=grid.flat().map(t=>t?t.value:0);
-    if(typ.every((v,i)=>v===x.view.board.typ[i]&&val[i]===x.view.board.val[i]))boardKey=JSON.stringify(x.view.board);
+    if(typ.every((v,i)=>v===x.view.board.typ[i]&&val[i]===x.view.board.val[i]))boardKey=JSON.stringify(x.view.board);else boardKey=null;
    }
   }
- }finally{if(g===generation)delete node.dataset.phase;}
+ }finally{if(g===generation){delete node.dataset.phase;node.classList.remove('refilling');}}
 }
 function render(){
  if(!view)return;const left=view.fighters.left,right=view.fighters.right,can=!busy&&!view.result&&view.turn==='left';
