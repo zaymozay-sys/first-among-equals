@@ -24,7 +24,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright-core')
    const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>{const img=b.querySelector('img');return img?['sapphire','ruby','emerald','onyx'].indexOf(img.getAttribute('src').split('/').pop().split('.')[0]):-1;}));
    const m=Engine.legalMoves(board)[0];assert.ok(m);
    await page.locator('#board .cell').nth(m.a).click();await page.locator('#board .cell').nth(m.b).click();
-   await page.waitForFunction(()=>document.querySelector('#turn').textContent==='Ваш ход'||!document.querySelector('#result').hidden);
+   await page.locator('#turn').filter({hasText:/^Ваш ход$/}).or(page.locator('#result:not([hidden])')).first().waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.locator('#back').click();await page.locator('#hall').waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
