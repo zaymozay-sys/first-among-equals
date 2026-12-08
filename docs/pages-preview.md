@@ -11,3 +11,5 @@ New draft lobby: two arenas (heroes and monsters); both original battle routes t
 Illustrated lobby candidate 0a28aa959013fe2aaa13fc240da554d0077a8a87: original PNGs reassembled and hash-verified; published assets WebP Q93 at original resolution. Tests gate deployment.
 
 Candidate a31ebf3bcd1def13a9806c94467f150dd8320709: faction portrait cards, filterable monster gallery, random selection and return restores last opponent. Test gate before deployment; original HM untouched.
+
+Candidate e7dc826ddf74346ca1a327e4b5af3a0024fd5d51: exact supplied approved hall art, byte-identical on desktop, lossless mobile crops, live arena buttons and separate preparation screen. Ranking/rewards and bottom menu not implemented. Test gate before deployment. HM untouched.
