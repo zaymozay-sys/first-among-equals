@@ -90,3 +90,6 @@ Five named local gear presets: UID-based references (no copied items), validatio
 
 
 Training talents: original HM Talents tree/points/ranks/bonuses (8 nodes, 3 branches), adjustable provisional PSR level-10 access, free training reset, manual save, validated URL and storage inputs, original battle Profile.data.talents integration and gear comparison. Below threshold bonuses stripped. Rune/socket thresholds recorded as provisional config only, not yet implemented. Tests include closed section, allocation limit and battle max HP parity. HM/art unchanged, CI pending.
+
+
+Training runes: original HM rune catalogue, weapon restrictions, colour-based sockets (tier 3–5 one; tier 6+ two) and rank scaling. PSR UI visible from provisional level 15, first eligible gear level 21. Insert/replace/remove on selected equipped item; free for training; canonical inventory identity preserves rune fields during unequip/re-equip and preset switches; saved with existing item records, validated on load, rank capped in active battle gear. Preview uses original Runes.bonusForGear. Tests for tier-3 vitality rune, re-equip and battle HP. No gem sockets or economy yet. CI pending. HM/art unchanged.
