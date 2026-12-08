@@ -8,6 +8,8 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   await page.goto(pathToFileURL(path.resolve('original-battle-dist/index.html')).href);
   await page.locator('#psr-lobby').waitFor();
   assert.equal(await page.locator('#arena-hero').getAttribute('aria-pressed'),'true');
+  for(const id of ['arena-hero','arena-monster']){const art=page.locator('#'+id+' img');await art.evaluate(img=>img.decode());assert.equal(await art.evaluate(img=>img.naturalWidth),1536);assert.equal(await art.evaluate(img=>img.naturalHeight),1024);}
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.locator('#opponentFaction').selectOption('elf');await page.locator('#opponentGender').selectOption('f');await page.locator('#opponentLevel').fill('10');
   if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/original-battle-lobby-'+width+'.png',fullPage:true});}
   await page.locator('#psr-start').click();await page.locator('html[data-psr-original=ready][data-psr-mode=hero]').waitFor({timeout:30000});

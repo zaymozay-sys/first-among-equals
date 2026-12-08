@@ -1,0 +1,37 @@
+{
+  "heroes": {
+    "sha256": "d81669f4a73fe402515768c705650da2034b89f367d8f70f6ba25ee7706ce513",
+    "files": [
+      "dev/art-originals/heroes/00.part",
+      "dev/art-originals/heroes/01.part",
+      "dev/art-originals/heroes/02.part",
+      "dev/art-originals/heroes/03.part",
+      "dev/art-originals/heroes/04.part",
+      "dev/art-originals/heroes/05.part",
+      "dev/art-originals/heroes/06.part",
+      "dev/art-originals/heroes/07.part",
+      "dev/art-originals/heroes/08.part",
+      "dev/art-originals/heroes/09.part",
+      "dev/art-originals/heroes/10.part"
+    ],
+    "width": 1536,
+    "height": 1024
+  },
+  "monsters": {
+    "sha256": "69b6bcb9f4c70434c9a8ee6a5dbb747b600e77d1adb1726231e420dad63bf5c4",
+    "files": [
+      "dev/art-originals/monsters/00.part",
+      "dev/art-originals/monsters/01.part",
+      "dev/art-originals/monsters/02.part",
+      "dev/art-originals/monsters/03.part",
+      "dev/art-originals/monsters/04.part",
+      "dev/art-originals/monsters/05.part",
+      "dev/art-originals/monsters/06.part",
+      "dev/art-originals/monsters/07.part",
+      "dev/art-originals/monsters/08.part",
+      "dev/art-originals/monsters/09.part"
+    ],
+    "width": 1536,
+    "height": 1024
+  }
+}

@@ -26,6 +26,7 @@ fs.writeFileSync(path.join(out,'index.html'),html);
 fs.copyFileSync(path.join(root,'dev/psr-isolation.js'),path.join(out,'psr-isolation.js'));
 fs.copyFileSync(path.join(root,'dev/psr-battle-host.js'),path.join(out,'psr-battle-host.js'));
 fs.copyFileSync(path.join(root,'dev/psr-lobby.css'),path.join(out,'psr-lobby.css'));
+require('./build-arena-art.cjs')(out);
 for(const [file,r] of Object.entries(manifest.files))if(r.source!=='index.html')assert.equal(hash(fs.readFileSync(path.join(out,r.source))),r.blob,file);
 for(const [p,sha] of Object.entries(manifest.originalArt))assert.equal(hash(fs.readFileSync(path.join(out,p))),sha,p);
 fs.writeFileSync(path.join(out,'SOURCE.txt'),'Test only. Original HM source '+manifest.commit+'; original game.js, styles and artwork are unchanged. Only boot routing and isolated test profile. No real progression or elixir drop yet.\n');
