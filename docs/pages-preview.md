@@ -37,3 +37,5 @@ Candidate fc42ef32092d951c72bd2467b8165d4b2dbb5dd3: original HM talents, provisi
 Candidate 44f816981e3e304b4a2ae7e9824b4803998df73e: original HM rune catalog, rank and slot rules, provisional level 15 introduction, actual eligible tier 3 gear from level 21, persistence and battle preview. CI checks reload, incompatible runes and gear transfer. HM/art unchanged.
 
 Candidate 044eb1505c69bdcbc23493d10f3c40bb10c78f12: original ten guardian gems, two sockets, level 20 gate, item/preset persistence and combat bonus checks. Free training operations; economy and advanced cut/third socket deferred. HM/art unchanged. CI gate.
+
+Candidate fedc83c73f717fc1bb31c2631e8ef823af2be423: training forge with original cut, temper +5 and tier upgrades; retains enhancements and UID references, refuses duplicate collision, validates required wear level. Level 25 provisional cut gate. Added 156-case stat and unlock matrix plus HTTP reload and preset migration checks. Real economy, wear/repair, refit and win-rate simulation deferred. HM/art unchanged; deployment gated by CI.
