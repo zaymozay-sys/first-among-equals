@@ -43,3 +43,5 @@ Candidate fedc83c73f717fc1bb31c2631e8ef823af2be423: training forge with original
 Candidate f204a983aac80c33b4cfb4d46cd13c1ae7f933f0: no equipment wear, breakage or repair in PSR. Legacy durability ignored; battle outcomes force noWear, repair disabled, PSR forge/stash displays remove repair and durability. Original HM repository and art unchanged. Tests pending CI.
 
 Candidate 9f78dfb5e701156a424219a4c019eb9aecac85c1: separate local progression hero, equal-level AI battle tickets, one-time claim, XP-only reward adapter using HM XP curve, capped at 100. Free training cannot grant progression XP; no gear/talent transfer. Fixed rat PvE baseline, provisional XP, local not server-authoritative. HTTP test simulates reward branch, checks replay and both arena starts. Deployment gated by CI. HM/art unchanged.
+
+Candidate 648f96cd5afebbac2fb9e3f322ab4ecef49fbf89: public Hunt, Arena of Equals and Path of the Champion; legacy dev-only harness; separate hunt save and selectable original opponents. PvP disabled pending real network. Fix dragon portrait in PSR derived battle. Backup source assets in backups/dragon. CI pending.

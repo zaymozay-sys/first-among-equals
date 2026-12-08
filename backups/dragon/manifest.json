@@ -1,0 +1,37 @@
+[
+  {
+    "source": "zaymozay-sys/world-in-pieces",
+    "ref": "0fa804358003972b61193e509531a6ed139d83f3",
+    "path": "art/monsters/dragon.webp",
+    "dest": "battle/dragon.webp",
+    "sha": "23d3589110ea052ef821897bbb9ae559e399d474"
+  },
+  {
+    "source": "zaymozay-sys/world-in-pieces",
+    "ref": "0fa804358003972b61193e509531a6ed139d83f3",
+    "path": "art/monsters/dragon-body.webp",
+    "dest": "body/dragon-body.webp",
+    "sha": "ef589b05744ab82424b25695824a40d25e072491"
+  },
+  {
+    "source": "zaymozay-sys/world-in-pieces",
+    "ref": "0fa804358003972b61193e509531a6ed139d83f3",
+    "path": "art/map/mob-dragon.webp",
+    "dest": "map/mob-dragon.webp",
+    "sha": "219c8e4abcde475451a28e99007aa1b59d642e1a"
+  },
+  {
+    "source": "zaymozay-sys/world-in-pieces-promo",
+    "ref": "59bc99556feb9c36999aac48719294a674b59607",
+    "path": "promo/full/illustrations/dragon.webp",
+    "dest": "promo/dragon.webp",
+    "sha": "045760f53b7d833c6277cf4b964b13843802803c"
+  },
+  {
+    "source": "zaymozay-sys/world-in-pieces-promo",
+    "ref": "59bc99556feb9c36999aac48719294a674b59607",
+    "path": "promo/full/illustrations/fig-boss-b5.webp",
+    "dest": "promo/ancient-dragon.webp",
+    "sha": "a8ef2630fc5624127a90af320ccdc65ff111db43"
+  }
+]
