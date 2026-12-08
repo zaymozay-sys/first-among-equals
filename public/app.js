@@ -38,6 +38,9 @@ function render(){
  $('battle-title').textContent='Бой: '+$('right-name').textContent;$('enemy-ability').textContent=view.opponent?.ability?.name||'';
  hp('left-hp',left);hp('right-hp',right);counts('left-counts',left);counts('right-counts',right);
  $('turn').textContent=view.result?'Сражение окончено':view.turn==='left'?'Ваш ход':'Ход противника';
+ $('turn').dataset.state=view.result?'finished':view.turn==='left'?'player':'enemy';
+ $('left-name').closest('.fighter').dataset.active=String(!view.result&&view.turn==='left');
+ $('right-name').closest('.fighter').dataset.active=String(!view.result&&view.turn==='right');
  $('board').replaceChildren();for(let i=0;i<36;i++){
   const type=view.board.typ[i],value=view.board.val[i],b=el('button',null,'cell');b.type='button';b.disabled=!can;
   if(type===null){b.classList.add('veil');b.textContent='?';b.setAttribute('aria-label','Скрытый камень');}
