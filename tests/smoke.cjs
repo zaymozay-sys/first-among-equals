@@ -5,11 +5,11 @@ const lock=require('../vendor-lock.json'),root=path.join(__dirname,'..');
 for(const [p,m] of Object.entries(lock.files)){const b=fs.readFileSync(path.join(root,p));assert.equal(crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),m.blob,p);}
 const D=createDevelopmentRules();
 for(const faction of ['human','dwarf','elf','lizard'])for(const level of [1,10,30,60,100]){const h=D.hero({level,faction});assert.ok(h.hp>0&&h.hp===h.max);assert.equal(h.level,level);}
-assert.throws(()=>D.target({strength:100}),RangeError);
-assert.ok(D.target({strength:1.25}).max>D.target({strength:.75}).max);
+assert.throws(()=>D.target({level:101}),RangeError);
+assert.ok(D.target({level:100}).max>D.target({level:1}).max);
 let finished=0,actions=0;
 for(const mode of ['pve','pvp'])for(let seed=1;seed<=15;seed++){
- const args={mode,seed,level:[1,10,30,60,100][seed%5],faction:['human','dwarf','elf','lizard'][seed%4],ability:['prank','stun','ward'][seed%3]};
+ const args={mode,seed,level:[1,10,30,60,100][seed%5],faction:['human','dwarf','elf','lizard'][seed%4],monsterId:['goblin','rhino','crab'][seed%3]};
  const a=createSession(args),b=createSession(args);
  assert.deepEqual(a.view(),b.view());
  assert.equal(a.command('item',{key:'unknown'}).ok,false);

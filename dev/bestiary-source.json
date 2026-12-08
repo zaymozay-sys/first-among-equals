@@ -1,0 +1,453 @@
+{
+  "repository": "zaymozay-sys/world-in-pieces",
+  "commit": "584914b8f4295413d9f02a88c2296d26c482d0cd",
+  "source": "js/bestiary.js",
+  "blob": "3469107c34506a610ebe0b650ac6bcfdfc295d0f",
+  "portraits": {
+    "rat": {
+      "path": "art/monsters/rat.webp",
+      "blob": "ce6661879c339a607514c869de844143f2a17aa6",
+      "bytes": 55480
+    },
+    "wolf": {
+      "path": "art/monsters/wolf.webp",
+      "blob": "dc414e1b2a67b620f56a476a773c8ed29a6d2396",
+      "bytes": 53736
+    },
+    "bandit": {
+      "path": "art/monsters/bandit.webp",
+      "blob": "b119c25f73657984834b6a9ec81eda2e973914c8",
+      "bytes": 50070
+    },
+    "goblin": {
+      "path": "art/monsters/goblin.webp",
+      "blob": "01a5d58b6d5a641110d83c691aa591a149d35efd",
+      "bytes": 63028
+    },
+    "skeleton": {
+      "path": "art/monsters/skeleton.webp",
+      "blob": "adff52562b0c0c9f288f1a83c9be92277bc721ea",
+      "bytes": 57954
+    },
+    "boar": {
+      "path": "art/monsters/boar.webp",
+      "blob": "e3fc746c1d1e19edfcf2a6c83fec30b2cfef8c39",
+      "bytes": 42418
+    },
+    "troll": {
+      "path": "art/monsters/troll.webp",
+      "blob": "5181383ed2866985f07ff29f1533151cf8567f57",
+      "bytes": 56504
+    },
+    "golem": {
+      "path": "art/monsters/golem.webp",
+      "blob": "6469e5944b05371112ddbddc7a361709da1bf4df",
+      "bytes": 58912
+    },
+    "wraith": {
+      "path": "art/monsters/wraith.webp",
+      "blob": "a18881695d146ae5363cb074d7ecca201e2b628d",
+      "bytes": 56140
+    },
+    "dragon": {
+      "path": "art/monsters/dragon.webp",
+      "blob": "23d3589110ea052ef821897bbb9ae559e399d474",
+      "bytes": 64596
+    },
+    "orc": {
+      "path": "art/monsters/orc.webp",
+      "blob": "7e13049c0440d5626b042d77ea42cbdcf0218d17",
+      "bytes": 58872
+    },
+    "orcShaman": {
+      "path": "art/monsters/orcShaman.webp",
+      "blob": "afbc68a126081f937d2c2acf4d96cd7cbae922b4",
+      "bytes": 57458
+    },
+    "ghoul": {
+      "path": "art/monsters/ghoul.webp",
+      "blob": "388fdd3e3311ae27864337e4e6ea8c95743d32a2",
+      "bytes": 59630
+    },
+    "crab": {
+      "path": "art/monsters/crab.webp",
+      "blob": "53542ce9a5049c380da87f473c53dacc25090b2a",
+      "bytes": 65892
+    },
+    "bolotnik": {
+      "path": "art/monsters/bolotnik.webp",
+      "blob": "7a88f3dfeeaa7d40c24e62cb50bbbf99c7dbcbbb",
+      "bytes": 65386
+    },
+    "shadow": {
+      "path": "art/monsters/shadow.webp",
+      "blob": "7c8a634bcceb6195281b20c5591d83c0ed982b45",
+      "bytes": 47400
+    },
+    "treant": {
+      "path": "art/monsters/treant.webp",
+      "blob": "842e8f5e723709986ecf8b05a365d2d2ef1ecc87",
+      "bytes": 67642
+    },
+    "mushroom": {
+      "path": "art/monsters/mushroom.webp",
+      "blob": "1ed0bc55a2b71c1ba4cfe1dfb0daf490f9c860df",
+      "bytes": 55680
+    },
+    "lynx": {
+      "path": "art/monsters/lynx.webp",
+      "blob": "1ec69fb3e503393d4e36cb98afc689b59fde54ee",
+      "bytes": 54382
+    },
+    "hedgehog": {
+      "path": "art/monsters/hedgehog.webp",
+      "blob": "1e694d3b6d1f9febdbdfcdf7299842a55ddd1a06",
+      "bytes": 67050
+    },
+    "wildbees": {
+      "path": "art/monsters/wildbees.webp",
+      "blob": "5670f49d6eb9fea1bc1259f01fa4b9276e70633f",
+      "bytes": 71574
+    },
+    "viper": {
+      "path": "art/monsters/viper.webp",
+      "blob": "2e47ceaf3bd7a19905447b963049cb11100e9b48",
+      "bytes": 54942
+    },
+    "spider": {
+      "path": "art/monsters/spider.webp",
+      "blob": "6b2273b0d5095f66e6bd0451abc063cbaa98c53b",
+      "bytes": 70700
+    },
+    "vulture": {
+      "path": "art/monsters/vulture.webp",
+      "blob": "9963b9b09ebb087a2e1f464feb87cbca56cce0ef",
+      "bytes": 55190
+    },
+    "wisp": {
+      "path": "art/monsters/wisp.webp",
+      "blob": "01d3eecbf3063551a3994d9231ac8e717ee847b2",
+      "bytes": 57032
+    },
+    "gull": {
+      "path": "art/monsters/gull.webp",
+      "blob": "bcc8f9f57d37df315c702a0b48281a7240170215",
+      "bytes": 48708
+    },
+    "hermit": {
+      "path": "art/monsters/hermit.webp",
+      "blob": "cfe9f8934925c1ad781e20d70e668bcf110d75f6",
+      "bytes": 62720
+    },
+    "smuggler": {
+      "path": "art/monsters/smuggler.webp",
+      "blob": "eedb42bfeac243c4f31c8c4811bd82fd75138eb8",
+      "bytes": 48090
+    },
+    "captain": {
+      "path": "art/monsters/captain.webp",
+      "blob": "232e7cff9a3503b166e18de130c6e99c39eccba8",
+      "bytes": 55782
+    },
+    "pike": {
+      "path": "art/monsters/pike.webp",
+      "blob": "a5a1b051d07bc435ef871ccf072d21f48dd05afd",
+      "bytes": 315992
+    },
+    "fox": {
+      "path": "art/monsters/fox.webp",
+      "blob": "41eb4fd0eabcaf1f897a2792b5090c3794a5daac",
+      "bytes": 200050
+    },
+    "badger": {
+      "path": "art/monsters/badger.webp",
+      "blob": "5f0037c28de7ccef6559194c2f48ac17615889ce",
+      "bytes": 260714
+    },
+    "owl": {
+      "path": "art/monsters/owl.webp",
+      "blob": "667a13e3ded455840627eed532c8225187708215",
+      "bytes": 244762
+    },
+    "otter": {
+      "path": "art/monsters/otter.webp",
+      "blob": "be63c976c013a3383e959fee9dbb9a0f43e1d50c",
+      "bytes": 256074
+    },
+    "heron": {
+      "path": "art/monsters/heron.webp",
+      "blob": "243311dc33d7882056e73df86eb52ca0e3bd752f",
+      "bytes": 230354
+    },
+    "elk": {
+      "path": "art/monsters/elk.webp",
+      "blob": "25ebe5fba87d976225ea18b597d674e8536fead7",
+      "bytes": 269394
+    },
+    "goat": {
+      "path": "art/monsters/goat.webp",
+      "blob": "ed98815cfcd7bff71f3ff9b66898256aa60f3a76",
+      "bytes": 43106
+    },
+    "eagle": {
+      "path": "art/monsters/eagle.webp",
+      "blob": "e954217aa88c29d09e97b24556a7293696b89dcb",
+      "bytes": 191216
+    },
+    "rhino": {
+      "path": "art/monsters/rhino.webp",
+      "blob": "04468ad5976374ec03b60eccb6832e8fb6525c15",
+      "bytes": 272190
+    },
+    "leopard": {
+      "path": "art/monsters/leopard.webp",
+      "blob": "d7625aab8dc7311b6ca1ae8cb4edcfff7778a8f6",
+      "bytes": 269310
+    },
+    "leech": {
+      "path": "art/monsters/leech.webp",
+      "blob": "79e9d230a93a25bc9496491d2eb23f198fafa0a1",
+      "bytes": 242498
+    },
+    "glowmaw": {
+      "path": "art/monsters/glowmaw.webp",
+      "blob": "538f945bbd2deb035182278452b057ee4070daaa",
+      "bytes": 61284
+    },
+    "coralhulk": {
+      "path": "art/monsters/coralhulk.webp",
+      "blob": "6bdb4bb92fb668c35a82d50bb3ab0116c780802e",
+      "bytes": 71166
+    },
+    "stormray": {
+      "path": "art/monsters/stormray.webp",
+      "blob": "be8823291a06b508fa7ed49adcc6b1299475a40c",
+      "bytes": 52548
+    },
+    "tidecaller": {
+      "path": "art/monsters/tidecaller.webp",
+      "blob": "26c7843a61719511f4022d459b16db20ed46742d",
+      "bytes": 72788
+    },
+    "thornback": {
+      "path": "art/monsters/thornback.webp",
+      "blob": "34b09ef549e26ae9a2641b3ac359063cadb38c6a",
+      "bytes": 65190
+    },
+    "mimic": {
+      "path": "art/monsters/mimic.webp",
+      "blob": "5a2710ce16d550aaac38878042dae37db13a0942",
+      "bytes": 272082
+    },
+    "salamander": {
+      "path": "art/monsters/salamander.webp",
+      "blob": "e7ff05dba8f4b09764b9ad8cac13867e138cc3ee",
+      "bytes": 263390
+    },
+    "bear": {
+      "path": "art/monsters/bear.webp",
+      "blob": "2f40581cf276e41ee97b25b54a7b6c3e18a74b8a",
+      "bytes": 281350
+    },
+    "griffin": {
+      "path": "art/monsters/griffin.webp",
+      "blob": "07d709c3c08e9124f808edc140e0c0b7c231ec1b",
+      "bytes": 261514
+    },
+    "wyvern": {
+      "path": "art/monsters/wyvern.webp",
+      "blob": "379f4023307f493d7195271f6239cbf8878fd735",
+      "bytes": 267936
+    },
+    "basilisk": {
+      "path": "art/monsters/basilisk.webp",
+      "blob": "c9720f0539988bea660e89992a2306e07e12cf2f",
+      "bytes": 255038
+    },
+    "ironscarab": {
+      "path": "art/monsters/ironscarab.webp",
+      "blob": "f389c2fca2e6558b05250ccb381d416935de22fe",
+      "bytes": 61138
+    },
+    "rocklizard": {
+      "path": "art/monsters/rocklizard.webp",
+      "blob": "5664c3dc5ca532eb19f94f061dea07bfa9cfdeaf",
+      "bytes": 58092
+    },
+    "moonmoth": {
+      "path": "art/monsters/moonmoth.webp",
+      "blob": "c6a480419320736cba620cf98a9338dab9b691d3",
+      "bytes": 58502
+    },
+    "bumblebee": {
+      "path": "art/monsters/bumblebee.webp",
+      "blob": "f76b911a169ed2680d780321801c726d52c3f75b",
+      "bytes": 60952
+    },
+    "forestling": {
+      "path": "art/monsters/forestling.webp",
+      "blob": "e60289a8f3ebe9c970e2fff984bbe5c63111a987",
+      "bytes": 64948
+    },
+    "barrowman": {
+      "path": "art/monsters/barrowman.webp",
+      "blob": "17cc5c178d42e33027ea91755c0fe6c1408fd599",
+      "bytes": 58706
+    },
+    "crystalid": {
+      "path": "art/monsters/crystalid.webp",
+      "blob": "d719de7a8da8d1a3984d628acfea578b056c7fd1",
+      "bytes": 52690
+    },
+    "firetail": {
+      "path": "art/monsters/firetail.webp",
+      "blob": "34b0ca4c9325a866576fe55bf63bce0d9f930c5a",
+      "bytes": 62966
+    },
+    "weaver": {
+      "path": "art/monsters/weaver.webp",
+      "blob": "18e9269579d942c265d47986aae3a356f7988f4d",
+      "bytes": 59516
+    },
+    "carapace": {
+      "path": "art/monsters/carapace.webp",
+      "blob": "984442779e0a7472b3b5ad37466848e86cd24a35",
+      "bytes": 65004
+    },
+    "ironguard": {
+      "path": "art/monsters/ironguard.webp",
+      "blob": "2f19c3cb0f77224832c40aa62f16e37fa262c1db",
+      "bytes": 58306
+    },
+    "boneknight": {
+      "path": "art/monsters/boneknight.webp",
+      "blob": "1431664120d96d2d0989580fc61702aa6879b0f6",
+      "bytes": 57714
+    },
+    "ogre": {
+      "path": "art/monsters/ogre.webp",
+      "blob": "1ae54a9e945d8aaa58417990721b94879a376fa1",
+      "bytes": 59300
+    },
+    "berserk": {
+      "path": "art/monsters/berserk.webp",
+      "blob": "e07b15635a31cd2be97acd4edfd7e83cc36725ad",
+      "bytes": 65062
+    },
+    "assassin": {
+      "path": "art/monsters/assassin.webp",
+      "blob": "15a8716808b479b687f911e6eedd41e3bf167ead",
+      "bytes": 67268
+    },
+    "pinestump": {
+      "path": "art/monsters/pinestump.webp",
+      "blob": "0bb292137ef4676b4a0eeb93e31b1afb12dc0faa",
+      "bytes": 73784
+    },
+    "ramtur": {
+      "path": "art/monsters/ramtur.webp",
+      "blob": "77e5be126d63ee0a98e7e2b8391cd9db7d170f8d",
+      "bytes": 57726
+    },
+    "beetle": {
+      "path": "art/monsters/beetle.webp",
+      "blob": "1663b96d1851a0736e29cb5437c7897178164395",
+      "bytes": 46364
+    },
+    "mantis": {
+      "path": "art/monsters/mantis.webp",
+      "blob": "4138243fbc17558b6257db07a55a833619139a9b",
+      "bytes": 68210
+    },
+    "selenebat": {
+      "path": "art/monsters/selenebat.webp",
+      "blob": "a678127f6e195475065c510f533e7c382ab58ff5",
+      "bytes": 32814
+    },
+    "nuggetmole": {
+      "path": "art/monsters/nuggetmole.webp",
+      "blob": "24c2086f066aa4c6d603da9d951e4671e7c18b3e",
+      "bytes": 45134
+    },
+    "fluoritefly": {
+      "path": "art/monsters/fluoritefly.webp",
+      "blob": "de03f3ba17ce2a1340e9ef5012e7855599774dc5",
+      "bytes": 52356
+    },
+    "granitespirit": {
+      "path": "art/monsters/granitespirit.webp",
+      "blob": "c517eff77cbb1bef842957877056446eff922f3c",
+      "bytes": 53298
+    },
+    "malachitelizard": {
+      "path": "art/monsters/malachitelizard.webp",
+      "blob": "04d3ff0e0a15a4d6987d49abd44dc256c8be0586",
+      "bytes": 46386
+    },
+    "micabeetle": {
+      "path": "art/monsters/micabeetle.webp",
+      "blob": "43175457a03e7fc0b0ec6280e7cf3937d12442d0",
+      "bytes": 49108
+    },
+    "quartzspider": {
+      "path": "art/monsters/quartzspider.webp",
+      "blob": "0ac63544018bd2d4f6840aff1e99953583579a84",
+      "bytes": 51738
+    },
+    "graphitegolem": {
+      "path": "art/monsters/graphitegolem.webp",
+      "blob": "3ea156c4402e8bb77b5c6087a9f5a7dc77f0bc37",
+      "bytes": 50322
+    },
+    "scorp1": {
+      "path": "art/monsters/scorp1.webp",
+      "blob": "853c3de4f03f7a27b967953d565204abee97b8a1",
+      "bytes": 52998
+    },
+    "scorp2": {
+      "path": "art/monsters/scorp2.webp",
+      "blob": "0c52e5548ab598f0d54cece21b52ffd8f76a585a",
+      "bytes": 49548
+    },
+    "scorp3": {
+      "path": "art/monsters/scorp3.webp",
+      "blob": "4fd5fa5f22dcd4d3e4eec8c3b0baa6f5a811a8b9",
+      "bytes": 47310
+    },
+    "scorp4": {
+      "path": "art/monsters/scorp4.webp",
+      "blob": "15b89d80094795452117c9c7322b070dde7ffadc",
+      "bytes": 52770
+    },
+    "scorp5": {
+      "path": "art/monsters/scorp5.webp",
+      "blob": "4b4e745633f8c26209c5adc465f8ec2b39d603db",
+      "bytes": 49382
+    },
+    "scorp6": {
+      "path": "art/monsters/scorp6.webp",
+      "blob": "dd7f04b5aee0dec3fa900e43f6029e02fbfe8d0f",
+      "bytes": 53736
+    },
+    "scorp7": {
+      "path": "art/monsters/scorp7.webp",
+      "blob": "9f5706953645237f6e63c3b12a84d8cc303fa2ab",
+      "bytes": 52968
+    },
+    "scorp8": {
+      "path": "art/monsters/scorp8.webp",
+      "blob": "6f7c44b859adef233c4f2647378e32bc275fad71",
+      "bytes": 54474
+    },
+    "scorp9": {
+      "path": "art/monsters/scorp9.webp",
+      "blob": "5985b296270de1285f0e4547f72c56b4dfcaa487",
+      "bytes": 50136
+    },
+    "scorp10": {
+      "path": "art/monsters/scorp10.webp",
+      "blob": "b7194db95cdd977babe186f9f53a4170309b0f59",
+      "bytes": 48696
+    }
+  }
+}

@@ -2,11 +2,12 @@
 // Trusted local development adapter. No login, persistent economy or live PvP transport.
 const {createDevelopmentRules}=require('./development-rules.cjs');
 const {createBattleRng}=require('../vendor/game-core/src/rng.cjs');
-function createSession({mode='pve',seed=1,level=1,faction='human',ability='regen',strength=1,opponentFaction='dwarf',nowMs=1000}={}){
+function createSession({mode='pve',seed=1,level=1,faction='human',monsterId='rat',monsterLevel=level,swarmSize,opponentFaction='dwarf',nowMs=1000}={}){
   if(!['pve','pvp'].includes(mode))throw new TypeError('Invalid mode');
   const D=createDevelopmentRules(),rules=D[mode],protocol=D[mode+'Protocol'];
-  const left=D.hero({level,faction}),right=mode==='pve'?D.target({level,ability,strength}):D.hero({level,faction:opponentFaction});
+  const left=D.hero({level,faction}),right=mode==='pve'?D.target({id:monsterId,level:monsterLevel,seed:(seed+991)>>>0,swarmSize}):D.hero({level,faction:opponentFaction});
   let record=protocol.createMatch({matchId:'local-'+seed,leftId:'local-left',rightId:'local-right',state:rules.createBattle({left,right,seed,first:'left',nowMs})});
+  const opponent=mode==='pve'?{...D.bestiary.preview(monsterId,monsterLevel,right.swarmSize),hp:right.max}:null;
   let serial=0;
   const rng=createBattleRng((seed+127)>>>0);
   function command(kind,payload={}){
@@ -21,7 +22,7 @@ function createSession({mode='pve',seed=1,level=1,faction='human',ability='regen
     const moves=rules.legalMoves(record.state);if(!moves.length)throw Error('No legal moves');
     return command('swap',moves[Math.floor(rng.next()*moves.length)]);
   }
-  function view(side='left'){if(!['left','right'].includes(side))throw new TypeError('Invalid side');return protocol.view(record,record.players[side]);}
+  function view(side='left'){if(!['left','right'].includes(side))throw new TypeError('Invalid side');return {...protocol.view(record,record.players[side]),opponent:opponent?structuredClone(opponent):null};}
   function legalMoves(){return rules.legalMoves(record.state);}
   return Object.freeze({command,autoStep,view,legalMoves});
 }

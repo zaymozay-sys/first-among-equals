@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node tests/smoke.cjs",
+    "test": "node tests/smoke.cjs && node tests/bestiary.cjs",
     "demo": "node tools/demo.cjs"
   }
 }
