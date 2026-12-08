@@ -135,21 +135,23 @@ body.psr-original-battle .stash-item-info > small:last-child:not(.stash-stat-lis
 
 #psr-lobby .psr-public-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}#psr-lobby #psr-public-content .psr-approved-scene{max-width:100%;margin:auto}#psr-lobby #psr-public-content #psr-approved-art{display:block;width:100%;height:auto}#psr-lobby #psr-public-content .psr-portrait{max-width:150px;margin:auto}@media(max-width:560px){#psr-lobby .psr-public-choices{grid-template-columns:1fr}}
 
-/* Public hall: the painting is the actual menu, not a decoration above duplicate controls. */
+/* Public hall: transparent accessible hit targets aligned to the original 1672x941 art. */
 body.psr-hall-view #psr-public-content{margin:0;padding:0;width:100%}
 #psr-lobby .psr-public-scene{max-width:100%;margin:auto}
-#psr-lobby .psr-public-scene #arena-hero{left:13%;top:31%;width:33%;height:43%}
-#psr-lobby .psr-public-scene #arena-monster{left:54%;top:31%;width:33%;height:43%}
+#psr-lobby .psr-public-scene #arena-hero{left:13.2%;top:13%;width:31%;height:70%}
+#psr-lobby .psr-public-scene #arena-monster{left:55.7%;top:13%;width:31%;height:70%}
 #psr-lobby .psr-public-scene .psr-hit-label{position:absolute;inset:auto 12% 6%;color:transparent;pointer-events:none}
-#psr-lobby .psr-public-scene #psr-bottom-nav{display:block;position:absolute;inset:81% 3% 4%;background:none;border:0;box-shadow:none;margin:0;padding:0}
-#psr-lobby .psr-public-nav button{position:absolute;top:18%;height:64%;min-height:0;box-shadow:none;border:0;background:transparent;color:transparent;padding:0}
-#psr-lobby .psr-public-nav [data-section=home]{left:2%;width:13%}
-#psr-lobby .psr-public-nav [data-section=hero]{left:15%;width:12%}
-#psr-lobby .psr-public-nav [data-section=squads]{left:27%;width:12%}
-#psr-lobby .psr-public-nav [data-section=battle]{left:39%;width:22%}
-#psr-lobby .psr-public-nav [data-section=rewards]{left:61%;width:13%}
-#psr-lobby .psr-public-nav [data-section=rating]{left:74%;width:12%}
-#psr-lobby .psr-public-nav [data-section=settings]{left:86%;width:13%}
+#psr-lobby .psr-public-scene #psr-bottom-nav{display:block;position:absolute;inset:89% 0 0;background:none;border:0;box-shadow:none;margin:0;padding:0}
+#psr-lobby .psr-public-scene .psr-public-nav button{position:absolute;top:0;height:100%;min-height:0;box-shadow:none;border:0;background:transparent;color:transparent;padding:0}
+#psr-lobby .psr-public-nav [data-section=back]{left:0%;width:6.8%}
+#psr-lobby .psr-public-nav [data-section=hero]{left:7%;width:12.5%}
+#psr-lobby .psr-public-nav [data-section=gear]{left:19.5%;width:11.5%}
+#psr-lobby .psr-public-nav [data-section=talents]{left:31%;width:12%}
+#psr-lobby .psr-public-nav [data-section=battle]{left:43%;width:12%}
+#psr-lobby .psr-public-nav [data-section=quests]{left:55%;width:11%}
+#psr-lobby .psr-public-nav [data-section=rating]{left:66%;width:11%}
+#psr-lobby .psr-public-nav [data-section=chronicle]{left:77%;width:13%}
+#psr-lobby .psr-public-nav [data-section=settings]{left:94%;width:6%}
 #psr-lobby .psr-public-nav button:hover,#psr-lobby .psr-public-nav button:focus-visible{outline:2px solid #ffe3a5;box-shadow:inset 0 0 16px #e7bd6660}
 #psr-lobby .psr-public-scene.psr-art-failed #psr-approved-art{visibility:hidden}
 #psr-lobby .psr-public-scene.psr-art-failed .psr-hit-label,#psr-lobby .psr-art-failed .psr-public-nav button{color:#ffe3a5;background:#322820}
@@ -157,5 +159,5 @@ body.psr-hall-view #psr-public-content{margin:0;padding:0;width:100%}
  #psr-lobby #psr-public-content #psr-approved-art{display:none}
  #psr-lobby .psr-public-scene #arena-hero,#psr-lobby .psr-public-scene #arena-monster{position:relative;inset:auto;width:100%;height:auto;min-height:44px}
  #psr-lobby .psr-public-scene #psr-bottom-nav{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px}
- #psr-lobby .psr-public-scene .psr-public-nav button{position:static;width:auto!important;height:auto;min-height:42px;color:#ffe3a5;border:1px solid #927143;background:linear-gradient(#4e3928,#241c1d)}
+ #psr-lobby .psr-public-scene .psr-public-nav button{position:static;inset:auto!important;width:auto!important;height:auto;min-height:42px;color:#ffe3a5;border:1px solid #927143;background:linear-gradient(#4e3928,#241c1d)}
 }
