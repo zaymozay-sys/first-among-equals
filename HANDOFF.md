@@ -84,3 +84,6 @@ Local training inventory: add/equip/remove/delete unequipped items, unique item+
 
 
 Inventory favorites and explicit item protection: separate persisted flags by validated UID; filter all/favorite/protected/worn; deletion blocked for worn, favorite or protected items, confirmation for other deletion. Manual local save, compatible with existing saves. Progressive feature unlock proposal (levels TBD) documented on main; no rune/socket rules implemented yet. HM and art untouched. CI pending.
+
+
+Five named local gear presets: UID-based references (no copied items), validation on equip with atomic all-or-nothing switch, create/update/rename/delete with confirmation for overwrite/removal, protection of all referenced items from deletion, persisted with hero inventory and backwards-compatible. Browser test covers 5 limit, apply and protected unequipped item. Upgrades/runes/gems not implemented yet; UID references designed to retain those when added. CI pending; HM/art unchanged.
