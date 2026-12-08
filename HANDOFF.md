@@ -107,3 +107,6 @@ User decision: PSR has no equipment durability, breakage, or repair. Legacy dur 
 
 
 Local progression alpha: separate fixed-key progression record (new hero level 1, no training gear/talents/XP); one-use battle tickets claimed before boot, equal-level AI shadow or rat; reward adapter intercepts original grantRewardsBase only for claimed progression battle, requires hero action and unedited HP, grants original equal-level baseline XP, caps at level 100, updates victory XP and level text. Training unchanged. Local-only, not cheat-proof or server-authoritative; fixed rat is temporary, no economy/loot yet. HM repo and art unchanged; original game.js verified before narrow derived adapter. CI pending.
+
+
+Approved public modes: Path of the Hunter (PvE standalone XP), Arena of Heroes -> Arena of Equals and Path of the Champion (both live PvP, unavailable until networking; no bot substitute). Public preview no training controls; legacy development harness only explicit dev=1, isolated save key. New hunt key never inherits prior mixed progression. PvE selects from original monster unlock ladder and equal level. Dragon avatar uses registered monster art instead of fallback in derived preview. HM repository untouched. CI pending.

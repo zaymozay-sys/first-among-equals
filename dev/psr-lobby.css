@@ -132,3 +132,5 @@ body.psr-hall-view #psr-lobby{width:100%;max-width:none;margin:0;padding:0}
 body.psr-original-battle .stash-item-info > small:last-child:not(.stash-stat-list),body.psr-original-battle .wear-note,body.psr-original-battle .tag.dur,body.psr-original-battle .stash-wear{display:none!important}
 
 #psr-lobby #psr-progress-panel{margin:14px 0;border-color:#aa884c}#psr-lobby #psr-progress-panel h2{color:#f0d39a}#psr-lobby #psr-progress-status{font-size:13px;color:#d9c49b}
+
+#psr-lobby .psr-public-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}#psr-lobby #psr-public-content .psr-approved-scene{max-width:100%;margin:auto}#psr-lobby #psr-public-content #psr-approved-art{display:block;width:100%;height:auto}#psr-lobby #psr-public-content .psr-portrait{max-width:150px;margin:auto}@media(max-width:560px){#psr-lobby .psr-public-choices{grid-template-columns:1fr}}

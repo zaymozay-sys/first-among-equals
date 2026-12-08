@@ -39,6 +39,7 @@ screens=replaceOnce(screens,"const forgeOpen = (id) => { const t =", "const forg
 fs.writeFileSync(invPath,inv);fs.writeFileSync(screensPath,screens);
 const gamePath=path.join(out,'js/game.js');let game=fs.readFileSync(gamePath,'utf8');
 game=replaceOnce(game,"function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;","function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;\n  if (typeof PSRProgressBattle !== 'undefined' && PSRProgressBattle) return PSRProgressReward();");
+game=replaceOnce(game,"f.monsterId === 'dragon' ? Figures.avatar('dragon', f.gear)","f.monsterId === 'dragon' && Art.hasMonster('dragon') ? Art.monster('dragon', tierColor(f.tier)) : f.monsterId === 'dragon' ? Figures.avatar('dragon', f.gear)");
 fs.writeFileSync(gamePath,game);
 fs.writeFileSync(path.join(out,'SOURCE.txt'),'Test only. Original HM source '+manifest.commit+'; original styles and artwork are unchanged. PSR-only boot, inventory/forge display and battle reward adapter, local XP progression. No network progression or elixir drop yet.\n');
 console.log('Original battle test build; source hashes verified before PSR-only adapters; CSS and art unchanged.');
