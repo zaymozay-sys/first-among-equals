@@ -17,3 +17,5 @@ Candidate e7dc826ddf74346ca1a327e4b5af3a0024fd5d51: exact supplied approved hall
 Candidate 2c70fc2f2138ec156f58e40ad0d520880a265688: approved art navigation activated; hero form shares training settings, six remaining screens explicitly describe unavailable mechanics. Desktop overlay preserves the original pixels; mobile readable button grid. Browser checks at 1440/390/320; publication gated on CI. Original HM unchanged.
 
 Candidate 4d521c7d237fdf2aeb8c45cbe952efefea9d7458: symmetric lower navigation, Battle centered, lossless original button crops, exact hall source retained. Added center and mirror geometry checks at desktop/mobile widths; deployment gated on CI. HM untouched.
+
+Candidate 5b28e994e9caea4526df16915dbf0bf3efd17598: early gold ring loader with stage-based percentage, image decoding, 100% confirmation and retry/return on timeout. Original HM and approved menu art unchanged. Browser checks gate publishing.
