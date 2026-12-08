@@ -43,4 +43,5 @@ jobs:
         with:
           name: psr-offline-preview
           path: preview-dist/
+          include-hidden-files: true
           if-no-files-found: error

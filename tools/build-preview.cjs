@@ -35,6 +35,7 @@ async function main(){
  let html=read('public/index.html').replace('href="/style.css"','href="style.css"').replace('<script defer src="/app.js"></script>','<script defer src="preview-engine.js"></script><script defer src="app.js"></script>').replace('Локальный прототип','Офлайн-альфа').replace('техническая сборка, без наград и сохранений','офлайн-альфа · без аккаунтов, наград и сохранений');
  fs.writeFileSync(path.join(out,'index.html'),html);
  fs.copyFileSync(path.join(root,'vendor/game-core/LICENSE'),path.join(out,'LICENSE-game-core.txt'));
+ fs.writeFileSync(path.join(out,'.nojekyll'),'');
  fs.writeFileSync(path.join(out,'START.txt'),'Open index.html in a current browser. Offline PvE preview only. No login, saves, or real PvP. Keep all files together.\n');
  console.log('Offline browser preview created: '+out);
 }
