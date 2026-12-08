@@ -31,7 +31,18 @@ async function loadPreview(){
 }
 function hp(id,f){const node=$(id),bar=el('div',null,'hp'),fill=el('span');fill.style.width=Math.max(0,Math.min(100,100*f.hp/f.max))+'%';bar.append(fill);node.replaceChildren(bar,el('p',f.hp+' / '+f.max+' ХП','hp-text'));}
 function counts(id,f){const node=$(id);node.replaceChildren();stoneKeys.forEach((k,i)=>{const n=el('span',null,'stone-count'),im=el('img');im.src='/art/gems/'+k+'.webp';im.alt=stoneNames[i];n.append(im,el('span',String(f.counts[k]||0)));node.append(n);});}
-function actButton(label,fn,disabled){const b=el('button',label,'action');b.type='button';b.disabled=disabled;b.onclick=fn;return b;}
+const spellMarks={lightning:'ϟ',strike:'✦',heal:'✚',fire:'✣',square:'▣',transmute:'◇',pierce:'➶',temper:'◆',chaos:'✺',tide:'≋',mirror:'◈',sacrifice:'◉',fury:'✧'};
+const aimedSpells=new Set(['fire','square','transmute','pierce','temper','chaos','tide']);
+function actButton(label,fn,disabled,{mark='◆',meta='',tone='neutral',active=false,id}={}){
+ const b=el('button',null,'action action-card');b.type='button';b.disabled=disabled;b.onclick=fn;b.dataset.tone=tone;
+ if(id)b.dataset.action=id;
+ const icon=el('span',mark,'action-mark');icon.setAttribute('aria-hidden','true');
+ const copy=el('span',null,'action-copy');copy.append(el('strong',label));if(meta)copy.append(el('small',meta));b.append(icon,copy);
+ if(active)b.classList.add('aim-active');if(id&&aimedSpells.has(id)||id==='faction-target')b.setAttribute('aria-pressed',String(active));
+ return b;
+}
+function cancelAim(){aim=null;selected=null;$('hint').textContent='Выберите два соседних камня.';render();}
+
 function resetFeedback(){
  const n=$('feedback-content');n.replaceChildren(el('p','Поединок начался.','feedback-label'));delete n.dataset.revision;
  $('result').replaceChildren();delete $('result').dataset.outcome;
@@ -71,9 +82,13 @@ function render(){
   if(view.lockCol!==null&&i%6===view.lockCol)b.classList.add('locked');
   if(selected===i)b.classList.add('selected');b.setAttribute('aria-pressed',String(selected===i));b.onclick=()=>cell(i);$('board').append(b);
  }
- $('items').replaceChildren();for(const [key,n] of Object.entries(left.bag||{})){const label=key.startsWith('health:')?'Лечение':key.startsWith('power:')?'Сила':key.startsWith('stones:')?'Камни':key;$('items').append(actButton(label+' · '+n,()=>send('item',{key}),!can||n<=0));}
- $('spells').replaceChildren();for(const [spell,label] of Object.entries(spellNames)){const aimed=['fire','square','transmute','pierce','temper','chaos'].includes(spell);$('spells').append(actButton(label,()=>{if(spell==='tide'){const present=[0,1,2].filter(k=>view.board.typ.includes(k));if(!present.length)return;aim={kind:'tide',from:null};selected=null;$('hint').textContent='Прилив: выберите исходный цвет на поле.';render();}else if(aimed){aim={kind:'cast',spell};selected=null;$('hint').textContent='Выберите цель: '+label;render();}else send('cast',{spell});},!can));}
- $('spells').append(actButton('Фракционный приём · '+(left.charge||0),()=>{if(left.faction==='elf'){aim={kind:'faction'};$('hint').textContent='Выберите цель Дикого роста';}else send('faction',{});},!can));
+ $('items').replaceChildren();for(const [key,n] of Object.entries(left.bag||{})){
+ const [kind,tier]=key.split(':'),label=kind==='health'?'Лечение':kind==='power'?'Сила':kind==='stones'?'Камни':key;
+ $('items').append(actButton(label+(tier?' · '+tier:''),()=>send('item',{key}),!can||n<=0,{mark:kind==='health'?'✚':kind==='stones'?'◇':'✦',meta:'В наличии: '+n,tone:kind==='health'?'heal':'item',id:'item-'+key}));
+ }if(!$('items').childElementCount)$('items').append(el('p','Нет расходников','muted small'));
+ $('spells').replaceChildren();for(const [spell,label] of Object.entries(spellNames)){const aimed=['fire','square','transmute','pierce','temper','chaos'].includes(spell);$('spells').append(actButton(label,()=>{if(aim?.spell===spell||(spell==='tide'&&aim?.kind==='tide')){cancelAim();return;}if(spell==='tide'){const present=[0,1,2].filter(k=>view.board.typ.includes(k));if(!present.length)return;aim={kind:'tide',from:null};selected=null;$('hint').textContent='Прилив: выберите исходный цвет на поле.';render();}else if(aimed){aim={kind:'cast',spell};selected=null;$('hint').textContent='Выберите цель: '+label;render();}else send('cast',{spell});},!can,{mark:spellMarks[spell],meta:aimedSpells.has(spell)?'Выбор на поле':'Без выбора цели',tone:spell==='heal'?'heal':'spell',active:aim?.spell===spell||(spell==='tide'&&aim?.kind==='tide'),id:spell}));}
+ $('spells').append(actButton('Фракционный приём',()=>{if(left.faction==='elf'){if(aim?.kind==='faction'){cancelAim();return;}selected=null;aim={kind:'faction'};$('hint').textContent='Выберите цель Дикого роста';render();}else send('faction',{});},!can,{mark:'✦',meta:'Заряд: '+(left.charge||0),tone:'faction',active:aim?.kind==='faction',id:left.faction==='elf'?'faction-target':'faction'}));
+ $('cancel-aim').hidden=!aim;$('board').classList.toggle('aiming',!!aim);
  const result=$('result');result.hidden=!view.result;
  if(view.result){const outcome=view.result.winner==='left'?'victory':view.result.winner==='right'?'defeat':'draw';if(result.dataset.outcome!==outcome){result.dataset.outcome=outcome;result.replaceChildren(el('span',outcome==='victory'?'✦':'◆','result-emblem'),el('strong',outcome==='victory'?'Победа!':outcome==='defeat'?'Поражение':'Ничья','result-title'),el('span','Испытание завершено','result-caption'));}}
 }
@@ -91,6 +106,7 @@ async function enemyLoop(g){
  if(g===generation){busy=false;render();enemyLoop(g);}
 }
 $('start').onclick=async()=>{if(!preview||preview.id!==chosen)return;const g=++generation,choice={...preview};$('start').disabled=true;status('');try{const x=await api('/api/start',{faction:$('faction').value,heroLevel:clamp($('hero-level').value),monsterId:choice.id,monsterLevel:choice.level});if(g!==generation)return;if(!x.ok){status('Не удалось начать бой.');return;}session=x.session;view=x.view;resetFeedback();$('hint').textContent='Выберите два соседних камня.';selected=null;aim=null;busy=false;$('hall').hidden=true;$('battle').hidden=false;$('enemy-portrait').hidden=!choice.portraitUrl;if(choice.portraitUrl){$('enemy-portrait').src=choice.portraitUrl;$('enemy-portrait').alt=choice.name;}render();enemyLoop(g);}catch{status('Сервер недоступен.');}finally{if(g===generation)$('start').disabled=false;}};
+$('cancel-aim').onclick=cancelAim;
 $('back').onclick=()=>{generation++;session=null;view=null;busy=false;selected=null;aim=null;$('battle').hidden=true;$('hall').hidden=false;status('');};
 $('expand-portrait').onclick=()=>{if(!preview?.portraitUrl)return;$('dialog-name').textContent=preview.name;$('dialog-image').src=preview.portraitUrl;$('dialog-image').alt=preview.name;$('portrait-dialog').showModal();};
 $('close-portrait').onclick=()=>$('portrait-dialog').close();

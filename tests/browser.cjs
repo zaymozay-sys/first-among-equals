@@ -39,6 +39,13 @@ const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium
    if(width<=640){const hero=await page.locator('.fighter-hero').boundingBox(),actions=await page.locator('.battle-actions').boundingBox();assert.ok(hero.y<bounds.y&&actions.y>bounds.y);}
    if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/battle-'+width+'.png',fullPage:true});}
 
+   assert.equal(await page.locator('#spells .action-card').count(),14);
+   await page.locator('#spells [data-action=fire]').click();
+   assert.equal(await page.locator('#spells [data-action=fire]').getAttribute('aria-pressed'),'true');
+   await page.locator('#cancel-aim').click();assert.equal(await page.locator('#spells [data-action=fire]').getAttribute('aria-pressed'),'false');
+   assert.equal(await page.locator('#cancel-aim').isVisible(),false);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(process.env.CI)await page.screenshot({path:'test-results/actions-'+width+'.png',fullPage:true});
    const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>{const img=b.querySelector('img');return img?['sapphire','ruby','emerald','onyx'].indexOf(img.getAttribute('src').split('/').pop().split('.')[0]):-1;}));
    const m=Engine.legalMoves(board)[0];assert.ok(m);
    assert.equal(await page.locator('#feedback-content').getAttribute('data-revision'),null);
