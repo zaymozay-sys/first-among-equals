@@ -78,16 +78,20 @@ body.psr-hall-view #psr-lobby{width:100%;max-width:none;margin:0;padding:0}
  .psr-mobile-panel{display:block;width:100%;height:auto}
 }
 
-/* Activate the exact painted desktop navigation, with readable real buttons on narrow screens. */
+/* Symmetric navigation with native-size crops of the original painted buttons. */
 #psr-bottom-nav{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:18px 0 0;padding:8px;border:1px solid #9d7947;border-radius:6px;background:linear-gradient(#392e24,#191820);box-shadow:inset 0 0 0 2px #15151b}
 #psr-lobby #psr-bottom-nav button{min-width:0;overflow-wrap:anywhere;border:1px solid #927143;border-radius:4px;background:linear-gradient(#4e3928,#241c1d);font:600 14px/1.25 Georgia,serif;padding:8px 4px;color:#f5dfae}
 #psr-lobby #psr-bottom-nav button[aria-current=page]{background:linear-gradient(#866039,#4c2c1b);border-color:#f4cc7b}
 #psr-lobby #psr-bottom-nav button:disabled{cursor:default;opacity:.5}
 #psr-lobby .psr-section-status{border-left:2px solid #b99a61;padding:8px 12px;background:#15151b80;color:#e4d1ad}
 #psr-section{min-height:200px}
+#psr-bottom-nav .psr-nav-art{display:none}
 @media(min-width:701px),(orientation:landscape){
- #psr-lobby .psr-approved-scene #psr-bottom-nav{position:absolute;inset:89.7% 0 0;grid-template-columns:6.4fr 12.8fr 11.5fr 12fr 11.6fr 11.2fr 11.5fr 13.8fr 9.2fr;gap:0;margin:0;padding:0;border:0;background:none;box-shadow:none}
- #psr-lobby .psr-approved-scene #psr-bottom-nav button{min-height:0;padding:0;border:0;background:transparent;color:transparent;box-shadow:none;outline-offset:-3px}
+ #psr-lobby .psr-approved-scene #psr-bottom-nav{position:absolute;inset:88.2% 0 0;grid-template-columns:.7fr repeat(7,minmax(0,1fr)) .7fr;gap:0;margin:0;padding:0;border:0;border-radius:0;background:linear-gradient(180deg,#29251f 0%,#211d1c 16%,#a87b40 17%,#e4c17d 18%,#18181c 20%,#211d1b 97%,#ad834b 98%);box-shadow:none}
+ #psr-lobby .psr-approved-scene #psr-bottom-nav button{position:relative;min-height:0;min-width:0;padding:0;border:0;background:transparent;color:transparent;box-shadow:none;outline-offset:-3px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+ #psr-lobby .psr-approved-scene #psr-bottom-nav .psr-nav-art{display:block;width:100%;height:82%;object-fit:contain;object-position:center bottom;pointer-events:none}
+ #psr-lobby .psr-approved-scene #psr-bottom-nav [data-section=battle] .psr-nav-art{height:100%}
+ #psr-lobby .psr-approved-scene #psr-bottom-nav .psr-nav-label{position:absolute;inset:auto 0 0;opacity:0;pointer-events:none}
  #psr-lobby .psr-approved-scene #psr-bottom-nav button:not(:disabled):hover,#psr-lobby .psr-approved-scene #psr-bottom-nav button:focus-visible{outline:2px solid #ffe3a5;box-shadow:inset 0 0 16px #e7bd6660}
 }
 @media(max-width:700px){#psr-bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#psr-lobby #psr-bottom-nav button{font-size:13px}}

@@ -12,6 +12,9 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   assert.equal(await page.locator('#psr-prepare').isVisible(),false);
   if(width>700){assert.ok(await full.isVisible());assert.ok(await page.locator('#arena-hero').evaluate(n=>Math.abs(n.getBoundingClientRect().left-n.parentElement.getBoundingClientRect().left-n.parentElement.getBoundingClientRect().width*.18)<2));}else{assert.ok(await page.locator('#arena-hero img').isVisible());await page.locator('#arena-monster img').evaluate(img=>img.decode());}
   assert.equal(await page.locator('#psr-bottom-nav button').count(),9);
+  const symmetry=await page.locator('#psr-bottom-nav').evaluate(nav=>{const n=nav.getBoundingClientRect(),mid=n.left+n.width/2,centers=[...nav.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return r.left+r.width/2;});return {center:Math.abs(centers[4]-mid),pairs:[0,1,2,3].map(i=>Math.abs(centers[i]+centers[8-i]-2*mid))};});
+  assert.ok(symmetry.center<1,'Battle button must be centered');assert.ok(symmetry.pairs.every(x=>x<1),'Navigation positions must be symmetric');
+  if(width>700){for(const art of await page.locator('#psr-bottom-nav img').all()){await art.evaluate(n=>n.decode());assert.ok(await art.isVisible());}}
   assert.ok(await page.locator('[data-section=back]').isDisabled());
   await page.locator('[data-section=hero]').click();assert.ok(await page.locator('#psr-section').isVisible());await page.locator('#level').fill('8');
   for(const id of ['gear','talents','quests','rating','chronicle','settings']){await page.locator('[data-section='+id+']').click();assert.ok(await page.locator('#psr-section').isVisible());assert.equal(await page.locator('[data-section='+id+']').getAttribute('aria-current'),'page');assert.ok(await page.locator('.psr-section-status').isVisible());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}

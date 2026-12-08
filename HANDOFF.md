@@ -63,3 +63,6 @@ Owner explicitly requires approved supplied illustrated screen, not previous two
 
 
 Approved hall navigation: all seven painted tabs, Back and Settings now wired without altering original art. Hero configuration reuses the training form and retains inputs across navigation. Gear/talents/quests/rating/chronicle/settings have explicitly non-operational feature status screens; no invented progression, ranks or rewards. Added responsive menu browser coverage. HM unchanged. Publication subject to CI.
+
+
+Symmetry correction: approved hall original hash unchanged. Desktop lower strip now composed from nine native-resolution lossless PNG crops of original navigation artwork; mirrored column widths center Battle at exactly 50%, mobile remains a symmetric 3x3 grid. Top 88.2% of original scene unchanged. Browser assertions verify center and mirrored pairs. No HM changes.

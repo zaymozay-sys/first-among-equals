@@ -61,7 +61,7 @@ function PSRSelection(q){
  const section=make('section',{id:'psr-section',class:'psr-panel',hidden:'','aria-labelledby':'psr-section-title'}),sectionTitle=make('h2',{id:'psr-section-title',tabindex:'-1'}),sectionBody=make('div',{id:'psr-section-body'});section.append(sectionTitle,sectionBody);
  const nav=make('nav',{id:'psr-bottom-nav','aria-label':'Главное меню'});
  const destinations=[['back','Назад'],['hero','Герой'],['gear','Снаряжение'],['talents','Таланты'],['battle','Бой'],['quests','Задания'],['rating','Рейтинг'],['chronicle','Летопись'],['settings','Настройки']];
- const navButtons={};for(const [id,title] of destinations){const button=make('button',{type:'button','data-section':id,'aria-label':title},title);button.onclick=()=>navigate(id);navButtons[id]=button;nav.append(button);}
+ const navButtons={};for(const [id,title] of destinations){const button=make('button',{type:'button','data-section':id,'aria-label':title});button.append(make('img',{class:'psr-nav-art',src:'art/psr/nav-'+id+'.png',alt:'',decoding:'async'}),make('span',{class:'psr-nav-label'},title));button.onclick=()=>navigate(id);navButtons[id]=button;nav.append(button);}
  const back=make('button',{type:'button',id:'psr-back-hall',class:'psr-small-action'},'← Вернуться в зал');form.prepend(back);
  const hero=make('section',{class:'psr-panel',id:'hero-arena'}),hf=make('div',{class:'psr-fields'}),hp=make('div',{class:'psr-portrait'});
  hero.append(hp,make('h2',{},'Герой против героя'),make('p',{},'Выберите народ, пол и уровень соперника. Пока противником управляет оригинальный ИИ ХМ.'),hf);
