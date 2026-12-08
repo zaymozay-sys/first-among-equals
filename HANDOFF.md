@@ -93,3 +93,6 @@ Training talents: original HM Talents tree/points/ranks/bonuses (8 nodes, 3 bran
 
 
 Training runes: original HM rune catalogue, weapon restrictions, colour-based sockets (tier 3–5 one; tier 6+ two) and rank scaling. PSR UI visible from provisional level 15, first eligible gear level 21. Insert/replace/remove on selected equipped item; free for training; canonical inventory identity preserves rune fields during unequip/re-equip and preset switches; saved with existing item records, validated on load, rank capped in active battle gear. Preview uses original Runes.bonusForGear. Tests for tier-3 vitality rune, re-equip and battle HP. No gem sockets or economy yet. CI pending. HM/art unchanged.
+
+
+Training gem inlay: original ten guardian gemstones, original art assets items/stone-1..10, two socket cap, original Stones.gemBonus applied through existing Runes.bonusForGear in preview and actual combat. Free drill/insert/replace/extract for training, provisional level 20 gate enforced in active equipment, persistence through item identity and presets; malformed gem colors/extra slots sanitized. No real consumption, third merit socket, or gem upgrades/cut yet. Browser test covers two sockets, preservation and level restriction. HM/art unchanged. CI pending.
