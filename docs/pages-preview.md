@@ -27,3 +27,5 @@ Candidate 0564afc3ceb8a2e2078140e5f1d441626502a9d9: fixed hero-card browser test
 Candidate d07b6c3229260b31508abef9f73e6e3b80043c47: training armory with 12 slots, original item artwork, validation, before/after stats and equipment transfer to battle. No permanent inventory or economy. Test gate before deployment. HM unchanged.
 
 Candidate 37d830025e42957d1eeb44a5bea2f965467ebf5d: persistent local training inventory and equipped items; explicit save, validated templates, protected worn items, reload test. No economy or loot. HM and original artwork unchanged. Deployment gated by CI.
+
+Candidate bd5e2bac24913b3647af381f2ced27989f362f09: local inventory favorites, explicit locks, filters and deletion confirmation; reload verification. Deployment gated by CI. HM and artwork unchanged.
