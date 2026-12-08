@@ -33,5 +33,12 @@
     "path": "promo/full/illustrations/fig-boss-b5.webp",
     "dest": "promo/ancient-dragon.webp",
     "sha": "a8ef2630fc5624127a90af320ccdc65ff111db43"
+  },
+  {
+    "source": "zaymozay-sys/world-in-pieces",
+    "ref": "0fa804358003972b61193e509531a6ed139d83f3",
+    "path": "art/map/boss-b5.webp",
+    "dest": "map/ancient-dragon.webp",
+    "sha": "6e5037467f26d52dcd530db89206a2446bc12527"
   }
 ]
