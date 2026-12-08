@@ -4,7 +4,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const {createDevelopmentRules}=require('./development-rules.cjs'),{createSession}=require('./session.cjs');
 const manifest=require('../dev/bestiary-source.json'),assets=require('../dev/ui-assets.json');
 const root=path.join(__dirname,'../public');
-const allowed=new Set(['art/gems/board.webp','art/gems/sapphire.webp','art/gems/ruby.webp','art/gems/emerald.webp','art/gems/onyx.webp',...Object.values(manifest.portraits).map(x=>x.path)]);
+const allowed=new Set(Object.keys(assets.files));
 const factionNames={human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'};
 const plain=x=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;

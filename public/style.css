@@ -114,3 +114,11 @@ body{background:radial-gradient(ellipse at 65% 0,#423021 0,#211f23 26%,#14171d 5
 #battle .target-controls{text-align:center}
 #battle #cancel-aim{margin:5px 0;min-height:36px;font-size:12px}
 @media(max-width:640px){#battle .action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#battle .action-grid .action-card{gap:5px;padding:6px;min-height:56px}#battle .action-mark{flex-basis:25px;height:25px;font-size:17px}#battle .action-copy strong{font-size:11px}}
+
+/* Exact source WebP illustrations; no cropping, recompression or filter. */
+#battle .action-mark{position:relative;overflow:hidden;flex-basis:42px;height:42px}
+#battle .action-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+#battle .action-mark.has-art{font-size:0}
+#battle .action-mark.has-art img{display:block}
+#battle .action-grid .action-card{min-height:64px}
+@media(max-width:640px){#battle .action-mark{flex-basis:32px;height:32px}#battle .action-grid .action-card{min-height:58px}}

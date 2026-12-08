@@ -40,6 +40,10 @@ const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium
    if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/battle-'+width+'.png',fullPage:true});}
 
    assert.equal(await page.locator('#spells .action-card').count(),14);
+   assert.equal(await page.locator('#spells .action-mark img').count(),14);
+   await page.locator('#spells .action-mark.has-art').last().waitFor();
+   for(const img of await page.locator('#spells .action-mark img').all()){await img.waitFor({state:'visible'});assert.ok(await img.evaluate(i=>i.complete&&i.naturalWidth>0));}
+   for(const img of await page.locator('#items .action-mark img').all()){await img.waitFor({state:'visible'});assert.ok(await img.evaluate(i=>i.complete&&i.naturalWidth>0));}
    await page.locator('#spells [data-action=fire]').click();
    assert.equal(await page.locator('#spells [data-action=fire]').getAttribute('aria-pressed'),'true');
    await page.locator('#cancel-aim').click();assert.equal(await page.locator('#spells [data-action=fire]').getAttribute('aria-pressed'),'false');
