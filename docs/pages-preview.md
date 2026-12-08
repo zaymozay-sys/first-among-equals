@@ -21,3 +21,5 @@ Candidate 4d521c7d237fdf2aeb8c45cbe952efefea9d7458: symmetric lower navigation, 
 Candidate 5b28e994e9caea4526df16915dbf0bf3efd17598: early gold ring loader with stage-based percentage, image decoding, 100% confirmation and retry/return on timeout. Original HM and approved menu art unchanged. Browser checks gate publishing.
 
 Candidate b7f88c89f8baaac78ce084a21448f4025d7ec108: training hero card with original portraits, faction skills and baseline combat stats from original HM formulas. Tests for four factions at levels 1/50/100 and gender. No persistent progression, gear or talents yet. Artwork unchanged; deployment gated by CI.
+
+Candidate 0564afc3ceb8a2e2078140e5f1d441626502a9d9: fixed hero-card browser test selector; explicit isolated local training hero save/restore with validated name, faction, gender and level, no automatic battle progress. Added HTTP reload, corrupt-record fallback and stable-alpha isolation tests. HM and artwork unchanged. Deployment gated by CI.

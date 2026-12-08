@@ -16,13 +16,18 @@ const server=http.createServer((req,res)=>{
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[],external=[];
   await page.goto(origin+prefix);await page.evaluate(()=>localStorage.setItem('psr-preview-isolation-probe','original'));
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin+sub))external.push(r.url());});
+  await page.goto(origin+sub);await page.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached'});await page.locator('[data-section=hero]').click();
+  await page.locator('#psr-hero-name').fill('Хранитель');await page.locator('#faction').selectOption('elf');await page.locator('#gender').selectOption('f');await page.locator('#level').fill('17');await page.locator('#psr-save-hero').click();assert.match(await page.locator('#psr-save-status').textContent(),/сохранён в этом браузере/);
+  await page.reload();await page.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached'});await page.locator('[data-section=hero]').click();assert.equal(await page.locator('#psr-hero-name').inputValue(),'Хранитель');assert.equal(await page.locator('#faction').inputValue(),'elf');assert.equal(await page.locator('#gender').inputValue(),'f');assert.equal(await page.locator('#level').inputValue(),'17');
   await page.goto(origin+sub+'?faction=dwarf&level=1&monster=rat&monsterLevel=1');
   await page.locator('html[data-psr-original=ready]').waitFor({timeout:30000});
   assert.ok(await page.locator('#board .tile').count()>0);assert.ok(await page.locator('#fighter-left .avatar').isVisible());assert.ok(await page.locator('#fighter-right .avatar').isVisible());
   assert.equal(await page.evaluate(()=>localStorage.getItem('psr-preview-isolation-probe')),null);
   await page.evaluate(()=>localStorage.setItem('psr-preview-isolation-probe','candidate'));
   await page.waitForTimeout(500);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  await page.goto(origin+prefix);assert.equal(await page.evaluate(()=>localStorage.getItem('psr-preview-isolation-probe')),'original');await page.close();
+  await page.goto(origin+prefix);assert.equal(await page.evaluate(()=>localStorage.getItem('psr-preview-isolation-probe')),'original');external.length=0;
+  const key='first-among-equals:preview-original:training-hero:v1';const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.equal(saved.name,'Хранитель');assert.equal(saved.faction,'elf');assert.equal(saved.level,17);
+  await page.evaluate(k=>localStorage.setItem(k,'{invalid'),key);await page.goto(origin+sub);await page.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached'});await page.locator('[data-section=hero]').click();assert.equal(await page.locator('#psr-hero-name').inputValue(),'Герой');assert.equal(await page.locator('#psr-load-hero').isDisabled(),true);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await page.close();
  }
  console.log('Hosted original battle at GitHub Pages subpath: board and panels loaded, isolated browser storage, no external requests.');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});
