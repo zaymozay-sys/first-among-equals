@@ -53,3 +53,27 @@ body.psr-lobby .game,body.psr-lobby #map-view{display:none!important}
 #psr-lobby .psr-small-action{border:1px solid #b99a61;background:linear-gradient(#4b3e2e,#26262c);padding:9px 15px;border-radius:5px;font-size:13px}
 #psr-lobby .psr-small-action:disabled{opacity:.45;cursor:default}
 @media(max-width:520px){#psr-lobby .psr-faction-grid{gap:5px}#psr-lobby .psr-faction-card{font-size:11px;padding:5px 2px}#psr-lobby .psr-monster-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:290px}#psr-lobby .psr-monster-card{font-size:12px}}
+
+/* Approved artwork is the composition itself, not an imitation. Desktop displays
+   the supplied image unmodified, with accessible real buttons aligned to its plaques. */
+body.psr-lobby.psr-hall-view{background:#100e10}
+body.psr-lobby.psr-hall-view::before{display:none}
+body.psr-hall-view #psr-lobby{width:100%;max-width:none;margin:0;padding:0}
+#psr-arena-hall{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.psr-approved-scene{position:relative;width:min(100%,calc((100dvh - 30px)*1.776833));aspect-ratio:1672/941;flex:none}
+#psr-approved-art{display:block;width:100%;height:100%;object-fit:contain}
+#psr-lobby .psr-scene-hit{position:absolute;top:72.5%;height:9.5%;width:22%;padding:0;border:0;background:transparent;box-shadow:none;border-radius:5px;min-height:0;cursor:pointer;transition:box-shadow .18s}
+#psr-lobby #arena-hero.psr-scene-hit{left:18%}
+#psr-lobby #arena-monster.psr-scene-hit{left:60%}
+#psr-lobby .psr-scene-hit:hover,#psr-lobby .psr-scene-hit:focus-visible{box-shadow:0 0 16px 3px #ffda85a0;outline:2px solid #ffe5a3;outline-offset:-2px}
+.psr-mobile-title,.psr-mobile-panel{display:none}
+#psr-lobby .psr-hall-note{text-align:center;font-size:11px;color:#d8c6a7;margin:6px 10px;line-height:1.4}
+#psr-lobby #psr-prepare{margin:0 auto}
+@media(max-width:700px) and (orientation:portrait){
+ #psr-arena-hall{justify-content:flex-start;padding:8px 0 14px;background:radial-gradient(ellipse at top,#342a22,#100e10 70%)}
+ .psr-approved-scene{width:min(95%,460px);aspect-ratio:auto;display:grid;gap:12px;padding:0 0 6px}
+ #psr-approved-art{display:none}
+ .psr-mobile-title{display:block;width:min(96%,410px);height:auto;margin:auto}
+ #psr-lobby .psr-scene-hit{position:relative;inset:auto!important;width:100%;height:auto;display:block;border:0;border-radius:5px;overflow:hidden}
+ .psr-mobile-panel{display:block;width:100%;height:auto}
+}

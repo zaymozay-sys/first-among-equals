@@ -36,8 +36,8 @@ function PSRStart(){
 function PSRSelection(q){
  document.body.classList.add('psr-lobby');document.body.classList.remove('mode-battle');document.body.classList.add('mode-map');
  const make=(tag,attrs={},content='')=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);n.textContent=content;return n;};
- const root=make('main',{id:'psr-lobby'}),head=make('header',{class:'psr-heading'}),crest=make('div',{class:'psr-crest','aria-hidden':'true'},'ПСР'),h=make('h1',{},'Первый среди равных');head.append(crest,h,make('p',{class:'psr-intro'},'Выбор противника'));root.append(head);
- const form=make('form'),own=make('section',{class:'psr-panel'}),ownFields=make('div',{class:'psr-fields'});own.append(make('h2',{},'Ваш герой'),ownFields);
+ const root=make('main',{id:'psr-lobby'}),head=make('header',{class:'psr-heading'}),crest=make('div',{class:'psr-crest','aria-hidden':'true'},'ПСР'),h=make('h1',{},'Первый среди равных');head.append(crest,h,make('p',{class:'psr-intro'},'Выбор противника'));root.append(head);head.hidden=true;
+ const form=make('form',{id:'psr-prepare',hidden:''}),own=make('section',{class:'psr-panel'}),ownFields=make('div',{class:'psr-fields'});own.append(make('h2',{},'Ваш герой'),ownFields);
  const field=(parent,label,id,type,items,value)=>{
   const wrap=make('label',{for:id},label);let input;
   if(type==='select'){input=make('select',{id,name:id});for(const [v,t] of items)input.append(make('option',{value:v},t));input.value=value;}
@@ -51,16 +51,14 @@ function PSRSelection(q){
  function heroPic(f,g){return Art.portrait(Factions.heroKind(f,g));}
  function updateOwn(){ownPic.innerHTML=heroPic(faction.value,gender.value);ownStats.textContent=Factions.heroTitle(faction.value,gender.value)+' · базовое здоровье '+Hero.baseHp(PSRLevel(level.value));}
  faction.onchange=gender.onchange=level.oninput=updateOwn;updateOwn();form.append(own);
- const tabs=make('div',{class:'psr-arenas',role:'group','aria-label':'Площадка'}),heroTab=make('button',{type:'button',id:'arena-hero'},'Арена героев'),monsterTab=make('button',{type:'button',id:'arena-monster'},'Арена монстров');
- function decorateArena(button,kind,title,subtitle,detail,cta){
- button.className='psr-arena-card psr-'+kind;button.replaceChildren();
- const art=make('img',{src:'art/psr/arena-'+kind+'.webp',alt:'',width:'1536',height:'1024',decoding:'async'}),shade=make('span',{class:'psr-arena-shade'}),body=make('span',{class:'psr-card-copy'});
- body.append(make('span',{class:'psr-arena-kicker'},kind==='heroes'?'ПОЕДИНОК':'ИСПЫТАНИЕ'),make('strong',{class:'psr-arena-title'},title),make('span',{class:'psr-arena-sub'},subtitle),make('span',{class:'psr-arena-detail'},detail),make('span',{class:'psr-arena-cta'},cta));
- button.setAttribute('aria-label',title);button.append(art,shade,body);
- }
- decorateArena(heroTab,'heroes','Арена героев','Сразись с равным соперником','Четыре фракции · уровень 1–100','Выбрать соперника');
- decorateArena(monsterTab,'monsters','Арена монстров','Испытай свою силу','Бестиарий ХМ · уровень 1–100','Выбрать противника');
- tabs.append(heroTab,monsterTab);form.prepend(tabs);
+ const hall=make('section',{id:'psr-arena-hall','aria-label':'Выбор противника'}),scene=make('div',{class:'psr-approved-scene'}),full=make('img',{id:'psr-approved-art',src:'art/psr/approved-hall.webp',width:'1672',height:'941',alt:'ПСР — Первый среди равных. Золотой зал с двумя аренами.'});
+ const mobileTitle=make('img',{class:'psr-mobile-title',src:'art/psr/approved-title.png',alt:'ПСР — Первый среди равных. Выбор противника.'});
+ const heroTab=make('button',{type:'button',id:'arena-hero',class:'psr-scene-hit','aria-label':'Арена героев — выбрать соперника'}),monsterTab=make('button',{type:'button',id:'arena-monster',class:'psr-scene-hit','aria-label':'Арена монстров — выбрать противника'});
+ heroTab.append(make('img',{src:'art/psr/approved-heroes.png',class:'psr-mobile-panel',alt:''}));
+ monsterTab.append(make('img',{src:'art/psr/approved-monsters.png',class:'psr-mobile-panel',alt:''}));
+ scene.append(full,mobileTitle,heroTab,monsterTab);hall.append(scene,make('p',{class:'psr-hall-note'},'Тестовая версия: две арены доступны. Рейтинг, награды и разделы нижнего меню пока в разработке.'));
+ root.append(hall);
+ const back=make('button',{type:'button',id:'psr-back-hall',class:'psr-small-action'},'← Вернуться в зал');form.prepend(back);
  const hero=make('section',{class:'psr-panel',id:'hero-arena'}),hf=make('div',{class:'psr-fields'}),hp=make('div',{class:'psr-portrait'});
  hero.append(hp,make('h2',{},'Герой против героя'),make('p',{},'Выберите народ, пол и уровень соперника. Пока противником управляет оригинальный ИИ ХМ.'),hf);
  const opponentFaction=field(hf,'Народ соперника','opponentFaction','select',facOptions,q.has('opponentFaction')?PSRFac(q.get('opponentFaction')):'human'),opponentGender=field(hf,'Пол соперника','opponentGender','select',genders,PSRGender(q.get('opponentGender'))),opponentLevel=field(hf,'Уровень соперника','opponentLevel','number',null,q.has('opponentLevel')?PSRLevel(q.get('opponentLevel')):level.value);
@@ -92,7 +90,10 @@ function PSRSelection(q){
  rebuildCatalog();form.append(hero,monster);
  const go=make('button',{type:'submit',id:'psr-start'},'Начать бой');form.append(go,make('p',{class:'psr-build-note'},'Тренировочная сборка · соперниками управляет ИИ · награды и рейтинг пока не начисляются'));let mode='hero';
  function setMode(m){mode=m;hero.hidden=m!=='hero';monster.hidden=m!=='monster';heroTab.setAttribute('aria-pressed',String(m==='hero'));monsterTab.setAttribute('aria-pressed',String(m==='monster'));}
- heroTab.onclick=()=>setMode('hero');monsterTab.onclick=()=>setMode('monster');setMode(q.get('arena')==='monster'?'monster':'hero');
+ function showHall(){hall.hidden=false;form.hidden=true;head.hidden=true;document.body.classList.add('psr-hall-view');window.scrollTo(0,0);}
+ function showArena(m){setMode(m);hall.hidden=true;form.hidden=false;head.hidden=false;document.body.classList.remove('psr-hall-view');window.scrollTo(0,0);back.focus({preventScroll:true});}
+ heroTab.onclick=()=>showArena('hero');monsterTab.onclick=()=>showArena('monster');back.onclick=()=>showHall();
+ if(q.has('arena'))showArena(q.get('arena')==='monster'?'monster':'hero');else{setMode('hero');showHall();}
  form.onsubmit=e=>{e.preventDefault();if(mode==='monster'&&!Object.hasOwn(Bestiary.MONSTERS,mon.value))return;const p=new URLSearchParams({mode,faction:faction.value,gender:gender.value,level:String(PSRLevel(level.value))});if(mode==='hero'){p.set('opponentFaction',opponentFaction.value);p.set('opponentGender',opponentGender.value);p.set('opponentLevel',String(PSRLevel(opponentLevel.value)));}else{p.set('monster',mon.value);p.set('monsterLevel',String(PSRLevel(ml.value)));}location.search=p.toString();};
  root.append(form);document.body.append(root);
 }
