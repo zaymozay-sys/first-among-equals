@@ -33,8 +33,8 @@ for(const [p,sha] of Object.entries(manifest.originalArt))assert.equal(hash(fs.r
 // PSR-only legacy screen adaptation after verifying the original source hashes.
 const invPath=path.join(out,'js/inventory.js'),screensPath=path.join(out,'js/screens.js');
 let inv=fs.readFileSync(invPath,'utf8'),screens=fs.readFileSync(screensPath,'utf8');
-inv=replaceOnce(inv,',\u005b\u0027repair\u0027,_t("Нужен ремонт")\u005d','');
-inv=replaceOnce(inv,'const durability=document.createElement(\u0027small\u0027); durability.textContent=_t("Прочность {0}/{1}",[item.dur,item.maxDur]); if(item.dur<item.maxDur) durability.className=\u0027stash-wear\u0027; info.append(durability);','/* PSR: no equipment durability */');
+inv=replaceOnce(inv,",['repair',_t(\"Нужен ремонт\")]",'');
+inv=replaceOnce(inv,"const durability=document.createElement('small'); durability.textContent=_t(\"Прочность {0}/{1}\",[item.dur,item.maxDur]); if(item.dur<item.maxDur) durability.className='stash-wear'; info.append(durability);",'/* PSR: no equipment durability */');
 screens=replaceOnce(screens,"const forgeOpen = (id) => { const t =", "const forgeOpen = (id) => { if (id === 'repair') return false; const t =");
 fs.writeFileSync(invPath,inv);fs.writeFileSync(screensPath,screens);
 fs.writeFileSync(path.join(out,'SOURCE.txt'),'Test only. Original HM source '+manifest.commit+'; original game.js, styles and artwork are unchanged. Boot routing, isolated test profile and PSR-only legacy inventory/forge display adaptations. No real progression or elixir drop yet.\n');
