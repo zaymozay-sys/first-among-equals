@@ -56,8 +56,12 @@ function PSRSelection(q){
  const heroTab=make('button',{type:'button',id:'arena-hero',class:'psr-scene-hit','aria-label':'Арена героев — выбрать соперника'}),monsterTab=make('button',{type:'button',id:'arena-monster',class:'psr-scene-hit','aria-label':'Арена монстров — выбрать противника'});
  heroTab.append(make('img',{src:'art/psr/approved-heroes.png',class:'psr-mobile-panel',alt:''}));
  monsterTab.append(make('img',{src:'art/psr/approved-monsters.png',class:'psr-mobile-panel',alt:''}));
- scene.append(full,mobileTitle,heroTab,monsterTab);hall.append(scene,make('p',{class:'psr-hall-note'},'Тестовая версия: две арены доступны. Рейтинг, награды и разделы нижнего меню пока в разработке.'));
+ scene.append(full,mobileTitle,heroTab,monsterTab);hall.append(scene,make('p',{class:'psr-hall-note'},'Тренировочная версия: две арены против ИИ. Рейтинг, награды и развитие пока не начисляются.'));
  root.append(hall);
+ const section=make('section',{id:'psr-section',class:'psr-panel',hidden:'','aria-labelledby':'psr-section-title'}),sectionTitle=make('h2',{id:'psr-section-title',tabindex:'-1'}),sectionBody=make('div',{id:'psr-section-body'});section.append(sectionTitle,sectionBody);
+ const nav=make('nav',{id:'psr-bottom-nav','aria-label':'Главное меню'});
+ const destinations=[['back','Назад'],['hero','Герой'],['gear','Снаряжение'],['talents','Таланты'],['battle','Бой'],['quests','Задания'],['rating','Рейтинг'],['chronicle','Летопись'],['settings','Настройки']];
+ const navButtons={};for(const [id,title] of destinations){const button=make('button',{type:'button','data-section':id,'aria-label':title},title);button.onclick=()=>navigate(id);navButtons[id]=button;nav.append(button);}
  const back=make('button',{type:'button',id:'psr-back-hall',class:'psr-small-action'},'← Вернуться в зал');form.prepend(back);
  const hero=make('section',{class:'psr-panel',id:'hero-arena'}),hf=make('div',{class:'psr-fields'}),hp=make('div',{class:'psr-portrait'});
  hero.append(hp,make('h2',{},'Герой против героя'),make('p',{},'Выберите народ, пол и уровень соперника. Пока противником управляет оригинальный ИИ ХМ.'),hf);
@@ -90,10 +94,28 @@ function PSRSelection(q){
  rebuildCatalog();form.append(hero,monster);
  const go=make('button',{type:'submit',id:'psr-start'},'Начать бой');form.append(go,make('p',{class:'psr-build-note'},'Тренировочная сборка · соперниками управляет ИИ · награды и рейтинг пока не начисляются'));let mode='hero';
  function setMode(m){mode=m;hero.hidden=m!=='hero';monster.hidden=m!=='monster';heroTab.setAttribute('aria-pressed',String(m==='hero'));monsterTab.setAttribute('aria-pressed',String(m==='monster'));}
- function showHall(){hall.hidden=false;form.hidden=true;head.hidden=true;document.body.classList.add('psr-hall-view');window.scrollTo(0,0);}
- function showArena(m){setMode(m);hall.hidden=true;form.hidden=false;head.hidden=false;document.body.classList.remove('psr-hall-view');window.scrollTo(0,0);back.focus({preventScroll:true});}
- heroTab.onclick=()=>showArena('hero');monsterTab.onclick=()=>showArena('monster');back.onclick=()=>showHall();
- if(q.has('arena'))showArena(q.get('arena')==='monster'?'monster':'hero');else{setMode('hero');showHall();}
+ let current='battle';const history=[];
+ function restoreOwn(){if(own.parentElement!==form)form.insertBefore(own,hero);}
+ function active(id){current=id;for(const [key,b] of Object.entries(navButtons)){if(key===id||(id==='prepare'&&key==='battle'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}navButtons.back.disabled=history.length===0;}
+ function showHall(){restoreOwn();section.hidden=true;hall.hidden=false;form.hidden=true;head.hidden=true;document.body.classList.add('psr-hall-view');scene.append(nav);active('battle');window.scrollTo(0,0);}
+ function showArena(m){restoreOwn();setMode(m);section.hidden=true;hall.hidden=true;form.hidden=false;head.hidden=false;document.body.classList.remove('psr-hall-view');root.append(nav);active('prepare');window.scrollTo(0,0);back.focus({preventScroll:true});}
+ const descriptions={
+ gear:['Оружейная','Экипировка, комплекты, руны, инкрустация и улучшения будут объединены здесь.','В тренировочной сборке нет постоянного инвентаря или торговли.'],
+ talents:['Таланты','Здесь будет развитие героя по направлениям атаки, защиты и ловкости.','Распределение очков и сохранение талантов пока не подключены.'],
+ quests:['Задания','Здесь будут доступны испытания и боевые задания.','Активных заданий нет: система заданий ещё не подключена.'],
+ rating:['Рейтинг','Рейтинговых поединков пока нет.','Бои против ИИ не изменяют PvP-рейтинг. Рейтинг, сезоны и ранги появятся после подключения соревновательного режима.'],
+ chronicle:['Летопись','История боёв, медали и рекорды героя.','Тренировочные бои пока не сохраняются в летописи.'],
+ settings:['Настройки','Режим: локальная тренировка против ИИ.','Язык интерфейса: русский. Настройки звука и профиля пока не подключены.']
+ };
+ function showSection(id){restoreOwn();hall.hidden=true;form.hidden=true;head.hidden=false;section.hidden=false;document.body.classList.remove('psr-hall-view');sectionBody.replaceChildren();root.append(nav);active(id);
+ if(id==='hero'){sectionTitle.textContent='Герой';sectionBody.append(make('p',{},'Настройте тренировочного героя. Выбранные параметры будут использованы в обеих аренах.'),own);}
+ else{const [title,intro,status]=descriptions[id];sectionTitle.textContent=title;sectionBody.append(make('p',{},intro),make('p',{class:'psr-section-status'},status));}
+ window.scrollTo(0,0);sectionTitle.focus({preventScroll:true});}
+ function open(id){if(id==='battle')showHall();else if(id==='prepare')showArena(mode);else showSection(id);}
+ function navigate(id){if(id==='back'){if(history.length)open(history.pop());return;}if(id===current)return;history.push(current);if(history.length>30)history.shift();open(id);}
+ function chooseArena(m){if(current!=='prepare')history.push(current);showArena(m);}
+ heroTab.onclick=()=>chooseArena('hero');monsterTab.onclick=()=>chooseArena('monster');back.onclick=()=>{history.length=0;showHall();};
+ root.append(form,section);document.body.append(root);
+ if(q.has('arena')){history.push('battle');showArena(q.get('arena')==='monster'?'monster':'hero');}else{setMode('hero');showHall();}
  form.onsubmit=e=>{e.preventDefault();if(mode==='monster'&&!Object.hasOwn(Bestiary.MONSTERS,mon.value))return;const p=new URLSearchParams({mode,faction:faction.value,gender:gender.value,level:String(PSRLevel(level.value))});if(mode==='hero'){p.set('opponentFaction',opponentFaction.value);p.set('opponentGender',opponentGender.value);p.set('opponentLevel',String(PSRLevel(opponentLevel.value)));}else{p.set('monster',mon.value);p.set('monsterLevel',String(PSRLevel(ml.value)));}location.search=p.toString();};
- root.append(form);document.body.append(root);
 }

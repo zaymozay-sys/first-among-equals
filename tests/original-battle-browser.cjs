@@ -11,8 +11,14 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   const full=page.locator('#psr-approved-art');await full.evaluate(img=>img.decode());assert.equal(await full.evaluate(img=>img.naturalWidth),1672);assert.equal(await full.evaluate(img=>img.naturalHeight),941);
   assert.equal(await page.locator('#psr-prepare').isVisible(),false);
   if(width>700){assert.ok(await full.isVisible());assert.ok(await page.locator('#arena-hero').evaluate(n=>Math.abs(n.getBoundingClientRect().left-n.parentElement.getBoundingClientRect().left-n.parentElement.getBoundingClientRect().width*.18)<2));}else{assert.ok(await page.locator('#arena-hero img').isVisible());await page.locator('#arena-monster img').evaluate(img=>img.decode());}
+  assert.equal(await page.locator('#psr-bottom-nav button').count(),9);
+  assert.ok(await page.locator('[data-section=back]').isDisabled());
+  await page.locator('[data-section=hero]').click();assert.ok(await page.locator('#psr-section').isVisible());await page.locator('#level').fill('8');
+  for(const id of ['gear','talents','quests','rating','chronicle','settings']){await page.locator('[data-section='+id+']').click();assert.ok(await page.locator('#psr-section').isVisible());assert.equal(await page.locator('[data-section='+id+']').getAttribute('aria-current'),'page');assert.ok(await page.locator('.psr-section-status').isVisible());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+  await page.locator('[data-section=back]').click();assert.equal(await page.locator('[data-section=chronicle]').getAttribute('aria-current'),'page');
+  await page.locator('[data-section=battle]').click();assert.ok(await page.locator('#psr-arena-hall').isVisible());
   if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/original-battle-approved-hall-'+width+'.png',fullPage:true});}
-  await page.locator('#arena-hero').click();assert.ok(await page.locator('#hero-arena').isVisible());assert.equal(await page.locator('#psr-arena-hall').isVisible(),false);
+  await page.locator('#arena-hero').click();assert.equal(await page.locator('#level').inputValue(),'8');assert.ok(await page.locator('#hero-arena').isVisible());assert.equal(await page.locator('#psr-arena-hall').isVisible(),false);
   await page.locator('#psr-back-hall').click();assert.ok(await page.locator('#psr-arena-hall').isVisible());await page.locator('#arena-hero').click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.equal(await page.locator('.psr-faction-card').count(),4);await page.locator('.psr-faction-card[data-faction=elf]').click();assert.equal(await page.locator('#opponentFaction').inputValue(),'elf');await page.locator('#opponentGender').selectOption('f');await page.locator('#opponentLevel').fill('10');assert.match(await page.locator('#hero-summary').textContent(),/10/);
