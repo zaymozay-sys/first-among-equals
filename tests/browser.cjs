@@ -1,16 +1,25 @@
 'use strict';
 // Optional Chromium smoke, requires playwright-core and a local Chromium executable.
-const assert=require('node:assert/strict'),{chromium}=require('playwright-core'),{createLocalServer}=require('../src/local-web.cjs'),Engine=require('../vendor/game-core/src/engine.cjs');
+const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium}=require('playwright-core'),{createLocalServer}=require('../src/local-web.cjs'),Engine=require('../vendor/game-core/src/engine.cjs');
 (async()=>{
  const s=createLocalServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));
  let browser;try{
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
-  for(const width of [1440,390]){
+  for(const width of [1440,390,320]){
    const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:'+s.address().port);
    await page.locator('#start:not([disabled])').waitFor();
    assert.equal(await page.locator('#catalog button').count(),89);
+   assert.equal(await page.locator('#catalog img').count(),89);
+   assert.equal(await page.locator('#tier-buttons button').count(),10);
+   await page.locator('#tier-buttons button').nth(9).click();await page.locator('#tier').getByText(/91 уровень/).waitFor();
+   await page.locator('#tier-buttons button').first().click();await page.locator('#tier').getByText(/1 уровень/).waitFor();
+   await page.locator('#expand-portrait').click();await page.locator('#portrait-dialog[open]').waitFor();assert.ok(await page.locator('#dialog-image').evaluate(img=>img.complete&&img.naturalWidth>0));await page.keyboard.press('Escape');await page.locator('#portrait-dialog[open]').waitFor({state:'hidden'});
+   await page.locator('#search').fill('не существующее существо');await page.locator('#catalog-empty').waitFor();assert.equal(await page.locator('#start').isDisabled(),true);await page.locator('#reset-filters').click();await page.locator('#start:not([disabled])').waitFor();
+   await page.locator('#family').selectOption('Звери');assert.ok(await page.locator('#catalog button').count()<89);await page.locator('#reset-filters').click();await page.locator('#start:not([disabled])').waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/hall-'+width+'.png',fullPage:true});}
    await page.locator('#search').fill('Тролль');await page.locator('#monster-name').getByText('Тролль',{exact:true}).waitFor();
    assert.equal(await page.locator('#catalog button').count(),1);
    await page.locator('#level-number').fill('12');await page.locator('#level-number').press('Tab');
@@ -30,6 +39,6 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright-core')
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    assert.deepEqual(errors,[]);await page.close();
   }
-  console.log('Browser smoke: desktop 1440 and mobile 390, catalogue/filter/level/start/swap/back, no JS errors or horizontal overflow.');
+  console.log('Browser smoke: 1440/390/320, 89 portraits, filters/reset, ten tiers, full-size portrait dialog, start/swap/back, no JS errors or horizontal overflow.');
  }finally{if(browser)await browser.close();await new Promise(r=>s.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -7,21 +7,23 @@ let catalog=[],factions={},chosen=null,preview=null,previewSeq=0,session=null,vi
 const status=s=>{$('status').textContent=s||'';};
 async function api(url,body){const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);const x=await r.json();return {ok:r.ok,...x};}
 const clamp=n=>Math.max(1,Math.min(100,Math.round(Number(n)||1)));
-function setLevel(n){n=clamp(n);$('monster-level').value=n;$('level-number').value=n;$('level-value').textContent=n;loadPreview();}
+function setLevel(n){n=clamp(n);updateTiers(n);$('monster-level').value=n;$('level-number').value=n;$('level-value').textContent=n;loadPreview();}
 function portrait(img,placeholder,url,name){img.hidden=!url;placeholder.hidden=!!url;if(url){img.src=url;img.alt=name;}else img.removeAttribute('src');}
+const tierNames=['Красный','Оранжевый','Жёлтый','Зелёный','Голубой','Синий','Фиолетовый','Серебряный','Золотой','Обсидиановый'];
+function updateTiers(level){for(const b of $('tier-buttons').children)b.setAttribute('aria-pressed',String(Number(b.dataset.tier)===Math.ceil(level/10)));}
 function renderCatalog(){
  const family=$('family').value,q=$('search').value.trim().toLowerCase(),list=catalog.filter(m=>(!family||m.family===family)&&(!q||(m.name+' '+m.ability.name).toLowerCase().includes(q)));
  $('count').textContent=list.length+' из '+catalog.length+' существ';$('catalog').replaceChildren();
  if(!list.some(m=>m.id===chosen))chosen=list[0]?.id||null;
- for(const m of list){const b=el('button',null);b.type='button';b.setAttribute('aria-pressed',String(m.id===chosen));b.append(el('strong',m.name),el('small',m.ability.name));b.onclick=()=>{chosen=m.id;renderCatalog();loadPreview();};$('catalog').append(b);}
- if(!chosen){preview=null;$('start').disabled=true;$('monster-name').textContent='Нет подходящих существ';$('monster-family').textContent='';$('monster-desc').textContent='';$('stats').replaceChildren();$('ability-name').textContent='';$('ability-desc').textContent='';$('special').textContent='';$('tier').textContent='';portrait($('portrait'),$('portrait-empty'),null,'');}
+ for(const m of list){const b=el('button',null,'monster-card');b.type='button';b.dataset.monster=m.id;b.setAttribute('aria-pressed',String(m.id===chosen));const art=el('div',null,'card-art');if(m.portraitUrl){const im=el('img');im.src=m.portraitUrl;im.alt='';im.loading='lazy';im.decoding='async';art.append(im);}else art.textContent='✦';const copy=el('div',null,'card-copy');copy.append(el('strong',m.name),el('small',m.ability.name));b.append(art,copy);b.onclick=()=>{chosen=m.id;for(const card of $('catalog').children)card.setAttribute('aria-pressed',String(card.dataset.monster===chosen));loadPreview();};$('catalog').append(b);} $('catalog-empty').hidden=!!list.length;
+ if(!chosen){preview=null;$('start').disabled=true;$('expand-portrait').disabled=true;$('monster-name').textContent='Нет подходящих существ';$('monster-family').textContent='';$('monster-desc').textContent='';$('stats').replaceChildren();$('ability-name').textContent='';$('ability-desc').textContent='';$('special').textContent='';$('tier').textContent='';portrait($('portrait'),$('portrait-empty'),null,'');}
 }
 async function loadPreview(){
- const seq=++previewSeq;$('start').disabled=true;if(!chosen)return;
+ const seq=++previewSeq;$('start').disabled=true;$('expand-portrait').disabled=true;if(!chosen)return;
  let data;try{data=await api('/api/preview?id='+encodeURIComponent(chosen)+'&level='+clamp($('level-number').value));}catch{if(seq===previewSeq)status('Не удалось загрузить карточку.');return;}
  if(seq!==previewSeq)return;if(!data.ok){status('Не удалось загрузить карточку.');return;}preview=data;
  $('monster-family').textContent=data.family;$('monster-name').textContent=data.name;$('monster-desc').textContent=data.description||'';
- portrait($('portrait'),$('portrait-empty'),data.portraitUrl,data.name);
+ portrait($('portrait'),$('portrait-empty'),data.portraitUrl,data.name);$('expand-portrait').disabled=!data.portraitUrl;updateTiers(data.level);
  $('tier').textContent=data.color.name+' цвет · '+data.level+' уровень';
  $('stats').replaceChildren();for(const [label,val] of [['Здоровье',data.baseHp],['Урон камней',Number(data.damage.toFixed(2))],...Object.entries(data.stats).filter(([k,v])=>statLabels[k]&&v>0).map(([k,v])=>[statLabels[k],v])]){const box=el('div',null,'stat');box.append(el('span',label),el('strong',String(val)));$('stats').append(box);}
  $('ability-name').textContent=data.ability.name;$('ability-desc').textContent=data.ability.description;$('special').textContent=(data.swarmSizes.length>1?'Размер роя определяется при призыве. ': '')+(data.hasEquipment?'Существо может иметь снаряжение.':'');
@@ -64,5 +66,9 @@ async function enemyLoop(g){
 }
 $('start').onclick=async()=>{if(!preview||preview.id!==chosen)return;const g=++generation,choice={...preview};$('start').disabled=true;status('');try{const x=await api('/api/start',{faction:$('faction').value,heroLevel:clamp($('hero-level').value),monsterId:choice.id,monsterLevel:choice.level});if(g!==generation)return;if(!x.ok){status('Не удалось начать бой.');return;}session=x.session;view=x.view;selected=null;aim=null;busy=false;$('hall').hidden=true;$('battle').hidden=false;$('enemy-portrait').hidden=!choice.portraitUrl;if(choice.portraitUrl){$('enemy-portrait').src=choice.portraitUrl;$('enemy-portrait').alt=choice.name;}render();enemyLoop(g);}catch{status('Сервер недоступен.');}finally{if(g===generation)$('start').disabled=false;}};
 $('back').onclick=()=>{generation++;session=null;view=null;busy=false;selected=null;aim=null;$('battle').hidden=true;$('hall').hidden=false;status('');};
+$('expand-portrait').onclick=()=>{if(!preview?.portraitUrl)return;$('dialog-name').textContent=preview.name;$('dialog-image').src=preview.portraitUrl;$('dialog-image').alt=preview.name;$('portrait-dialog').showModal();};
+$('close-portrait').onclick=()=>$('portrait-dialog').close();
+$('reset-filters').onclick=()=>{$('family').value='';$('search').value='';renderCatalog();loadPreview();};
+for(const [i,name] of tierNames.entries()){const b=el('button',String(i+1),'tier-choice tier-'+(i+1));b.type='button';b.dataset.tier=i+1;b.title=name+' · '+(i*10+1)+'–'+(i*10+10);b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(i===0));b.onclick=()=>setLevel(i*10+1);$('tier-buttons').append(b);}
 $('family').onchange=()=>{renderCatalog();loadPreview();};$('search').oninput=()=>{renderCatalog();loadPreview();};$('monster-level').oninput=e=>setLevel(e.target.value);$('level-number').onchange=e=>setLevel(e.target.value);
 (async()=>{try{const x=await api('/api/catalog');if(!x.ok)throw Error();catalog=x.species;factions=x.factions;for(const [id,name] of Object.entries(factions)){const o=el('option',name);o.value=id;$('faction').append(o);}for(const family of [...new Set(catalog.map(m=>m.family))].sort()){const o=el('option',family);o.value=family;$('family').append(o);}renderCatalog();await loadPreview();}catch{status('Не удалось загрузить бестиарий.');}})();
