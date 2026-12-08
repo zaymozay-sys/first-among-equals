@@ -1,0 +1,9 @@
+{
+  "repository": "zaymozay-sys/game-core",
+  "commit": "036fe348fe977874303b6ceace63d9469361834c",
+  "files": {
+    "public/shared/board-surface.js": "74533e3832207dd28c3cc1317fec6921694ec335",
+    "public/shared/board-surface.css": "c0f79bdcc2217f34fb38fe0d4ee48a91ec9a79c8",
+    "public/shared/sound.js": "ee21f70367af8b1e04d351bc315747ff1bfde285"
+  }
+}

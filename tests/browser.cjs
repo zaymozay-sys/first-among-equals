@@ -39,6 +39,7 @@ const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium
    await page.locator('#level-number').fill('1');await page.locator('#level-number').press('Tab');
    await page.locator('#tier').getByText(/1 уровень/).waitFor();
    await page.locator('#start:not([disabled])').click();await page.locator('#board .cell').last().waitFor();
+   assert.equal(await page.locator('#board .cell-bg i').count(),36);assert.equal(await page.locator('#board .turn-glow .seam').count(),14);assert.equal(await page.locator('#board .tile').count(),36);
    assert.equal(await page.locator('#board .cell').count(),36);
    assert.equal(await page.locator('#battle .fighter').count(),2);
    const heroPortrait=page.locator('#hero-battle-portrait');assert.equal(await heroPortrait.getAttribute('src'),'/art/heroes/human-f-portrait.webp');await heroPortrait.evaluate(img=>img.decode());
@@ -62,7 +63,7 @@ const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium
    assert.equal(await page.locator('#cancel-aim').isVisible(),false);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    if(process.env.CI)await page.screenshot({path:'test-results/actions-'+width+'.png',fullPage:true});
-   const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>{const img=b.querySelector('img');return img?['sapphire','ruby','emerald','onyx'].indexOf(img.getAttribute('src').split('/').pop().split('.')[0]):-1;}));
+   const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>Number(b.dataset.type)));
    const m=Engine.legalMoves(board)[0];assert.ok(m);
    assert.equal(await page.locator('#feedback-content').getAttribute('data-revision'),null);
    const initialResponse=await page.locator('#feedback-content').innerText();

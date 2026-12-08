@@ -25,7 +25,8 @@ function createLocalServer(){
    if(req.method==='GET'){
     if(p==='/')return sendFile(res,'index.html','text/html; charset=utf-8');
     if(p==='/app.js')return sendFile(res,'app.js','text/javascript; charset=utf-8');
-    if(p==='/style.css')return sendFile(res,'style.css','text/css; charset=utf-8');
+    if(p==='/style.css'||p==='/shared/board-surface.css')return sendFile(res,p.slice(1),'text/css; charset=utf-8');
+    if(p==='/shared/board-surface.js'||p==='/shared/sound.js')return sendFile(res,p.slice(1),'text/javascript; charset=utf-8');
     if(allowed.has(p.slice(1)))return sendFile(res,p.slice(1),'image/webp');
     if(p==='/api/catalog')return respond(res,200,{species:catalog,factions:factionNames,prototype:true});
     if(p==='/api/preview'){

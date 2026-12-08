@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url'),{chromium}=require('playwright-core'),Engine=require('../vendor/game-core/src/engine.cjs');
 const http=require('node:http'),fs=require('node:fs');
-const root=path.join(__dirname,'../preview-dist'),prefix='/first-among-equals-play/';
+const root=path.join(__dirname,'../preview-dist'),prefix='/first-among-equals/';
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  if(!pathname.startsWith(prefix)){res.writeHead(404);return res.end();}
@@ -26,10 +26,11 @@ const server=http.createServer((req,res)=>{
    await page.locator('#hero-preview-art').evaluate(img=>img.decode());
    await page.locator('#search').fill('Крыса-падальщик');await page.locator('#monster-name').getByText('Крыса-падальщик',{exact:true}).waitFor();
    await page.locator('#start:not([disabled])').click();await page.locator('#board .cell').last().waitFor();
+   assert.equal(await page.locator('#board .cell-bg i').count(),36);assert.equal(await page.locator('#board .turn-glow .seam').count(),14);assert.equal(await page.locator('#board .tile').count(),36);
    await page.locator('#hero-battle-portrait').evaluate(img=>img.decode());
    await page.locator('#enemy-portrait').evaluate(img=>img.decode());
    for(const im of await page.locator('#spells .action-mark img').all())await im.evaluate(img=>img.decode());
-   const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>{const img=b.querySelector('img');return img?['sapphire','ruby','emerald','onyx'].indexOf(img.getAttribute('src').split('/').pop().split('.')[0]):-1;}));
+   const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>Number(b.dataset.type)));
    const m=Engine.legalMoves(board)[0];assert.ok(m);
    await page.locator('#board .cell').nth(m.a).click();await page.locator('#board .cell').nth(m.b).click();
    await page.locator('#feedback-content[data-revision]').waitFor();
