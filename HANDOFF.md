@@ -78,3 +78,6 @@ Training hero save: explicit save/restore name/faction/gender/level, native stor
 
 
 Training armory: 12 combat slots (leash/compass deferred), original HM item art and item catalog, tier/faction/slot checks, two-handed rules, gear/set stat previews, equip/remove and sanitized query transfer to both battle routes and back. No gear points, no shop/inventory or persistent equipment yet. Test adds equipped sword verification in battle. HM/art untouched, publication pending CI.
+
+
+Local training inventory: add/equip/remove/delete unequipped items, unique item+tier identity (one copy per template), 500-entry cap, explicit save of hero/gear/items in existing versioned PSR key, old hero-only saves supported, validated on reload and battle query. No currency or loot. HM unchanged. Browser checks verify worn-item protection and unequip retention; HTTP reload test added on main. CI pending.
