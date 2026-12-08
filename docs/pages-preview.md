@@ -19,3 +19,5 @@ Candidate 2c70fc2f2138ec156f58e40ad0d520880a265688: approved art navigation acti
 Candidate 4d521c7d237fdf2aeb8c45cbe952efefea9d7458: symmetric lower navigation, Battle centered, lossless original button crops, exact hall source retained. Added center and mirror geometry checks at desktop/mobile widths; deployment gated on CI. HM untouched.
 
 Candidate 5b28e994e9caea4526df16915dbf0bf3efd17598: early gold ring loader with stage-based percentage, image decoding, 100% confirmation and retry/return on timeout. Original HM and approved menu art unchanged. Browser checks gate publishing.
+
+Candidate b7f88c89f8baaac78ce084a21448f4025d7ec108: training hero card with original portraits, faction skills and baseline combat stats from original HM formulas. Tests for four factions at levels 1/50/100 and gender. No persistent progression, gear or talents yet. Artwork unchanged; deployment gated by CI.
