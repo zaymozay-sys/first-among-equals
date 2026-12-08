@@ -87,3 +87,6 @@ Inventory favorites and explicit item protection: separate persisted flags by va
 
 
 Five named local gear presets: UID-based references (no copied items), validation on equip with atomic all-or-nothing switch, create/update/rename/delete with confirmation for overwrite/removal, protection of all referenced items from deletion, persisted with hero inventory and backwards-compatible. Browser test covers 5 limit, apply and protected unequipped item. Upgrades/runes/gems not implemented yet; UID references designed to retain those when added. CI pending; HM/art unchanged.
+
+
+Training talents: original HM Talents tree/points/ranks/bonuses (8 nodes, 3 branches), adjustable provisional PSR level-10 access, free training reset, manual save, validated URL and storage inputs, original battle Profile.data.talents integration and gear comparison. Below threshold bonuses stripped. Rune/socket thresholds recorded as provisional config only, not yet implemented. Tests include closed section, allocation limit and battle max HP parity. HM/art unchanged, CI pending.
