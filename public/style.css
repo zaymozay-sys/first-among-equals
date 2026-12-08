@@ -242,3 +242,9 @@ body{background:radial-gradient(ellipse at 65% 0,#423021 0,#211f23 26%,#14171d 5
   75%  { transform: rotate(-8deg) scale(1.08); }
   100% { transform: rotate(0) scale(1); }
 }
+
+#battle .cell.target-preview{background:rgba(255,130,30,.28);box-shadow:inset 0 0 0 2px rgba(255,190,90,.55)}
+#battle .board.aiming{cursor:crosshair}
+#battle .board.lightning-flash{animation:psr-lightning .7s ease-out}
+@keyframes psr-lightning{0%,100%{filter:none}20%{filter:brightness(1.8) drop-shadow(0 0 12px #b58cff)}45%{filter:brightness(1.05)}65%{filter:brightness(1.4) drop-shadow(0 0 7px #b58cff)}}
+@media(prefers-reduced-motion:reduce){#battle .board.lightning-flash{animation:none}}
