@@ -82,7 +82,7 @@ function PSRPublicSelection(q){
    b.className='psr-scene-hit';b.setAttribute('aria-label',name);b.replaceChildren(make('img',{class:'psr-mobile-panel',src:'art/psr/approved-'+part+'.png',alt:''}),make('span',{class:'psr-hit-label'},name));
   }
   const nav=make('nav',{id:'psr-bottom-nav',class:'psr-public-nav','aria-label':'Главное меню'});
-  for(const [id,label,fn] of [['home','Главная',home],['hero','Герои',heroInfo],['squads','Отряды',()=>section('Отряды','Отряды пока не подключены.')],['battle','Бой',home],['rewards','Награды',rewards],['rating','Рейтинг',()=>section('Рейтинг','Рейтинг живых игроков будет доступен после подключения сервера.')],['settings','Настройки',settings]]){
+  for(const [id,label,fn] of [['back','Назад',home],['hero','Герой',heroInfo],['gear','Снаряжение',()=>section('Снаряжение','Добыча и сохранение экипировки ещё не подключены.')],['talents','Таланты',()=>section('Таланты','Развитие талантов в Пути охотника ещё не подключено.')],['battle','Бой',home],['quests','Задания',()=>section('Задания','Задания пока не подключены.')],['rating','Рейтинг',()=>section('Рейтинг','Рейтинг живых игроков будет доступен после подключения сервера.')],['chronicle','Летопись',rewards],['settings','Настройки',settings]]){
    const b=button('psr-nav-'+id,label,fn);b.dataset.section=id;b.setAttribute('aria-label',label);nav.append(b);
   }
   art.addEventListener('error',()=>scene.classList.add('psr-art-failed'));
