@@ -2,12 +2,15 @@
   "name": "first-among-equals",
   "private": true,
   "version": "0.0.0",
-  "description": "Unreleased headless PSR development prototype",
+  "description": "Unreleased local PSR game prototype",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "node tests/smoke.cjs && node tests/bestiary.cjs",
-    "demo": "node tools/demo.cjs"
+    "test": "node tests/smoke.cjs && node tests/bestiary.cjs && node tests/local-web.cjs",
+    "demo": "node tools/demo.cjs",
+    "start": "node src/local-web.cjs",
+    "assets": "node tools/import-portraits.cjs",
+    "test:browser": "node tests/browser.cjs"
   }
 }
