@@ -27,3 +27,20 @@ jobs:
           name: interface-screenshots
           path: test-results/*.png
           if-no-files-found: ignore
+
+  offline-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false esbuild@0.25.5 playwright-core@1.51.1
+      - run: npm run build:preview
+      - run: npm run test:preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psr-offline-preview
+          path: preview-dist/
+          if-no-files-found: error

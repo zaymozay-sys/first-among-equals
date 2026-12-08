@@ -11,6 +11,8 @@
     "demo": "node tools/demo.cjs",
     "start": "node src/local-web.cjs",
     "assets": "node tools/import-portraits.cjs",
-    "test:browser": "node tests/browser.cjs"
+    "test:browser": "node tests/browser.cjs",
+    "build:preview": "node tools/build-preview.cjs",
+    "test:preview": "node tests/preview-browser.cjs"
   }
 }
