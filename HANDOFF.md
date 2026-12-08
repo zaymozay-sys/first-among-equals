@@ -110,3 +110,5 @@ Local progression alpha: separate fixed-key progression record (new hero level 1
 
 
 Approved public modes: Path of the Hunter (PvE standalone XP), Arena of Heroes -> Arena of Equals and Path of the Champion (both live PvP, unavailable until networking; no bot substitute). Public preview no training controls; legacy development harness only explicit dev=1, isolated save key. New hunt key never inherits prior mixed progression. PvE selects from original monster unlock ladder and equal level. Dragon avatar uses registered monster art instead of fallback in derived preview. HM repository untouched. CI pending.
+
+Public hunt first integration: per real maximal 5/6 line (each cascade), 16-way color pool via BattleRand, original consumable APIs and icons. Starts with empty bag; legacy effects and combat application remain until next duration adapter; inventory not yet persisted between battles. Presentation is nonblocking fixed overlay, reduced-motion fallback, source flash and bag flight. No HM changes, no live PvP. CI pending.

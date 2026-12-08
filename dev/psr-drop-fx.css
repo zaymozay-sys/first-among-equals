@@ -1,0 +1,14 @@
+/* PSR loot: fixed overlay, no hit testing and no layout movement. */
+#psr-drop-layer{position:fixed;inset:0;pointer-events:none;z-index:1100;overflow:hidden}
+.psr-drop-glow{position:absolute;border-radius:9px;background:radial-gradient(ellipse,var(--drop-color),transparent 73%);box-shadow:inset 0 0 10px var(--drop-color);animation:psr-drop-glow .28s ease-out both}
+.psr-drop-six{box-shadow:inset 0 0 14px var(--drop-color),0 0 12px var(--drop-color)}
+.psr-drop-fly{position:absolute;width:52px;height:52px;filter:drop-shadow(0 0 7px var(--drop-color));pointer-events:none;will-change:transform,opacity}
+.psr-drop-fly svg,.psr-drop-fly img,.psr-drop-icon svg,.psr-drop-icon img{width:100%;height:100%;display:block;object-fit:contain}
+#psr-drop-status{position:fixed;z-index:1101;right:12px;bottom:max(76px,env(safe-area-inset-bottom));display:grid;gap:5px;max-width:min(340px,85vw);pointer-events:none}
+.psr-drop-toast{display:flex;align-items:center;gap:8px;color:#fff2d0;background:rgba(20,23,31,.94);border:1px solid var(--drop-color);border-radius:8px;padding:5px 10px;font-size:13px;box-shadow:0 3px 12px #0007;animation:psr-drop-toast 1.45s both}
+.psr-drop-icon{width:30px;height:30px;flex:0 0 30px}
+.psr-drop-pulse{animation:psr-drop-pulse .27s ease-out}
+@keyframes psr-drop-glow{0%{opacity:.15}35%{opacity:.9}100%{opacity:0}}
+@keyframes psr-drop-toast{0%{opacity:0;transform:translateY(5px)}12%,80%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes psr-drop-pulse{0%,100%{filter:none}45%{filter:brightness(1.45) drop-shadow(0 0 5px #d9b86d)}}
+@media(prefers-reduced-motion:reduce){.psr-drop-toast,.psr-drop-pulse,.psr-drop-glow{animation:none}}
