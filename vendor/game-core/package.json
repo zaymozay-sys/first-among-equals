@@ -1,0 +1,28 @@
+{
+  "name": "@zaymozay-sys/game-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Internal shared game rules; unreleased",
+  "main": "src/engine.cjs",
+  "scripts": {
+    "test": "node tests/run.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./src/engine.cjs",
+    "./engine": "./src/engine.cjs",
+    "./rng": "./src/rng.cjs",
+    "./ai": "./src/ai.cjs",
+    "./combat": "./src/combat.cjs",
+    "./elixirs": "./src/elixirs.cjs",
+    "./gear": "./src/gear.cjs",
+    "./progression": "./src/progression.cjs",
+    "./runes": "./src/runes.cjs",
+    "./stones": "./src/stones.cjs",
+    "./fighter": "./src/fighter.cjs",
+    "./battle": "./src/battle.cjs",
+    "./protocol": "./src/protocol.cjs"
+  }
+}
