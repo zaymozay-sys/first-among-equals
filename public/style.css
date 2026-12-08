@@ -133,3 +133,118 @@ body{background:radial-gradient(ellipse at 65% 0,#423021 0,#211f23 26%,#14171d 5
 #battle .duel-emblem img{display:block;width:100%;height:100%;object-fit:contain}
 #battle .hero-battle-art{background:radial-gradient(ellipse,#544330,#1a1b22 78%)}
 @media(max-width:640px){.hero-preview>img{height:100px}.hero-preview-info img{width:34px;height:34px}}
+
+/* HM gold board: original frame and original gems, six equal cells, 86% gem scale. */
+#battle .arena-frame{padding:14.106% 14.106%;border:0;background:transparent;box-shadow:none;border-radius:0}
+#battle .arena-ornament{display:none}
+#battle .board{position:relative;display:grid;gap:0;padding:0;border:0;border-radius:6px;overflow:visible;background:#241a10 url('/art/gems/board.webp') center/cover;box-shadow:none;touch-action:none;transition:filter .35s ease}
+#battle .board::after{content:'';position:absolute;inset:-19.65%;pointer-events:none;z-index:5;background:url('/art/ui/battle3-board-full.webp') center/100% 100% no-repeat}
+#battle .board.enemy-turn{filter:brightness(.5) saturate(.7)}
+#battle .cell,#battle .cell.empty{padding:0;background:#2c20138c;border:1px solid #170f098c;border-radius:0;overflow:visible;display:block}
+#battle .cell .gem{position:relative;display:grid;place-items:center;width:86%;height:86%;margin:7%;transition:transform .2s ease,filter .2s ease;pointer-events:none}
+#battle .cell img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #0008)}
+#battle .cell .value{right:-4%;bottom:-4%;min-width:24%;padding:0 3px;border-radius:7px;background:#101114;border:1px solid #b9bcc6;color:white;font-size:clamp(10px,1.9vmin,12px);font-weight:700;line-height:1.2;text-align:center}
+#battle .cell .value.x5{border-color:#ffc94d;color:#ffc94d}
+#battle .cell.selected{outline:none;background:#2c20138c;box-shadow:none;z-index:2}
+#battle .cell.selected .gem{transform:scale(1.12);filter:brightness(1.25)}
+#battle .cell.moving{z-index:3}
+#battle .cell.locked{background:#85858870;border-color:#b0b0b0}
+#battle .board.playing .cell{pointer-events:none}
+
+/* Original HM seam lighting and spell motion. */
+.turn-glow {
+  position: absolute;
+  inset: 0;
+  /* без z-index: по порядку в DOM ложится над .cell-bg, но под камнями (.tile добавляются позже) —
+     свет виден именно в шве вокруг камня, а не поверх его рисунка. */
+  pointer-events: none;
+}
+/* 2.3.9: искра в шве едет через transform, а не через background-position. Сдвиг фона браузер перерисовывал на процессоре
+   каждый кадр (в бою в покое: ~15 перерисовок и ~12 растровых задач на кадр); transform и opacity идут на видеокарте.
+   Математика прежняя: искра длиной 34% шва проходит от −22,4% до 88,4% его длины (то же, что background-position −34% → 134%),
+   шов обрезает её по краям поля (clip-path), свечение по толщине не обрезается. */
+.turn-glow .seam {
+  position: absolute;
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+.turn-glow .seam > b { position: absolute; display: block; filter: drop-shadow(0 0 3px rgba(195, 225, 255, .8)); opacity: 0; }
+.turn-glow .seam-h {
+  left: 0;
+  right: 0;
+  height: 3px;
+  margin-top: -1.5px;
+  clip-path: inset(-8px 0);
+}
+.turn-glow .seam-h > b { left: 0; top: 0; width: 34%; height: 100%; background: linear-gradient(90deg, transparent, rgba(215, 235, 255, .95), transparent); transform: translateX(-66%); }
+.turn-glow .seam-v {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  clip-path: inset(0 -8px);
+}
+.turn-glow .seam-v > b { left: 0; top: 0; width: 100%; height: 34%; background: linear-gradient(180deg, transparent, rgba(215, 235, 255, .95), transparent); transform: translateY(-66%); }
+#battle .board:not(.enemy-turn) .turn-glow .seam { opacity: 1; }
+#battle .board:not(.enemy-turn) .turn-glow .seam-h > b { animation: seamRunH 2.6s linear infinite; }
+#battle .board:not(.enemy-turn) .turn-glow .seam-v > b { animation: seamRunV 2.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  #battle .board:not(.enemy-turn) .turn-glow .seam { opacity: 0; }
+  #battle .board:not(.enemy-turn) .turn-glow .seam > b { animation: none; }
+}
+@keyframes seamRunH {
+  0%, 6%   { transform: translateX(-66%); opacity: 0; }
+  16%      { opacity: .85; }
+  50%      { opacity: .85; }
+  84%      { opacity: 0; }
+  100%     { transform: translateX(260.1%); opacity: 0; }
+}
+@keyframes seamRunV {
+  0%, 6%   { transform: translateY(-66%); opacity: 0; }
+  16%      { opacity: .85; }
+  50%      { opacity: .85; }
+  84%      { opacity: 0; }
+  100%     { transform: translateY(260.1%); opacity: 0; }
+}
+
+
+
+#battle .turn-glow{z-index:1}
+#battle .cell .gem{z-index:2}
+#battle .cell.moving{z-index:3}
+#battle .cell.burn .gem{animation:burnGem .65s ease-in forwards}
+#battle .cell.morph .gem{animation:morph .55s ease-in-out forwards}
+#battle .cell.chaos .gem{animation:wobble .5s ease-in-out}
+#battle .cell.healing .gem{animation:psr-heal .5s ease-in-out}
+@keyframes psr-heal{50%{filter:brightness(1.6) drop-shadow(0 0 10px #9f9);transform:scale(1.12)}}
+#battle .board.refilling{animation:psr-refill .35s ease}
+@keyframes psr-refill{50%{filter:brightness(1.5)}}
+#battle .board-feedback{position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 18px 3px rgba(255,218,123,.72);animation:boardFeedback .6s ease-out forwards}
+#battle .board-feedback.cascade{box-shadow:inset 0 0 13px 2px rgba(155,200,255,.65)}
+@keyframes boardFeedback{0%{opacity:0}22%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#battle .board-feedback{animation:none}}
+@keyframes burnGem {
+  0%   { filter: brightness(1); transform: scale(1); opacity: 1; }
+  35%  { filter: sepia(1) saturate(6) hue-rotate(-25deg) brightness(1.5); transform: scale(1.08); opacity: 1; }
+  70%  { filter: sepia(1) saturate(8) hue-rotate(-30deg) brightness(.7); transform: scale(.95); opacity: .9; }
+  100% { filter: brightness(0) ; transform: scale(.5); opacity: 0; }
+}
+@keyframes morph {
+  0%   { filter: brightness(1); transform: scale(1); }
+  40%  { filter: brightness(2) drop-shadow(0 0 12px #c9a6ff); transform: scale(1.25) rotate(8deg); }
+  70%  { filter: brightness(.3) saturate(0) drop-shadow(0 0 10px #a06cf0); transform: scale(.9) rotate(-6deg); }
+  100% { filter: brightness(0); transform: scale(.6); opacity: .2; }
+}
+@keyframes wobble {
+  0%   { transform: rotate(0) scale(1); }
+  25%  { transform: rotate(-18deg) scale(1.15); }
+  50%  { transform: rotate(14deg) scale(.9); }
+  75%  { transform: rotate(-8deg) scale(1.08); }
+  100% { transform: rotate(0) scale(1); }
+}
+
+#battle .cell.target-preview{background:rgba(255,130,30,.28);box-shadow:inset 0 0 0 2px rgba(255,190,90,.55)}
+#battle .board.aiming{cursor:crosshair}
+#battle .board.lightning-flash{animation:psr-lightning .7s ease-out}
+@keyframes psr-lightning{0%,100%{filter:none}20%{filter:brightness(1.8) drop-shadow(0 0 12px #b58cff)}45%{filter:brightness(1.05)}65%{filter:brightness(1.4) drop-shadow(0 0 7px #b58cff)}}
+@media(prefers-reduced-motion:reduce){#battle .board.lightning-flash{animation:none}}

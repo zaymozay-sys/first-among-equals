@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url'),{chromium}=require('playwright-core'),Engine=require('../vendor/game-core/src/engine.cjs');
 const http=require('node:http'),fs=require('node:fs');
-const root=path.join(__dirname,'../preview-dist'),prefix='/first-among-equals-play/';
+const root=path.join(__dirname,'../preview-dist'),prefix='/first-among-equals/';
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  if(!pathname.startsWith(prefix)){res.writeHead(404);return res.end();}
@@ -27,11 +27,19 @@ const server=http.createServer((req,res)=>{
    await page.locator('#search').fill('Крыса-падальщик');await page.locator('#monster-name').getByText('Крыса-падальщик',{exact:true}).waitFor();
    await page.locator('#start:not([disabled])').click();await page.locator('#board .cell').last().waitFor();
    await page.locator('#hero-battle-portrait').evaluate(img=>img.decode());
+   assert.equal(await page.locator('#board .turn-glow .seam').count(),14);
+   await page.locator('#sound-toggle').click();assert.equal(await page.locator('#sound-toggle').getAttribute('aria-pressed'),'false');
    await page.locator('#enemy-portrait').evaluate(img=>img.decode());
    for(const im of await page.locator('#spells .action-mark img').all())await im.evaluate(img=>img.decode());
+   await page.locator('#spells [data-action=fire]').click();
+   await page.locator('#board .cell').nth(14).hover();
+   assert.equal(await page.locator('#board .target-preview').count(),9);
+   await page.locator('#cancel-aim').click();
+   assert.equal(await page.locator('#board .target-preview').count(),0);
    const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>{const img=b.querySelector('img');return img?['sapphire','ruby','emerald','onyx'].indexOf(img.getAttribute('src').split('/').pop().split('.')[0]):-1;}));
    const m=Engine.legalMoves(board)[0];assert.ok(m);
    await page.locator('#board .cell').nth(m.a).click();await page.locator('#board .cell').nth(m.b).click();
+   await page.locator('#board[data-phase=swap]').waitFor();await page.locator('#board[data-phase=clear]').waitFor();
    await page.locator('#feedback-content[data-revision]').waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.locator('#back').click();await page.locator('#hall').waitFor();
