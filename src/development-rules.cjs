@@ -20,7 +20,7 @@ function createDevelopmentRules(){
   const stones=createStones({tierRules}),runes=createRunes({gear,tierRules,stones,slots:Gear.SLOTS});
   const fighters=createFighterRules({gear,runes,elixirs:createElixirs({duration:'one-turn'}),progression,tierRules,factions:Factions.LIST,talents:Balance.talents});
   const common={balance:Balance,factions:Factions.LIST,spellsEnabled:true,factionsEnabled:true,itemsEnabled:true,elixirDuration:'one-turn',penaltiesEnabled:true,timerEnabled:true};
-  const pve=createBattleRules({...common,monstersEnabled:true,ruleId:'psr-dev-pve-1'});
+  const pve=createBattleRules({...common,monstersEnabled:true,presentationEnabled:true,ruleId:'psr-dev-pve-1'});
   const pvp=createBattleRules({...common,ruleId:'psr-dev-pvp-1'});
   function hero({level=1,faction='human',loadout=gear.emptyLoadout(),talentRanks={}}={}){
     const f=fighters.createHero({level,faction,gear:loadout,talentRanks});

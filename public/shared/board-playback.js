@@ -49,10 +49,18 @@ function projectBoardPlayback(before,after,events,engine,payload={}){
   }else if(e.kind==='prank'){
    if(!valid(e.a)||!valid(e.b)||typ[e.a]<0||typ[e.b]<0)break;
    steps.push({kind:'swap',a:e.a,b:e.b});swap(e.a,e.b);
+  }else if(e.kind==='chaos'){
+   if(!Array.isArray(e.cells)||!Array.isArray(e.from)||e.cells.length!==e.from.length||new Set(e.cells).size!==e.cells.length||new Set(e.from).size!==e.from.length||!e.cells.every(i=>valid(i)&&typ[i]>=0&&e.from.includes(i)))break;
+   const ts=typ.slice(),vs=val.slice();
+   steps.push({kind:'chaos',cells:e.cells.slice(),from:e.from.slice()});
+   e.cells.forEach((i,n)=>{typ[i]=ts[e.from[n]];val[i]=vs[e.from[n]];});
   }else if(e.kind==='refill'){
-   // The final public board is usable only when no later event changes it.
-   if(events.slice(index+1).some(x=>!nonBoard.has(x.kind)))break;
-   steps.push({kind:'refill',board:{typ:after.typ.slice(),val:after.val.slice()}});break;
+   // Intermediate board comes from trusted opt-in event, never from a guessed RNG.
+   const board=e.board||(!events.slice(index+1).some(x=>!nonBoard.has(x.kind))?after:null);
+   if(!board||!Array.isArray(board.typ)||!Array.isArray(board.val)||board.typ.length!==36||board.val.length!==36||!board.typ.every((t,i)=>Number.isInteger(t)&&t>=0&&t<=3&&[1,3,5].includes(board.val[i])))break;
+   steps.push({kind:'refill',board:{typ:board.typ.slice(),val:board.val.slice()}});
+   for(let i=0;i<36;i++){typ[i]=board.typ[i];val[i]=board.val[i];}
+  
   }else if(e.kind==='faction'||e.kind==='monster-ability'){
    if(e.kind==='monster-ability'&&!['prank','lock','veil','breath','stun','toxin','ward','howl','steal'].includes(e.ability))break;
   }else if(!nonBoard.has(e.kind))break;
@@ -88,7 +96,11 @@ async function playBoardSteps({surface,grid,steps,timing,sleep,sound,alive=()=>t
   }else if(e.kind==='heal'){
    onPhase('heal');sound.heal();for(const {i,value} of e.changes){const {r,c}=pos(i),t=grid()[r][c];if(t)surface.setTileValue(t,value);}onHeal(e.side);await sleep(1000);
   }else if(e.kind==='lightning'){onPhase('lightning');sound.lightning();}
-  else if(e.kind==='refill'){
+  else if(e.kind==='chaos'){
+   onPhase('chaos');sound.chaos();const tiles=e.from.map(i=>{const {r,c}=pos(i);return grid()[r][c];});if(tiles.some(t=>!t))return false;
+   e.cells.forEach((i,n)=>{const {r,c}=pos(i),t=tiles[n];grid()[r][c]=t;surface.setPos(t,r,c);t.el.classList.add('chaos');});
+   await sleep(650);if(!alive())return false;for(const t of tiles)t.el.classList.remove('chaos');
+  }else if(e.kind==='refill'){
    onPhase('refill');onRefill(true);const old=grid().flat().filter(Boolean);for(const t of old)t.el.classList.add('dissolve');
    await sleep(timing.clear+(old.length?80:0));if(!alive())return false;
    for(const t of old)t.el.remove();const filled=[];
