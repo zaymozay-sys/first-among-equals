@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node tests/smoke.cjs && node tests/bestiary.cjs && node tests/local-web.cjs",
+    "test": "node tests/smoke.cjs && node tests/bestiary.cjs && node tests/local-web.cjs && node tests/match-rewards.cjs",
     "demo": "node tools/demo.cjs",
     "start": "node src/local-web.cjs",
     "assets": "node tools/import-portraits.cjs",
