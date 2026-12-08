@@ -32,6 +32,28 @@ async function loadPreview(){
 function hp(id,f){const node=$(id),bar=el('div',null,'hp'),fill=el('span');fill.style.width=Math.max(0,Math.min(100,100*f.hp/f.max))+'%';bar.append(fill);node.replaceChildren(bar,el('p',f.hp+' / '+f.max+' ХП','hp-text'));}
 function counts(id,f){const node=$(id);node.replaceChildren();stoneKeys.forEach((k,i)=>{const n=el('span',null,'stone-count'),im=el('img');im.src='/art/gems/'+k+'.webp';im.alt=stoneNames[i];n.append(im,el('span',String(f.counts[k]||0)));node.append(n);});}
 function actButton(label,fn,disabled){const b=el('button',label,'action');b.type='button';b.disabled=disabled;b.onclick=fn;return b;}
+function resetFeedback(){
+ const n=$('feedback-content');n.replaceChildren(el('p','Поединок начался.','feedback-label'));delete n.dataset.revision;
+ $('result').replaceChildren();delete $('result').dataset.outcome;
+}
+function acceptView(next,label,confirmed){
+ const previous=view;view=next;
+ if(!confirmed||!previous||next.revision<=previous.revision)return;
+ const n=$('feedback-content'),summary=el('p',label,'feedback-label'),changes=el('div',null,'feedback-changes');
+ n.dataset.revision=String(next.revision);
+ for(const [side,name] of [['left','Герой'],['right','Противник']]){
+  const before=previous.fighters[side],after=next.fighters[side],delta=after.hp-before.hp;
+  if(delta!==0){const chip=el('span',name+' '+(delta>0?'+':'−')+Math.abs(delta)+' ХП','feedback-chip '+(delta>0?'gain':'loss'));chip.dataset.side=side;chip.dataset.delta=String(delta);changes.append(chip);}
+ }
+ if(!changes.childElementCount)changes.append(el('span','Здоровье не изменилось','feedback-neutral'));
+ n.replaceChildren(summary,changes);
+}
+function actionLabel(kind,payload){
+ if(kind==='swap')return 'Герой · обмен камней';
+ if(kind==='cast')return 'Герой · '+(spellNames[payload.spell]||'заклинание');
+ if(kind==='faction')return 'Герой · фракционный приём';
+ return 'Герой · расходник';
+}
 function render(){
  if(!view)return;const left=view.fighters.left,right=view.fighters.right,can=!busy&&!view.result&&view.turn==='left';
  $('left-name').textContent=(factions[left.faction]||'Герой')+' · '+left.level+' ур.';$('right-name').textContent=view.opponent?.name||right.monsterId||'Противник';
@@ -52,22 +74,23 @@ function render(){
  $('items').replaceChildren();for(const [key,n] of Object.entries(left.bag||{})){const label=key.startsWith('health:')?'Лечение':key.startsWith('power:')?'Сила':key.startsWith('stones:')?'Камни':key;$('items').append(actButton(label+' · '+n,()=>send('item',{key}),!can||n<=0));}
  $('spells').replaceChildren();for(const [spell,label] of Object.entries(spellNames)){const aimed=['fire','square','transmute','pierce','temper','chaos'].includes(spell);$('spells').append(actButton(label,()=>{if(spell==='tide'){const present=[0,1,2].filter(k=>view.board.typ.includes(k));if(!present.length)return;aim={kind:'tide',from:null};selected=null;$('hint').textContent='Прилив: выберите исходный цвет на поле.';render();}else if(aimed){aim={kind:'cast',spell};selected=null;$('hint').textContent='Выберите цель: '+label;render();}else send('cast',{spell});},!can));}
  $('spells').append(actButton('Фракционный приём · '+(left.charge||0),()=>{if(left.faction==='elf'){aim={kind:'faction'};$('hint').textContent='Выберите цель Дикого роста';}else send('faction',{});},!can));
- $('result').hidden=!view.result;if(view.result)$('result').textContent=view.result.winner==='left'?'Победа!':'Поражение';
+ const result=$('result');result.hidden=!view.result;
+ if(view.result){const outcome=view.result.winner==='left'?'victory':view.result.winner==='right'?'defeat':'draw';if(result.dataset.outcome!==outcome){result.dataset.outcome=outcome;result.replaceChildren(el('span',outcome==='victory'?'✦':'◆','result-emblem'),el('strong',outcome==='victory'?'Победа!':outcome==='defeat'?'Поражение':'Ничья','result-title'),el('span','Испытание завершено','result-caption'));}}
 }
 function cell(i){if(busy||view.turn!=='left'||view.result)return;if(aim){const a=aim;if(a.kind==='tide'){const type=view.board.typ[i];if(![0,1,2].includes(type))return;if(a.from===null){a.from=type;$('hint').textContent='Прилив: выберите другой цвет на поле.';return;}if(type===a.from)return;aim=null;send('cast',{spell:'tide',from:a.from,to:type});return;}aim=null;send(a.kind,a.spell?{spell:a.spell,cell:i}:{cell:i});return;}if(selected===null){selected=i;render();return;}const a=selected;selected=null;if(a===i){render();return;}if(Math.abs(Math.floor(a/6)-Math.floor(i/6))+Math.abs(a%6-i%6)!==1){selected=i;render();return;}send('swap',{a,b:i});}
 async function send(kind,payload){
  if(busy||!session||!view||view.turn!=='left'||view.result)return;busy=true;selected=null;aim=null;render();const g=generation;
- try{const x=await api('/api/action',{session,revision:view.revision,kind,payload});if(g!==generation)return;if(x.view)view=x.view;status(x.ok?'':errors[x.error]||x.error||'Действие недоступно');$('hint').textContent='Выберите два соседних камня.';}
+ try{const x=await api('/api/action',{session,revision:view.revision,kind,payload});if(g!==generation)return;if(x.view)acceptView(x.view,actionLabel(kind,payload),x.ok);status(x.ok?'':errors[x.error]||x.error||'Действие недоступно');$('hint').textContent='Выберите два соседних камня.';}
  catch{status('Связь с локальным сервером потеряна.');}finally{if(g===generation){busy=false;render();enemyLoop(g);}}
 }
 async function enemyLoop(g){
  if(g!==generation||!session||!view||view.result||view.turn!=='right'||busy)return;
  busy=true;render();await new Promise(r=>setTimeout(r,420));if(g!==generation)return;
- try{const x=await api('/api/enemy',{session,revision:view.revision});if(g!==generation)return;if(x.view)view=x.view;if(!x.ok){status(errors[x.error]||x.error);busy=false;render();return;}}
+ try{const x=await api('/api/enemy',{session,revision:view.revision});if(g!==generation)return;if(x.view)acceptView(x.view,'Противник · обмен камней',x.ok);if(!x.ok){status(errors[x.error]||x.error);busy=false;render();return;}}
  catch{if(g===generation){status('Не удалось выполнить ход противника.');busy=false;render();}return;}
  if(g===generation){busy=false;render();enemyLoop(g);}
 }
-$('start').onclick=async()=>{if(!preview||preview.id!==chosen)return;const g=++generation,choice={...preview};$('start').disabled=true;status('');try{const x=await api('/api/start',{faction:$('faction').value,heroLevel:clamp($('hero-level').value),monsterId:choice.id,monsterLevel:choice.level});if(g!==generation)return;if(!x.ok){status('Не удалось начать бой.');return;}session=x.session;view=x.view;selected=null;aim=null;busy=false;$('hall').hidden=true;$('battle').hidden=false;$('enemy-portrait').hidden=!choice.portraitUrl;if(choice.portraitUrl){$('enemy-portrait').src=choice.portraitUrl;$('enemy-portrait').alt=choice.name;}render();enemyLoop(g);}catch{status('Сервер недоступен.');}finally{if(g===generation)$('start').disabled=false;}};
+$('start').onclick=async()=>{if(!preview||preview.id!==chosen)return;const g=++generation,choice={...preview};$('start').disabled=true;status('');try{const x=await api('/api/start',{faction:$('faction').value,heroLevel:clamp($('hero-level').value),monsterId:choice.id,monsterLevel:choice.level});if(g!==generation)return;if(!x.ok){status('Не удалось начать бой.');return;}session=x.session;view=x.view;resetFeedback();$('hint').textContent='Выберите два соседних камня.';selected=null;aim=null;busy=false;$('hall').hidden=true;$('battle').hidden=false;$('enemy-portrait').hidden=!choice.portraitUrl;if(choice.portraitUrl){$('enemy-portrait').src=choice.portraitUrl;$('enemy-portrait').alt=choice.name;}render();enemyLoop(g);}catch{status('Сервер недоступен.');}finally{if(g===generation)$('start').disabled=false;}};
 $('back').onclick=()=>{generation++;session=null;view=null;busy=false;selected=null;aim=null;$('battle').hidden=true;$('hall').hidden=false;status('');};
 $('expand-portrait').onclick=()=>{if(!preview?.portraitUrl)return;$('dialog-name').textContent=preview.name;$('dialog-image').src=preview.portraitUrl;$('dialog-image').alt=preview.name;$('portrait-dialog').showModal();};
 $('close-portrait').onclick=()=>$('portrait-dialog').close();

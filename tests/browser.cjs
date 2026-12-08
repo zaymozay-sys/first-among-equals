@@ -41,8 +41,20 @@ const fs=require('node:fs');const assert=require('node:assert/strict'),{chromium
 
    const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>{const img=b.querySelector('img');return img?['sapphire','ruby','emerald','onyx'].indexOf(img.getAttribute('src').split('/').pop().split('.')[0]):-1;}));
    const m=Engine.legalMoves(board)[0];assert.ok(m);
-   await page.locator('#board .cell').nth(m.a).click();await page.locator('#board .cell').nth(m.b).click();
-   await page.locator('#turn').filter({hasText:/^Ваш ход$/}).or(page.locator('#result:not([hidden])')).first().waitFor();
+   assert.equal(await page.locator('#feedback-content').getAttribute('data-revision'),null);
+   const initialResponse=await page.locator('#feedback-content').innerText();
+   await page.locator('#board .cell').nth(m.a).click();
+   assert.equal(await page.locator('#feedback-content').innerText(),initialResponse);
+   await page.locator('#board .cell').nth(m.a).click();
+   await page.locator('#board .cell').nth(m.a).click();
+   const response=page.waitForResponse(r=>r.url().endsWith('/api/action')&&r.request().method()==='POST');
+   await page.locator('#board .cell').nth(m.b).click();
+   const accepted=await (await response).json();assert.equal(accepted.ok,true);
+   await page.locator('#board .cell:not([disabled])').first().or(page.locator('#result:not([hidden])')).first().waitFor();
+   const revision=Number(await page.locator('#feedback-content').getAttribute('data-revision'));assert.ok(revision>=accepted.view.revision&&revision>0);
+   assert.equal(await page.locator('#feedback-content .feedback-label').count(),1);
+   const deltas=await page.locator('#feedback-content [data-delta]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.delta)));assert.ok(deltas.every(n=>Number.isFinite(n)&&n!==0));
+   if(process.env.CI)await page.screenshot({path:'test-results/feedback-'+width+'.png',fullPage:true});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.locator('#back').click();await page.locator('#hall').waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
