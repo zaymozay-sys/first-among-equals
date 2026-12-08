@@ -7,7 +7,7 @@
  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
  function readyElement(n){return !!n&&n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0;}
  async function finish(){const version=epoch;if(failed)return;set(85,'Загрузка изображений…');await frame();const state=document.documentElement.dataset.psrOriginal;
- const root=state==='lobby'?document.getElementById('psr-lobby'):document.querySelector('.game');if(!readyElement(root)||state==='ready'&&!document.querySelector('#board .tile')){fail();return;}
+ const root=state==='lobby'?document.getElementById('psr-lobby'):document.querySelector('.game');const usable=()=>['lobby','ready'].includes(state)&&readyElement(root)&&(state!=='ready'||!!document.querySelector('#board .tile'));for(let i=0;i<20&&!usable();i++)await new Promise(r=>setTimeout(r,50));if(!usable()){fail();return;}
  const images=[...root.querySelectorAll('img')].filter(n=>readyElement(n)&&n.loading!=='lazy');
  const tasks=images.map(n=>typeof n.decode==='function'?n.decode():Promise.resolve());
  if(state==='ready'){const refs=[...document.querySelectorAll('#fighter-left .avatar svg image,#fighter-right .avatar svg image')].map(n=>n.getAttribute('href')||n.getAttribute('xlink:href')).filter(Boolean);for(const src of refs){const im=new Image();im.src=src;tasks.push(typeof im.decode==='function'?im.decode():Promise.resolve());}}
