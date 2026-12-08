@@ -1,0 +1,15 @@
+{
+  "repository": "zaymozay-sys/world-in-pieces",
+  "commit": "584914b8f4295413d9f02a88c2296d26c482d0cd",
+  "files": {
+    "art/gems/board.webp": "d64b9af873ea350fea25b6d61dc7dfb01546b17b",
+    "art/gems/sapphire.webp": "f5b05d44e9099bef038b2ab8a6936fae26db0b1e",
+    "art/gems/ruby.webp": "dab0cf21920b139df12b6e242700807294579df1",
+    "art/gems/emerald.webp": "ab7484236ee1bd486711249bf284400dc8779b3a",
+    "art/gems/onyx.webp": "e0d1eb3920c4c1fa4030c39d3f4ee7201df70764",
+    "art/monsters/rat.webp": "ce6661879c339a607514c869de844143f2a17aa6",
+    "art/monsters/wolf.webp": "dc414e1b2a67b620f56a476a773c8ed29a6d2396",
+    "art/monsters/goblin.webp": "01a5d58b6d5a641110d83c691aa591a149d35efd",
+    "art/monsters/troll.webp": "5181383ed2866985f07ff29f1533151cf8567f57"
+  }
+}
