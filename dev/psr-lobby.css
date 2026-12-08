@@ -39,3 +39,17 @@ body.psr-lobby .game,body.psr-lobby #map-view{display:none!important}
 @media(max-width:700px){#psr-lobby{width:calc(100% - 24px);padding-top:18px}#psr-lobby .psr-arenas{gap:12px}#psr-lobby .psr-arena-card{aspect-ratio:1/1.12}#psr-lobby .psr-card-copy{inset:auto 8px 12px;gap:4px}#psr-lobby .psr-arena-title{font-size:clamp(17px,4vw,26px)}#psr-lobby .psr-arena-sub{font-size:12px}#psr-lobby .psr-arena-detail{font-size:10px}#psr-lobby .psr-arena-cta{font-size:12px;padding:7px 8px}#psr-lobby .psr-panel{padding:14px}#psr-lobby .psr-portrait{width:86px;margin-right:12px}#psr-lobby .psr-fields{clear:both;grid-template-columns:1fr 1fr}#psr-lobby .psr-fields label:last-child{grid-column:1/-1}}
 @media(max-width:360px){#psr-lobby .psr-arena-card{aspect-ratio:1/1.28}#psr-lobby .psr-arena-detail{display:none}}
 @media(prefers-reduced-motion:reduce){#psr-lobby .psr-arena-card{transition:none}}
+
+/* Opponent selection: original portrait gallery and visible filter state. */
+#psr-lobby .psr-summary{font-size:13px;color:#ead7b0;margin:12px 0}
+#psr-lobby .psr-faction-grid{clear:both;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#psr-lobby .psr-faction-card,#psr-lobby .psr-monster-card{display:grid;justify-items:center;align-content:start;gap:6px;padding:8px 5px;border:1px solid #755d3c;border-radius:6px;background:radial-gradient(ellipse at top,#4c4033,#171c24);font:500 13px/1.3 Georgia,serif;min-width:0;overflow-wrap:anywhere}
+#psr-lobby .psr-faction-art{width:min(100%,104px);display:block}
+#psr-lobby .psr-faction-art svg{width:100%;height:auto;display:block}
+#psr-lobby .psr-monster-grid{clear:both;display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;max-height:330px;overflow:auto;padding:4px;margin-bottom:14px;scrollbar-color:#96764b #181c25}
+#psr-lobby .psr-monster-art{display:block;width:100%;aspect-ratio:1}
+#psr-lobby .psr-monster-art img{display:block;width:100%;height:100%;object-fit:contain}
+#psr-lobby .psr-faction-card[aria-pressed=true],#psr-lobby .psr-monster-card[aria-pressed=true]{border-color:#f6d492;box-shadow:inset 0 0 0 1px #d4af6b,0 0 12px #d1ae4e40;background:radial-gradient(ellipse at top,#685138,#252429)}
+#psr-lobby .psr-small-action{border:1px solid #b99a61;background:linear-gradient(#4b3e2e,#26262c);padding:9px 15px;border-radius:5px;font-size:13px}
+#psr-lobby .psr-small-action:disabled{opacity:.45;cursor:default}
+@media(max-width:520px){#psr-lobby .psr-faction-grid{gap:5px}#psr-lobby .psr-faction-card{font-size:11px;padding:5px 2px}#psr-lobby .psr-monster-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:290px}#psr-lobby .psr-monster-card{font-size:12px}}

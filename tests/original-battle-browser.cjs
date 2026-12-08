@@ -10,14 +10,17 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   assert.equal(await page.locator('#arena-hero').getAttribute('aria-pressed'),'true');
   for(const id of ['arena-hero','arena-monster']){const art=page.locator('#'+id+' img');await art.evaluate(img=>img.decode());assert.equal(await art.evaluate(img=>img.naturalWidth),1536);assert.equal(await art.evaluate(img=>img.naturalHeight),1024);}
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await page.locator('#opponentFaction').selectOption('elf');await page.locator('#opponentGender').selectOption('f');await page.locator('#opponentLevel').fill('10');
+  assert.equal(await page.locator('.psr-faction-card').count(),4);await page.locator('.psr-faction-card[data-faction=elf]').click();assert.equal(await page.locator('#opponentFaction').inputValue(),'elf');await page.locator('#opponentGender').selectOption('f');await page.locator('#opponentLevel').fill('10');assert.match(await page.locator('#hero-summary').textContent(),/10/);
   if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/original-battle-lobby-'+width+'.png',fullPage:true});}
   await page.locator('#psr-start').click();await page.locator('html[data-psr-original=ready][data-psr-mode=hero]').waitFor({timeout:30000});
   assert.equal(await page.evaluate(()=>fighters.right.shadowHero.faction),'elf');assert.equal(await page.evaluate(()=>fighters.right.shadowHero.level),10);assert.equal(await page.evaluate(()=>fighters.right.shadowHero.gender),'f');
   if(process.env.CI)await page.screenshot({path:'test-results/original-battle-hero-'+width+'.png'});
   await page.goto(pathToFileURL(path.resolve('original-battle-dist/index.html')).href);
   await page.locator('#arena-monster').click();assert.ok(await page.locator('#monster option').count()>=89);
-  await page.locator('#monster').selectOption('rat');await page.locator('#monsterLevel').fill('1');await page.locator('#psr-start').click();
+  await page.locator('#monster-search').fill('несуществующиймонстр123');assert.equal(await page.locator('#monster option').count(),0);assert.ok(await page.locator('#random-monster').isDisabled());await page.locator('#monster-search').fill('');
+  assert.ok(await page.locator('.psr-monster-card').count()>=89);await page.locator('.psr-monster-card[data-monster=rat]').click();assert.equal(await page.locator('#monster').inputValue(),'rat');await page.locator('#monsterLevel').fill('1');
+  if(process.env.CI)await page.screenshot({path:'test-results/original-battle-monster-lobby-'+width+'.png',fullPage:true});
+  await page.locator('#psr-start').click();
   await page.locator('html[data-psr-original=ready]').waitFor({timeout:30000});
   await page.locator('#board .tile').last().waitFor();
   assert.equal(await page.evaluate(()=>fighters.right.monsterId),'rat');assert.equal(await page.evaluate(()=>fighters.right.shadowHero),null);
@@ -26,6 +29,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   assert.ok(await page.locator('#board').evaluate(n=>Math.abs(n.getBoundingClientRect().width-n.getBoundingClientRect().height)<2));
   await page.waitForTimeout(1000);
   if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/original-battle-'+width+'.png'});}
+  await page.evaluate(()=>PSRHome());await page.locator('#psr-lobby').waitFor();assert.equal(await page.locator('#arena-monster').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#monster').inputValue(),'rat');
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await page.close();
  }
  console.log('Original HM client battle boot and original panels verified at 1440/390/320; no external requests.');
