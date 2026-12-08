@@ -8,6 +8,7 @@ function createSession({mode='pve',seed=1,level=1,faction='human',ability='regen
   const left=D.hero({level,faction}),right=mode==='pve'?D.target({level,ability,strength}):D.hero({level,faction:opponentFaction});
   let record=protocol.createMatch({matchId:'local-'+seed,leftId:'local-left',rightId:'local-right',state:rules.createBattle({left,right,seed,first:'left',nowMs})});
   let serial=0;
+  const rng=createBattleRng((seed+127)>>>0);
   function command(kind,payload={}){
     const side=record.state.turn,actor=record.players[side];
     const raw=JSON.stringify({...payload,v:1,matchId:record.matchId,requestId:'local-'+(++serial),revision:record.state.revision,kind});
