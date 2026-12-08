@@ -96,3 +96,6 @@ Training runes: original HM rune catalogue, weapon restrictions, colour-based so
 
 
 Training gem inlay: original ten guardian gemstones, original art assets items/stone-1..10, two socket cap, original Stones.gemBonus applied through existing Runes.bonusForGear in preview and actual combat. Free drill/insert/replace/extract for training, provisional level 20 gate enforced in active equipment, persistence through item identity and presets; malformed gem colors/extra slots sanitized. No real consumption, third merit socket, or gem upgrades/cut yet. Browser test covers two sockets, preservation and level restriction. HM/art unchanged. CI pending.
+
+
+Training forge: original Stones.cutBonus/beltCap, Gear.temperCost and +5 cap, Gear.setTier with proportional durability. Cut shown and active at provisional level 25; tier upgrades require next wear level and reject duplicate item+tier to avoid losing items. Upgrade migrates UID references in inventory, flags and presets; runes/gems/cut/temper/durability preserved. Free training only; resource costs, repair, actual wear, refit and real economy deferred. Browser tests check cap, upgrade persistence and actual battle attributes. HM/art untouched, CI pending.

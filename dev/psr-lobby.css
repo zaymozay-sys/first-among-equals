@@ -125,3 +125,5 @@ body.psr-hall-view #psr-lobby{width:100%;max-width:none;margin:0;padding:0}
 #psr-lobby #psr-runes[hidden]{display:none!important}#psr-lobby #psr-runes h3{color:#eacb89}#psr-lobby .psr-rune-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid #80663e;padding:10px 0}#psr-lobby .psr-rune-row p{flex:1 1 100%;margin:0}#psr-lobby .psr-rune-row select{flex:1 1 140px;min-width:0;max-width:100%}#psr-lobby .psr-rune-picture{display:grid;place-items:center;width:44px;height:44px}#psr-lobby .psr-rune-picture img{max-width:100%;max-height:100%;object-fit:contain}#psr-lobby .psr-rune-picture span{width:24px;height:24px;border-radius:50%;background:var(--rc)}#psr-lobby .psr-rune-bonus{color:#e6ca94}
 
 #psr-lobby #psr-gems[hidden]{display:none!important}#psr-lobby #psr-gems h3{color:#eacb89}#psr-lobby #psr-gem-drill{margin:8px}#psr-lobby #psr-gems .psr-rune-picture img{width:100%;height:100%;object-fit:contain}
+
+#psr-lobby #psr-forge h3,#psr-lobby #psr-cut h4{color:#eacb89;margin:8px 0}#psr-lobby #psr-forge button{margin:4px}#psr-lobby #psr-cut h4{flex:1 1 100%}#psr-lobby #psr-upgrade-reason,#psr-lobby #psr-cut-bonus{color:#e6ca94}
