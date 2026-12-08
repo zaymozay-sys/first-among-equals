@@ -1,0 +1,38 @@
+'use strict';
+// Development-only baseline data. No PSR economy or final balance is implied.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const core='../vendor/game-core/src/';
+const {createTierRules,createProgression}=require(core+'progression.cjs');
+const {createGear}=require(core+'gear.cjs'),{createStones}=require(core+'stones.cjs'),{createRunes}=require(core+'runes.cjs');
+const {createElixirs}=require(core+'elixirs.cjs'),{createFighterRules}=require(core+'fighter.cjs');
+const {createBattleRules}=require(core+'battle.cjs'),{createProtocol}=require(core+'protocol.cjs');
+function load(name,globals={}){
+  const ctx={_t:s=>s,module:{exports:{}},...globals};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dev/legacy','wip-'+name+'-293.cjs'),'utf8'),ctx,{filename:name,timeout:5000});
+  return ctx.module.exports;
+}
+function createDevelopmentRules(){
+  const Balance=load('balance'),Tiers=load('tiers'),Hero=load('hero',{Tiers,Balance}),Gear=load('items',{Tiers,Hero,Balance}),Factions=load('factions',{Tiers,Balance});
+  const tierRules=createTierRules(),progression=createProgression({balance:Balance,tierRules});
+  const gear=createGear({items:Gear.ITEMS,relics:Gear.RELICS,sets:Gear.SETS,slots:Gear.SLOTS,caps:Gear.CAPS,setWindows:Gear.SET_WINDOWS,tierRules,progression});
+  const stones=createStones({tierRules}),runes=createRunes({gear,tierRules,stones,slots:Gear.SLOTS});
+  const fighters=createFighterRules({gear,runes,elixirs:createElixirs({duration:'one-turn'}),progression,tierRules,factions:Factions.LIST,talents:Balance.talents});
+  const common={balance:Balance,factions:Factions.LIST,spellsEnabled:true,factionsEnabled:true,itemsEnabled:true,elixirDuration:'one-turn',penaltiesEnabled:true,timerEnabled:true};
+  const pve=createBattleRules({...common,monstersEnabled:true,ruleId:'psr-dev-pve-1'});
+  const pvp=createBattleRules({...common,ruleId:'psr-dev-pvp-1'});
+  function hero({level=1,faction='human',loadout=gear.emptyLoadout(),talentRanks={}}={}){
+    const f=fighters.createHero({level,faction,gear:loadout,talentRanks});
+    f.soloPreparation=true;f.counts={ruby:8,sapphire:8,emerald:8,onyx:0};
+    const tier=progression.tierFor(level);
+    f.bag={['health:'+tier]:1,['power:'+tier]:1,['stones:'+tier]:1};
+    f.charge=0;return f;
+  }
+  // Synthetic target; not a real Bestiary catalogue entry.
+  function target({level=1,ability='regen',strength=1}={}){
+    if(!['regen','steal','prank','petrify','veil','breath','clone','stun','toxin','ward','mire','sap','drum','wisp','undying'].includes(ability)||![.75,1,1.25].includes(strength))throw new RangeError('Unsupported development target');
+    const f=hero({level,faction:'dwarf'});f.faction=null;f.ability=ability;f.tier=progression.tierFor(level);f.stoneMode=true;f.soloPreparation=false;f.bag={};f.max=Math.round(f.max*strength);f.hp=f.max;
+    return f;
+  }
+  return Object.freeze({hero,target,gear,runes,stones,progression,pve,pvp,pveProtocol:createProtocol(pve),pvpProtocol:createProtocol(pvp)});
+}
+module.exports=Object.freeze({createDevelopmentRules});

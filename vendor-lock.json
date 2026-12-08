@@ -1,0 +1,86 @@
+{
+  "repository": "zaymozay-sys/game-core",
+  "commit": "d1ff5850aa7fad3195dd44dc27015ea34398ba25",
+  "files": {
+    "vendor/game-core/LICENSE": {
+      "source": "LICENSE",
+      "blob": "58caecb81f3c1652044f786923ac2b66a06c8e7f"
+    },
+    "vendor/game-core/package.json": {
+      "source": "package.json",
+      "blob": "f0f26b9f3081511591b4fc0337f967cfa0e4a9e0"
+    },
+    "vendor/game-core/src/ai.cjs": {
+      "source": "src/ai.cjs",
+      "blob": "c442b915a2f2ff5a32f525079ef0a6d94efcd4b5"
+    },
+    "vendor/game-core/src/battle-items.cjs": {
+      "source": "src/battle-items.cjs",
+      "blob": "ad3003d7ca1610b54f3e7eeceece2af4fe45396c"
+    },
+    "vendor/game-core/src/battle.cjs": {
+      "source": "src/battle.cjs",
+      "blob": "81db42514214d79519bc108aef9f19267c4426b9"
+    },
+    "vendor/game-core/src/combat.cjs": {
+      "source": "src/combat.cjs",
+      "blob": "7b4c5a2ac670d7ea4e0128ee7c2e054ea095e7ad"
+    },
+    "vendor/game-core/src/elixirs.cjs": {
+      "source": "src/elixirs.cjs",
+      "blob": "be4671a73d8e0fffad39ba75b790e79340622742"
+    },
+    "vendor/game-core/src/engine.cjs": {
+      "source": "src/engine.cjs",
+      "blob": "d629fd66aca7ec5fee7ab89c0559b906ef1ce1ee"
+    },
+    "vendor/game-core/src/fighter.cjs": {
+      "source": "src/fighter.cjs",
+      "blob": "8b2046b543a78b15ef790591deb444abc846014f"
+    },
+    "vendor/game-core/src/gear.cjs": {
+      "source": "src/gear.cjs",
+      "blob": "ecf62c59b6650556ff0721d1f50a98cb86586a09"
+    },
+    "vendor/game-core/src/progression.cjs": {
+      "source": "src/progression.cjs",
+      "blob": "79a7ec6b565815a7d5923dd86b6a763fdd5abaad"
+    },
+    "vendor/game-core/src/protocol.cjs": {
+      "source": "src/protocol.cjs",
+      "blob": "58b5acb4debf14796c85becb045a9606b38d9b8a"
+    },
+    "vendor/game-core/src/rng.cjs": {
+      "source": "src/rng.cjs",
+      "blob": "0ebbbf88503e2121a6551f9b83ff4b38abee1237"
+    },
+    "vendor/game-core/src/runes.cjs": {
+      "source": "src/runes.cjs",
+      "blob": "113fe450dd09cf7323b7b404b2a2906594597939"
+    },
+    "vendor/game-core/src/stones.cjs": {
+      "source": "src/stones.cjs",
+      "blob": "1da9b3b3675c31c2a2f5eb0400e591380c6e489b"
+    },
+    "dev/legacy/wip-balance-293.cjs": {
+      "source": "tests/fixtures/wip-balance-293.cjs",
+      "blob": "8aaef99e042fe9a8dd7f65167da7315e4cae68cb"
+    },
+    "dev/legacy/wip-factions-293.cjs": {
+      "source": "tests/fixtures/wip-factions-293.cjs",
+      "blob": "ee57e4e33e6ac91d49e2eeea30c2bd04f5a84664"
+    },
+    "dev/legacy/wip-hero-293.cjs": {
+      "source": "tests/fixtures/wip-hero-293.cjs",
+      "blob": "3407e81510d50d183c09380e2254a8417bd8a723"
+    },
+    "dev/legacy/wip-items-293.cjs": {
+      "source": "tests/fixtures/wip-items-293.cjs",
+      "blob": "c2e0da2d911ce36f2e6a79287bbb82ffebbfa3d9"
+    },
+    "dev/legacy/wip-tiers-293.cjs": {
+      "source": "tests/fixtures/wip-tiers-293.cjs",
+      "blob": "c7a385ec83b78948582a788a2bc0f39ba14cb4ff"
+    }
+  }
+}

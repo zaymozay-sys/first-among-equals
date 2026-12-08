@@ -1,0 +1,13 @@
+{
+  "name": "first-among-equals",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Unreleased headless PSR development prototype",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node tests/smoke.cjs",
+    "demo": "node tools/demo.cjs"
+  }
+}
