@@ -7,3 +7,5 @@
 - The workflow checks the hosted subpath and storage isolation before publishing.
 
 New draft lobby: two arenas (heroes and monsters); both original battle routes tested before deployment. No elixir drops yet.
+
+Illustrated lobby candidate 0a28aa959013fe2aaa13fc240da554d0077a8a87: original PNGs reassembled and hash-verified; published assets WebP Q93 at original resolution. Tests gate deployment.

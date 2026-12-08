@@ -26,7 +26,7 @@ jobs:
       # Keep the existing alpha at / and publish only the reviewed original-client candidate in a subdirectory.
       - uses: actions/checkout@v4
         with:
-          ref: 93f3f99d95960fdffd1a06dabe233509c21eae89
+          ref: 0a28aa959013fe2aaa13fc240da554d0077a8a87
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -35,6 +35,10 @@ jobs:
           ref: 0fa804358003972b61193e509531a6ed139d83f3
           path: upstream-hm
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install Pillow==11.3.0
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
       - run: node tests/original-battle-browser.cjs
         working-directory: original-preview-source
