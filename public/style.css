@@ -123,10 +123,13 @@ body{background:radial-gradient(ellipse at 65% 0,#423021 0,#211f23 26%,#14171d 5
 @media(max-width:640px){.hero-preview>img{height:100px}.hero-preview-info img{width:34px;height:34px}}
 
 /* Host layout only; the actual field is drawn by the pinned shared module. */
-#battle .arena-frame{position:relative;min-width:0;padding:14.106%}
+#battle .arena-frame{position:relative;min-width:0;padding:6%;overflow:clip}
 #battle .arena-ornament{display:none}
 #battle .board{--field:#241a10;--cell:#2c2013;--cell-line:#170f09;--bt3-board:url('../art/ui/battle3-board-full.webp');background-image:url('art/gems/board.webp');background-size:cover;background-position:center}
 #battle .board .cell-bg i{background:rgba(10,11,14,.34);border-color:rgba(230,220,200,.10);opacity:1}
 #battle .board-input{position:absolute;inset:0;display:grid;grid-template:repeat(6,1fr)/repeat(6,1fr);z-index:6}
 #battle .board-input .cell{padding:0;margin:0;background:transparent;border:0;min-width:0;min-height:0;opacity:1;cursor:inherit;touch-action:none}
 #battle .board-input .cell:focus-visible{outline:2px solid #ffe3a4;outline-offset:-2px}
+
+/* Original 1024px gold frame has nontransparent bounds 105..920; reserve its visible edge, not its transparent canvas. */
+@media(min-width:1051px){#battle .battle-layout{grid-template-columns:minmax(190px,1fr) minmax(0,700px) minmax(190px,1fr)}}

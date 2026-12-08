@@ -26,6 +26,9 @@ const server=http.createServer((req,res)=>{
    await page.locator('#hero-preview-art').evaluate(img=>img.decode());
    await page.locator('#search').fill('Крыса-падальщик');await page.locator('#monster-name').getByText('Крыса-падальщик',{exact:true}).waitFor();
    await page.locator('#start:not([disabled])').click();await page.locator('#board .cell').last().waitFor();
+   const geometry=await page.locator('#board').evaluate(node=>{const b=node.getBoundingClientRect(),a=node.parentElement.getBoundingClientRect(),tile=node.querySelector('.tile'),gem=tile.querySelector('.gem');return {board:b.width,frame:a.width,square:Math.abs(b.width-b.height),gem:gem.getBoundingClientRect().width/tile.getBoundingClientRect().width,frameArt:getComputedStyle(node,'::after').backgroundImage};});
+   assert.ok(geometry.square<=2&&geometry.board/geometry.frame>=.87&&geometry.board/geometry.frame<=.89,JSON.stringify(geometry));
+   assert.ok(Math.abs(geometry.gem-.86)<.02);assert.match(geometry.frameArt,/battle3-board-full\.webp/);
    assert.equal(await page.locator('#board .cell-bg i').count(),36);assert.equal(await page.locator('#board .turn-glow .seam').count(),14);assert.equal(await page.locator('#board .tile').count(),36);
    // Exercise the exact shared renderer and safe concealment in a detached field.
    const veil=await page.evaluate(()=>{
