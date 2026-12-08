@@ -15,7 +15,7 @@ function validBoard(b){
   return b&&Array.isArray(b.typ)&&Array.isArray(b.val)&&b.typ.length===36&&b.val.length===36&&b.typ.every((t,i)=>integer(t,-1,3)&&(t===-1?b.val[i]===0:[1,3,5].includes(b.val[i])));
 }
 function adjacent(a,b){return integer(a,0,35)&&integer(b,0,35)&&Math.abs(Math.floor(a/6)-Math.floor(b/6))+Math.abs(a%6-b%6)===1;}
-function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spellsEnabled=false, ignoreUnlocks=false, factionsEnabled=false, chaosMode='local', monstersEnabled=false, itemsEnabled=false, elixirDuration='one-turn', elixirExtra=0, penaltiesEnabled=false, timerEnabled=false}={}){
+function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spellsEnabled=false, ignoreUnlocks=false, factionsEnabled=false, chaosMode='local', monstersEnabled=false, itemsEnabled=false, elixirDuration='one-turn', elixirExtra=0, penaltiesEnabled=false, timerEnabled=false, presentationEnabled=false}={}){
   if(!balance||!balance.board||!balance.magic||!balance.faction)throw new TypeError('Missing battle rules');
   const B=copy(balance),F=copy(factions),ch=B.board.multiplierChance;
   if(!ch||![ch.x3,ch.x5].every(x=>Number.isFinite(x)&&x>=0)||ch.x3+ch.x5>1)throw new TypeError('Invalid board chances');
@@ -117,7 +117,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   function completeAction(next,side,c,rng,events,extra,finishTurn,forcePass=false){
     const f=next.fighters[side];
     if(!next.result){
-      if(!Engine.hasMoves(next.board.typ)){fill(next.board,rng);events.push({kind:'refill'});}
+      if(!Engine.hasMoves(next.board.typ)){fill(next.board,rng);events.push({kind:'refill',...(presentationEnabled?{board:copy(next.board)}:{})});}
       if(!finishTurn&&!(monstersEnabled&&side==='right'&&f.hp<=0)){ensureUnlocked(next,events);return;}
       if(forcePass)f.haste=false;
       const end=c.finishAction(f,extra);
@@ -229,7 +229,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
           state.veiled=[];
           if(f.hp>0)wave(state,'right',c,events);
           if(state.result)return;
-          if(!Engine.hasMoves(typ)){fill(state.board,rng);events.push({kind:'refill'});}
+          if(!Engine.hasMoves(typ)){fill(state.board,rng);events.push({kind:'refill',...(presentationEnabled?{board:copy(state.board)}:{})});}
         }
       }
       if(state.result||f.hp<=0)return;
@@ -329,7 +329,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
         for(let k=0;k<200&&bestV===-Infinity;k++){const perm=shuffle(tiles.slice()),score=value(perm);if(score>-Infinity){best=perm;bestV=score;}}
         if(best.every((t,i)=>t[0]===tiles[i][0]&&t[1]===tiles[i][1]))return reject('unchanged-layout');
       }
-      place(best);events.push({kind:'chaos',side,cells:indices});
+      place(best);events.push({kind:'chaos',side,cells:indices,...(presentationEnabled?{from:best.map(tile=>indices[tiles.indexOf(tile)])}:{})});
       if(enemyChaos&&indices.length<36){const hit=hitWithItems(c,f,victim(next,side,c),(36-indices.length)*B.magic.chaos.perEmpty);events.push({kind:'hit',side,target:other(side),hit});finish(next,events);}
     }
     if(spell==='heal'){let sum=0;for(let k=0;k<36;k++)if(typ[k]===2){sum+=val[k];if(val[k]>1)val[k]-=2;}const amount=c.rainHeal(f,sum);f.hp+=amount;events.push({kind:'heal',side,amount});}

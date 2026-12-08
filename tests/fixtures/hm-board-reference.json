@@ -1,0 +1,13 @@
+{
+  "repository": "zaymozay-sys/world-in-pieces",
+  "commit": "0fa804358003972b61193e509531a6ed139d83f3",
+  "cssBlob": "ab98f4a83b1e03a78b99d4f3013fd6c027895480",
+  "gameBlob": "f4c1cbb6ecf024b544b2f49cf5c43e1a2f511519",
+  "functions": [
+    "buildBoard",
+    "setPos",
+    "createTile",
+    "showCross",
+    "hideCross"
+  ]
+}

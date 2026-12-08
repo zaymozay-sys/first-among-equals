@@ -32,7 +32,7 @@ async function main(){
  app=app.replace(anchor,anchor+'if(globalThis.PSRPreview)return globalThis.PSRPreview.api(url,body);').replaceAll("'/art/","'art/").replace("im.src='/'+art","im.src=art");
  fs.writeFileSync(path.join(out,'app.js'),app);
  fs.writeFileSync(path.join(out,'style.css'),read('public/style.css').replaceAll("url('/art/","url('art/"));
- let html=read('public/index.html').replace('href="/style.css"','href="style.css"').replace('<script defer src="/app.js"></script>','<script defer src="preview-engine.js"></script><script defer src="app.js"></script>').replace('Локальный прототип','Офлайн-альфа').replace('техническая сборка, без наград и сохранений','офлайн-альфа · без аккаунтов, наград и сохранений');
+ let html=read('public/index.html').replace('href="/style.css"','href="style.css"').replaceAll('href="/shared/','href="shared/').replaceAll('src="/shared/','src="shared/').replace('<script defer src="/app.js"></script>','<script defer src="preview-engine.js"></script><script defer src="app.js"></script>').replace('Локальный прототип','Офлайн-альфа').replace('техническая сборка, без наград и сохранений','офлайн-альфа · без аккаунтов, наград и сохранений');
  fs.writeFileSync(path.join(out,'index.html'),html);
  fs.copyFileSync(path.join(root,'vendor/game-core/LICENSE'),path.join(out,'LICENSE-game-core.txt'));
  fs.writeFileSync(path.join(out,'.nojekyll'),'');

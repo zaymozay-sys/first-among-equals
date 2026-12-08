@@ -20,7 +20,8 @@
     },
     "vendor/game-core/src/battle.cjs": {
       "source": "src/battle.cjs",
-      "blob": "81db42514214d79519bc108aef9f19267c4426b9"
+      "blob": "348e6022f9e5b5ea5228ff232e28fee57639db44",
+      "commit": "e2527c894feb0cba193f1bedb2f5dd7986c5ddcf"
     },
     "vendor/game-core/src/combat.cjs": {
       "source": "src/combat.cjs",
