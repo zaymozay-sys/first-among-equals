@@ -66,3 +66,6 @@ Approved hall navigation: all seven painted tabs, Back and Settings now wired wi
 
 
 Symmetry correction: approved hall original hash unchanged. Desktop lower strip now composed from nine native-resolution lossless PNG crops of original navigation artwork; mirrored column widths center Battle at exactly 50%, mobile remains a symmetric 3x3 grid. Top 88.2% of original scene unchanged. Browser assertions verify center and mirrored pairs. No HM changes.
+
+
+PSR-only early inline gold ring loading overlay, boot milestones 5/40/65/85/100, readiness event plus visible image decoding, brief 100% confirmation, timeout with retry/return, immediate overlay on arena navigation. No fake timed percentage; original HM and original hall art unchanged. Browser assertions for completed loader in lobby and both battle routes. Publication subject to CI.

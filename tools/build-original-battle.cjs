@@ -13,7 +13,8 @@ function replaceOnce(text,from,to){assert.equal(text.split(from).length,2,from);
 let html=replaceOnce(src,'<head>','<head>\n<script src="psr-isolation.js"></script>\n<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src \'none\'; object-src \'none\'; form-action \'none\'">');
 html=html.replace(/<link rel="manifest"[^>]*>/,'').replace(/<script src="js\/(?:update|devjump)\.js[^"]*"><\/script>/g,'');
 html=replaceOnce(html,'<title>Хрупкий мир — три в ряд</title>','<title>Первый среди равных — оригинальный бой (тест)</title>');
-html=html.replace('<body class="mode-map">','<body class="mode-map psr-original-battle">');
+html=replaceOnce(html,'<body class="mode-map">','<body class="mode-map psr-original-battle">\n'+fs.readFileSync(path.join(root,'dev/psr-loading.html'),'utf8')+'\n<script>'+fs.readFileSync(path.join(root,'dev/psr-loading.js'),'utf8')+'</script>');
+html=replaceOnce(html,'<head>','<head>\n<style>'+fs.readFileSync(path.join(root,'dev/psr-loading.css'),'utf8')+'</style>');
 html=html.replace('</head>','<link rel="stylesheet" href="psr-lobby.css"><style>body.psr-original-battle #map-view,body.psr-original-battle #splash{display:none!important}</style></head>');
 // Preserve all original combat UI, all original CSS and game.js. Only boot routing changes.
 let boot=fs.readFileSync(path.join(out,'js/boot.js'),'utf8');

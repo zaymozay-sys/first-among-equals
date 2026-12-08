@@ -5,6 +5,7 @@ const PSRLevel=v=>Math.max(1,Math.min(100,Math.floor(Number(v)||1)));
 const PSRFac=v=>PSR_FACS.includes(v)?v:'dwarf';
 const PSRGender=v=>v==='f'||v==='female'?'f':'m';
 function PSRPrepare(){
+ window.PSRLoading?.set(40,'Подготовка героя…');
  Profile.sandbox(true);
  const q=new URLSearchParams(location.search),d=Profile.data;
  d.name='Герой';d.faction=PSRFac(q.get('faction'));d.gender=PSRGender(q.get('gender'));d.xp=Hero.totalFor(PSRLevel(q.get('level')));d.petStay=true;
@@ -14,10 +15,11 @@ function PSRHome(){
  const q=new URLSearchParams(location.search),keep=new URLSearchParams();
  for(const k of ['faction','gender','level','opponentFaction','opponentGender','opponentLevel','monster','monsterLevel'])if(q.has(k))keep.set(k,q.get(k));
  keep.set('arena',q.get('mode')||'hero');
- location.search=keep.toString();
+ window.PSRLoading.navigate(keep.toString(),'Возвращение в зал…');
 }
 function PSRStart(){
  const q=new URLSearchParams(location.search),mode=q.get('mode')||(!q.has('arena')&&q.has('monster')?'monster':'');
+ window.PSRLoading?.set(65,mode?'Подготовка арены…':'Подготовка зала…');
  MapView.returnFromBattle=PSRHome;
  if(typeof Screens!=='undefined'&&Screens.isOpen)Screens.close();
  document.getElementById('splash')?.remove();
@@ -117,5 +119,5 @@ function PSRSelection(q){
  heroTab.onclick=()=>chooseArena('hero');monsterTab.onclick=()=>chooseArena('monster');back.onclick=()=>{history.length=0;showHall();};
  root.append(form,section);document.body.append(root);
  if(q.has('arena')){history.push('battle');showArena(q.get('arena')==='monster'?'monster':'hero');}else{setMode('hero');showHall();}
- form.onsubmit=e=>{e.preventDefault();if(mode==='monster'&&!Object.hasOwn(Bestiary.MONSTERS,mon.value))return;const p=new URLSearchParams({mode,faction:faction.value,gender:gender.value,level:String(PSRLevel(level.value))});if(mode==='hero'){p.set('opponentFaction',opponentFaction.value);p.set('opponentGender',opponentGender.value);p.set('opponentLevel',String(PSRLevel(opponentLevel.value)));}else{p.set('monster',mon.value);p.set('monsterLevel',String(PSRLevel(ml.value)));}location.search=p.toString();};
+ form.onsubmit=e=>{e.preventDefault();if(mode==='monster'&&!Object.hasOwn(Bestiary.MONSTERS,mon.value))return;const p=new URLSearchParams({mode,faction:faction.value,gender:gender.value,level:String(PSRLevel(level.value))});if(mode==='hero'){p.set('opponentFaction',opponentFaction.value);p.set('opponentGender',opponentGender.value);p.set('opponentLevel',String(PSRLevel(opponentLevel.value)));}else{p.set('monster',mon.value);p.set('monsterLevel',String(PSRLevel(ml.value)));}window.PSRLoading.navigate(p.toString(),'Подготовка арены…');};
 }
