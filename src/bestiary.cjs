@@ -14,7 +14,7 @@ function createBestiary({Bestiary,Tiers,Gear,Balance,fighters,gear}){
   }
   function list({family}={}){
     if(family!==undefined&&typeof family!=='string')throw new TypeError('Invalid family');
-    return Bestiary.ORDER.map(species).filter(m=>family===undefined||m.family===family);
+    return Array.from(Bestiary.ORDER,species).filter(m=>family===undefined||m.family===family);
   }
   function preview(id,level,swarmSize=1){
     validate(id,level);const m=species(id);
