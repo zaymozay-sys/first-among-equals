@@ -27,6 +27,8 @@ const server=http.createServer((req,res)=>{
    await page.locator('#search').fill('Крыса-падальщик');await page.locator('#monster-name').getByText('Крыса-падальщик',{exact:true}).waitFor();
    await page.locator('#start:not([disabled])').click();await page.locator('#board .cell').last().waitFor();
    await page.locator('#hero-battle-portrait').evaluate(img=>img.decode());
+   assert.equal(await page.locator('#board .turn-glow .seam').count(),14);
+   await page.locator('#sound-toggle').click();assert.equal(await page.locator('#sound-toggle').getAttribute('aria-pressed'),'false');
    await page.locator('#enemy-portrait').evaluate(img=>img.decode());
    for(const im of await page.locator('#spells .action-mark img').all())await im.evaluate(img=>img.decode());
    const board=await page.locator('#board .cell').evaluateAll(c=>c.map(b=>{const img=b.querySelector('img');return img?['sapphire','ruby','emerald','onyx'].indexOf(img.getAttribute('src').split('/').pop().split('.')[0]):-1;}));
