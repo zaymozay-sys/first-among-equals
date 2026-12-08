@@ -39,3 +39,5 @@ Candidate 44f816981e3e304b4a2ae7e9824b4803998df73e: original HM rune catalog, ra
 Candidate 044eb1505c69bdcbc23493d10f3c40bb10c78f12: original ten guardian gems, two sockets, level 20 gate, item/preset persistence and combat bonus checks. Free training operations; economy and advanced cut/third socket deferred. HM/art unchanged. CI gate.
 
 Candidate fedc83c73f717fc1bb31c2631e8ef823af2be423: training forge with original cut, temper +5 and tier upgrades; retains enhancements and UID references, refuses duplicate collision, validates required wear level. Level 25 provisional cut gate. Added 156-case stat and unlock matrix plus HTTP reload and preset migration checks. Real economy, wear/repair, refit and win-rate simulation deferred. HM/art unchanged; deployment gated by CI.
+
+Candidate f204a983aac80c33b4cfb4d46cd13c1ae7f933f0: no equipment wear, breakage or repair in PSR. Legacy durability ignored; battle outcomes force noWear, repair disabled, PSR forge/stash displays remove repair and durability. Original HM repository and art unchanged. Tests pending CI.
