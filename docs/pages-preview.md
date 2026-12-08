@@ -1,7 +1,9 @@
 # GitHub Pages: original battle review
 - Stable alpha remains at https://zaymozay-sys.github.io/first-among-equals/
 - Original battle review is deployed at https://zaymozay-sys.github.io/first-among-equals/preview-original/
-- Source candidate pinned to 29d611b0741d448409895008df5ec1cdf6eb382a, original HM to 0fa804358003972b61193e509531a6ed139d83f3.
+- Source candidate pinned to 93f3f99d95960fdffd1a06dabe233509c21eae89, original HM to 0fa804358003972b61193e509531a6ed139d83f3.
 - Main game source is unchanged; only the Pages pipeline and its browser check are added. Future candidate updates advance the reviewed pin in pages.yml; the existing alpha and preview are deployed together.
 - The candidate is an isolated original-client experiment. No live PvP, no progression, no PSR elixir drops yet. This is not a production release. Original HM repository is read-only for this process.
 - The workflow checks the hosted subpath and storage isolation before publishing.
+
+New draft lobby: two arenas (heroes and monsters); both original battle routes tested before deployment. No elixir drops yet.

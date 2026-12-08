@@ -26,7 +26,7 @@ jobs:
       # Keep the existing alpha at / and publish only the reviewed original-client candidate in a subdirectory.
       - uses: actions/checkout@v4
         with:
-          ref: 29d611b0741d448409895008df5ec1cdf6eb382a
+          ref: 93f3f99d95960fdffd1a06dabe233509c21eae89
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -36,6 +36,8 @@ jobs:
           path: upstream-hm
           persist-credentials: false
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: node tests/original-battle-browser.cjs
+        working-directory: original-preview-source
       - run: node tests/pages-original-preview.cjs
         env:
           PREVIEW_ORIGINAL_DIR: original-preview-source/original-battle-dist
