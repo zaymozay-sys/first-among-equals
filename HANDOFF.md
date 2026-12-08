@@ -104,3 +104,6 @@ Added deterministic enhancement matrix: 156 combinations (4 factions × 13 bound
 
 
 User decision: PSR has no equipment durability, breakage, or repair. Legacy dur discarded during normalization, upgrades preserve other enhancements only; Profile.battleEnd forces noWear, wearLoss no-op and repairItem disabled in PSR sandbox. Derived preview legacy stash repair filter/durability and forge repair tab removed after original hash verification. HM repository unchanged. Test checks win/loss/flee, direct wear calls, repair disabled and legacy broken items restored. CI pending.
+
+
+Local progression alpha: separate fixed-key progression record (new hero level 1, no training gear/talents/XP); one-use battle tickets claimed before boot, equal-level AI shadow or rat; reward adapter intercepts original grantRewardsBase only for claimed progression battle, requires hero action and unedited HP, grants original equal-level baseline XP, caps at level 100, updates victory XP and level text. Training unchanged. Local-only, not cheat-proof or server-authoritative; fixed rat is temporary, no economy/loot yet. HM repo and art unchanged; original game.js verified before narrow derived adapter. CI pending.

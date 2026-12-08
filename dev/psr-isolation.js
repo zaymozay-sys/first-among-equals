@@ -9,6 +9,18 @@
   read(){try{const v=JSON.parse(native.getItem(key));return valid(v)?v:null;}catch{return null;}},
   write(v){try{const record={version:1,name:String(v.name).trim(),faction:v.faction,gender:v.gender,level:v.level,gear:v.gear||{},items:Array.isArray(v.items)?v.items.slice(0,500):[],favorites:Array.isArray(v.favorites)?v.favorites.slice(0,500):[],protectedItems:Array.isArray(v.protectedItems)?v.protectedItems.slice(0,500):[],presets:Array.isArray(v.presets)?v.presets.slice(0,5):[],talents:v.talents&&typeof v.talents==='object'?v.talents:{}};if(!valid(record))return false;native.setItem(key,JSON.stringify(record));return true;}catch{return false;}}
  });
+ // Progression is a distinct record: never copy training XP or gear.
+ const progressKey='first-among-equals:preview-original:progress:v1';
+ const validProgress=v=>valid({...v,level:1})&&Number.isSafeInteger(v.xp)&&v.xp>=0&&Number.isSafeInteger(v.wins)&&v.wins>=0&&typeof v.id==='string'&&v.id.length<=100;
+ const readProgress=()=>{try{const v=JSON.parse(native.getItem(progressKey));return validProgress(v)?v:null;}catch{return null;}};
+ const writeProgress=v=>{try{if(!validProgress(v))return false;native.setItem(progressKey,JSON.stringify(v));return true;}catch{return false;}};
+ window.PSRProgressStore=Object.freeze({
+  read:readProgress,
+  create(hero){if(readProgress())return false;return writeProgress({version:1,id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),name:hero.name,faction:hero.faction,gender:hero.gender,xp:0,wins:0,ticket:null});},
+  issue(mode,opponent){const v=readProgress();if(!v||!['hero','monster'].includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket})?ticket.id:null;},
+  claim(id){const v=readProgress();if(!v||!v.ticket||v.ticket.id!==id)return null;const ticket=v.ticket;return writeProgress({...v,ticket:null})?{hero:{...v,ticket:null},ticket}:null;},
+  award(id,xpBefore,amount,max){const v=readProgress();if(!v||v.id!==id||v.xp!==xpBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};return writeProgress(next)?next:null;}
+ });
  const memory=()=>{const data=new Map();return {get length(){return data.size;},key(i){return [...data.keys()][i]??null;},getItem(k){return data.has(String(k))?data.get(String(k)):null;},setItem(k,v){data.set(String(k),String(v));},removeItem(k){data.delete(String(k));},clear(){data.clear();}};};
  for(const key of ['localStorage','sessionStorage'])Object.defineProperty(window,key,{value:memory(),configurable:false,writable:false});
  window.fetch=()=>Promise.reject(new Error('Offline original-battle test'));

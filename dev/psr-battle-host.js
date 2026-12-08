@@ -24,6 +24,8 @@ function PSRCleanTalents(raw,level){return level>=PSRUnlock.talents?Talents.clea
 function PSRReadTalents(q,hero){try{return PSRCleanTalents(q.has('talents')?JSON.parse(q.get('talents')):PSRHeroStore.read()?.talents,hero.level);}catch{return {};}}
 function PSRActiveGear(gear,hero){const out=PSRValidateGear(gear,hero);for(const e of Object.values(out)){if(!e)continue;if(hero.level<PSRUnlock.runes){delete e.runes;delete e.rr;}else if(Array.isArray(e.rr))e.rr=e.rr.map(r=>Math.min(Runes.clampRank(r),Hero.tierFor(hero.level)));if(hero.level<PSRUnlock.sockets)delete e.gems;if(hero.level<PSRUnlock.gemUpgrade)delete e.cut;}return out;}
 function PSRPreview(hero,gear,talents={}){const active=PSRActiveGear(gear,hero);return Combat.heroPreview(Hero.baseHp(hero.level),Hero.dmgMult(hero.level),Gear.combine(Gear.combine(Gear.combine(Gear.statsFor(active,hero.level),Factions.statsAt(hero.faction,Hero.tierFloat(hero.level))),Talents.bonus(PSRCleanTalents(talents,hero.level))),Runes.bonusForGear(active)));}
+let PSRProgressBattle=null;
+function PSRProgressReward(){const b=PSRProgressBattle;if(!b||b.settled)return '';b.settled=true;if(!heroActed()||fighters.left.hpEdited||fighters.right.hpEdited||testMult()!==1)return 'Зачётный опыт не начислен: проверочный бой.';const l=Hero.levelOf(b.hero.xp).level,amount=Hero.xpReward({xp:1},Hero.tierFor(l),l,l),next=PSRProgressStore.award(b.hero.id,b.hero.xp,amount,Hero.totalFor(Hero.MAX_LEVEL));if(!next)return 'Опыт не сохранён: профиль изменился или хранилище недоступно.';const gained=next.xp-b.hero.xp,to=Hero.levelOf(next.xp).level;Profile.data.xp=next.xp;return 'Зачётный бой: опыт +'+gained+(to>l?'<br><b class="lvlup">Новый уровень: '+to+'</b>':'')+'<br>Зачётных побед: '+next.wins;}
 function PSRPrepare(){
  window.PSRLoading?.set(40,'Подготовка героя…');
  Profile.sandbox(true);
@@ -33,27 +35,27 @@ function PSRPrepare(){
  Profile.wearLoss=()=>({worn:0,broken:[]});
  Profile.repairItem=()=>false;
  const q=new URLSearchParams(location.search),d=Profile.data;
- const chosen=PSRHeroParams(q);d.name=chosen.name;d.faction=chosen.faction;d.gender=chosen.gender;d.xp=Hero.totalFor(chosen.level);d.petStay=true;
- d.talents=PSRReadTalents(q,chosen);const gear=PSRActiveGear(PSRReadGear(q,chosen),chosen);d.items=Object.values(gear).filter(Boolean);d.loadout=Object.fromEntries(Gear.SLOTS.map(s=>[s,gear[s]?.uid||null]));
+ PSRProgressBattle=q.has('ticket')?PSRProgressStore.claim(q.get('ticket')):null;if(PSRProgressBattle)PSRProgressBattle.settled=false;const chosen=PSRProgressBattle?{...PSRProgressBattle.hero,level:Hero.levelOf(PSRProgressBattle.hero.xp).level}:PSRHeroParams(q);d.name=chosen.name;d.faction=chosen.faction;d.gender=chosen.gender;d.xp=PSRProgressBattle?PSRProgressBattle.hero.xp:Hero.totalFor(chosen.level);d.petStay=true;
+ d.talents=PSRProgressBattle?{}:PSRReadTalents(q,chosen);const gear=PSRProgressBattle?Gear.emptyLoadout():PSRActiveGear(PSRReadGear(q,chosen),chosen);d.items=Object.values(gear).filter(Boolean);d.loadout=Object.fromEntries(Gear.SLOTS.map(s=>[s,gear[s]?.uid||null]));
  d.tutorial=Object.assign(d.tutorial||{},{done:true,step:null});d.testX10=false;d.testAllSpells=false;
 }
 function PSRHome(){
- const q=new URLSearchParams(location.search),keep=new URLSearchParams();
+ const q=new URLSearchParams(location.search),keep=new URLSearchParams();if(q.has('ticket')){keep.set('arena',PSRProgressBattle?.ticket.mode||'hero');window.PSRLoading.navigate(keep.toString(),'Возвращение в зал…');return;}
  for(const k of ['name','faction','gender','level','gear','talents','opponentFaction','opponentGender','opponentLevel','monster','monsterLevel'])if(q.has(k))keep.set(k,q.get(k));
  keep.set('arena',q.get('mode')||'hero');
  window.PSRLoading.navigate(keep.toString(),'Возвращение в зал…');
 }
 function PSRStart(){
- const q=new URLSearchParams(location.search),mode=q.get('mode')||(!q.has('arena')&&q.has('monster')?'monster':'');
+ const q=new URLSearchParams(location.search),mode=PSRProgressBattle?PSRProgressBattle.ticket.mode:q.has('ticket')?'':q.get('mode')||(!q.has('arena')&&q.has('monster')?'monster':'');
  window.PSRLoading?.set(65,mode?'Подготовка арены…':'Подготовка зала…');
  MapView.returnFromBattle=PSRHome;
  if(typeof Screens!=='undefined'&&Screens.isOpen)Screens.close();
  document.getElementById('splash')?.remove();
  if(mode==='hero'){
-  const faction=PSRFac(q.get('opponentFaction')),gender=PSRGender(q.get('opponentGender')),level=PSRLevel(q.get('opponentLevel'));
+  const faction=PSRFac(PSRProgressBattle?PSRProgressBattle.ticket.opponent?.faction:q.get('opponentFaction')),gender=PSRGender(PSRProgressBattle?PSRProgressBattle.ticket.opponent?.gender:q.get('opponentGender')),level=PSRProgressBattle?Hero.levelOf(PSRProgressBattle.hero.xp).level:PSRLevel(q.get('opponentLevel'));
   MapView.startSpecial({id:'bandit',tier:Tiers.tierOfLevel(level),arena:{nick:Factions.heroTitle(faction,gender),faction,gender,level,ai:level,seed:1}});
  }else if(mode==='monster'){
-  const id=Object.hasOwn(Bestiary.MONSTERS,q.get('monster'))?q.get('monster'):'rat',lvl=PSRLevel(q.get('monsterLevel'));
+  const id=PSRProgressBattle?'rat':Object.hasOwn(Bestiary.MONSTERS,q.get('monster'))?q.get('monster'):'rat',lvl=PSRProgressBattle?Hero.levelOf(PSRProgressBattle.hero.xp).level:PSRLevel(q.get('monsterLevel'));
   MapView.startTraining(id,Tiers.tierOfLevel(lvl),{lvl});
  }else{
   PSRSelection(q);document.documentElement.dataset.psrOriginal='lobby';return;
@@ -88,7 +90,7 @@ function PSRSelection(q){
  saveHero.onclick=()=>{const v=currentHero();nameInput.value=v.name;level.value=v.level;updateOwn();const ok=saveTraining();saveStatus.textContent=ok?'Герой сохранён в этом браузере.':'Не удалось сохранить героя: хранилище браузера недоступно.';loadHero.disabled=!PSRHeroStore.read();};
  loadHero.onclick=()=>{const v=PSRHeroStore.read();if(!v){saveStatus.textContent='Сохранение не найдено.';loadHero.disabled=true;return;}nameInput.value=v.name;faction.value=v.faction;gender.value=v.gender;level.value=v.level;trainingGear=PSRValidateGear(v.gear,v);trainingItems=PSRInventory([...PSRInventory(v.items),...Object.values(trainingGear).filter(Boolean)]);favorites=PSRItemFlags(v.favorites,trainingItems);protectedItems=PSRItemFlags(v.protectedItems,trainingItems);presets=PSRPresets(v.presets,trainingItems);trainingTalents=PSRCleanTalents(v.talents,v.level);updateOwn();saveStatus.textContent='Сохранённый герой восстановлен.';};
  const ownPic=make('div',{class:'psr-portrait'});own.prepend(ownPic);
- const ownStats=make('p',{class:'psr-summary',id:'own-summary'}),heroDetails=make('div',{id:'psr-hero-details'}),heroIdentity=make('div',{class:'psr-hero-identity'}),heroTitle=make('h3',{id:'psr-hero-title'}),heroNation=make('p',{id:'psr-hero-nation'}),heroDesc=make('p',{id:'psr-hero-desc'}),heroTier=make('p',{id:'psr-hero-tier'}),heroAbility=make('section',{class:'psr-hero-ability'}),abilityTitle=make('h3',{id:'psr-hero-ability-name'}),abilityDesc=make('p',{id:'psr-hero-ability-desc'}),heroGrid=make('dl',{class:'psr-hero-stats','aria-label':'Характеристики тренировочного героя'}),heroXP=make('p',{id:'psr-hero-xp'}),heroNote=make('p',{class:'psr-section-status'},'Предпросмотр с выбранным тренировочным снаряжением, с талантами, без медалей и активных эффектов. Можно сохранить героя, тренировочный инвентарь и надетые предметы. Опыт и награды за бои пока не начисляются.');
+ const ownStats=make('p',{class:'psr-summary',id:'own-summary'}),heroDetails=make('div',{id:'psr-hero-details'}),heroIdentity=make('div',{class:'psr-hero-identity'}),heroTitle=make('h3',{id:'psr-hero-title'}),heroNation=make('p',{id:'psr-hero-nation'}),heroDesc=make('p',{id:'psr-hero-desc'}),heroTier=make('p',{id:'psr-hero-tier'}),heroAbility=make('section',{class:'psr-hero-ability'}),abilityTitle=make('h3',{id:'psr-hero-ability-name'}),abilityDesc=make('p',{id:'psr-hero-ability-desc'}),heroGrid=make('dl',{class:'psr-hero-stats','aria-label':'Характеристики тренировочного героя'}),heroXP=make('p',{id:'psr-hero-xp'}),heroNote=make('p',{class:'psr-section-status'},'Предпросмотр с выбранным тренировочным снаряжением, с талантами, без медалей и активных эффектов. Можно сохранить героя, тренировочный инвентарь и надетые предметы. Тренировки не начисляют опыт. Зачётный герой развивается отдельно.');
  heroIdentity.append(heroTitle,heroNation,heroTier,heroDesc);heroAbility.append(abilityTitle,abilityDesc);heroDetails.append(heroIdentity,heroGrid,heroAbility,heroXP,heroNote);own.append(ownStats,heroDetails);
  const statDefs=[['health','Здоровье',''],['power','Сила',''],['defense','Броня',''],['initiative','Проворство','%'],['block','Блок','%'],['ricochet','Рикошет','%'],['fury','Ярость','%'],['cunning','Хитрость','%'],['venom','Отрава','%'],['leech','Шанс регенерации','%'],['leechPower','Сила регенерации','%']];
  function heroPic(f,g){return Art.portrait(Factions.heroKind(f,g));}
@@ -106,7 +108,7 @@ function PSRSelection(q){
  const heroTab=make('button',{type:'button',id:'arena-hero',class:'psr-scene-hit','aria-label':'Арена героев — выбрать соперника'}),monsterTab=make('button',{type:'button',id:'arena-monster',class:'psr-scene-hit','aria-label':'Арена монстров — выбрать противника'});
  heroTab.append(make('img',{src:'art/psr/approved-heroes.png',class:'psr-mobile-panel',alt:''}));
  monsterTab.append(make('img',{src:'art/psr/approved-monsters.png',class:'psr-mobile-panel',alt:''}));
- scene.append(full,mobileTitle,heroTab,monsterTab);hall.append(scene,make('p',{class:'psr-hall-note'},'Тренировочная версия: две арены против ИИ. Рейтинг, награды и развитие пока не начисляются.'));
+ scene.append(full,mobileTitle,heroTab,monsterTab);hall.append(scene,make('p',{class:'psr-hall-note'},'Две арены против ИИ: тренировки и зачётные бои. Рейтинг пока не начисляется.'));
  root.append(hall);
  const section=make('section',{id:'psr-section',class:'psr-panel',hidden:'','aria-labelledby':'psr-section-title'}),sectionTitle=make('h2',{id:'psr-section-title',tabindex:'-1'}),sectionBody=make('div',{id:'psr-section-body'});section.append(sectionTitle,sectionBody);
  const nav=make('nav',{id:'psr-bottom-nav','aria-label':'Главное меню'});
@@ -142,13 +144,15 @@ function PSRSelection(q){
  mon.onchange=ml.oninput=updateMonster;search.oninput=filter.onchange=rebuildCatalog;
  random.onclick=()=>{const list=visible();if(!list.length)return;mon.value=list[Math.floor(Math.random()*list.length)][0];ml.value=PSRLevel(level.value);updateMonster();};
  rebuildCatalog();form.append(hero,monster);
- const go=make('button',{type:'submit',id:'psr-start'},'Начать бой');form.append(go,make('p',{class:'psr-build-note'},'Тренировочная сборка · соперниками управляет ИИ · награды и рейтинг пока не начисляются'));let mode='hero';
+ const go=make('button',{type:'submit',id:'psr-start'},'Начать тренировку'),progressPanel=make('section',{class:'psr-panel',id:'psr-progress-panel'}),progressInfo=make('p',{id:'psr-progress-info'}),progressGo=make('button',{type:'button',id:'psr-progress-start',class:'psr-small-action'},'Начать зачётный бой'),progressStatus=make('p',{id:'psr-progress-status',role:'status'});progressPanel.append(make('h2',{},'Зачётный герой'),progressInfo,progressGo,progressStatus);form.append(go,progressPanel,make('p',{class:'psr-build-note'},'Тренировки не дают наград. Зачётные бои против ИИ дают опыт; рейтинг и экономика ещё не подключены.'));let mode='hero';
+ function updateProgress(){const v=PSRProgressStore.read();if(!v){progressInfo.textContent='Создайте отдельного героя с 1-го уровня. Имя, народ и пол берутся из текущего выбора; тренировочные вещи и таланты не переносятся.';return;}const info=Hero.levelOf(v.xp);progressInfo.textContent=v.name+' · '+Factions.get(v.faction).name+' · уровень '+info.level+' · опыт '+(info.level>=Hero.MAX_LEVEL?'максимум':info.into+' / '+info.need)+' · победы '+v.wins;}
+ progressGo.onclick=()=>{if(!PSRProgressStore.read()&&!PSRProgressStore.create(currentHero())){progressStatus.textContent='Не удалось создать зачётного героя.';return;}const id=PSRProgressStore.issue(mode,mode==='hero'?{faction:opponentFaction.value,gender:opponentGender.value}:{});if(!id){progressStatus.textContent='Не удалось сохранить начало боя.';return;}window.PSRLoading.navigate(new URLSearchParams({ticket:id}).toString(),'Подготовка зачётного боя…');};updateProgress();
  function setMode(m){mode=m;hero.hidden=m!=='hero';monster.hidden=m!=='monster';heroTab.setAttribute('aria-pressed',String(m==='hero'));monsterTab.setAttribute('aria-pressed',String(m==='monster'));}
  let current='battle';const history=[];
  function restoreOwn(){if(own.parentElement!==form)form.insertBefore(own,hero);}
  function active(id){current=id;for(const [key,b] of Object.entries(navButtons)){if(key===id||(id==='prepare'&&key==='battle'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}navButtons.back.disabled=history.length===0;}
  function showHall(){restoreOwn();section.hidden=true;hall.hidden=false;form.hidden=true;head.hidden=true;document.body.classList.add('psr-hall-view');scene.append(nav);active('battle');window.scrollTo(0,0);}
- function showArena(m){restoreOwn();setMode(m);section.hidden=true;hall.hidden=true;form.hidden=false;head.hidden=false;document.body.classList.remove('psr-hall-view');root.append(nav);active('prepare');window.scrollTo(0,0);back.focus({preventScroll:true});}
+ function showArena(m){restoreOwn();setMode(m);updateProgress();progressStatus.textContent=m==='monster'?'Пока зачётный противник — крыса вашего уровня.':'Зачётный соперник — выбранный народ, вашего уровня.';section.hidden=true;hall.hidden=true;form.hidden=false;head.hidden=false;document.body.classList.remove('psr-hall-view');root.append(nav);active('prepare');window.scrollTo(0,0);back.focus({preventScroll:true});}
  function renderArmory(){
  const panel=make('div',{id:'psr-armory'}),slotGrid=make('div',{class:'psr-gear-grid'}),editor=make('section',{class:'psr-panel'}),slotSelect=make('select',{id:'psr-gear-slot','aria-label':'Ячейка экипировки'}),tierSelect=make('select',{id:'psr-gear-tier','aria-label':'Цвет предмета'}),itemSelect=make('select',{id:'psr-gear-item','aria-label':'Предмет'}),detail=make('div',{id:'psr-gear-detail'}),comparison=make('p',{id:'psr-gear-comparison'}),sets=make('p',{id:'psr-gear-sets'}),status=make('p',{id:'psr-gear-status',role:'status'}),equip=make('button',{type:'button',id:'psr-gear-equip',class:'psr-small-action'},'Надеть'),remove=make('button',{type:'button',id:'psr-gear-remove',class:'psr-small-action'},'Снять');
  const hero=currentHero();trainingGear=PSRValidateGear(trainingGear,hero);
