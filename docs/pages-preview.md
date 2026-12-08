@@ -9,3 +9,5 @@
 New draft lobby: two arenas (heroes and monsters); both original battle routes tested before deployment. No elixir drops yet.
 
 Illustrated lobby candidate 0a28aa959013fe2aaa13fc240da554d0077a8a87: original PNGs reassembled and hash-verified; published assets WebP Q93 at original resolution. Tests gate deployment.
+
+Candidate a31ebf3bcd1def13a9806c94467f150dd8320709: faction portrait cards, filterable monster gallery, random selection and return restores last opponent. Test gate before deployment; original HM untouched.
