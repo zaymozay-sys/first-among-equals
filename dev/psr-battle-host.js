@@ -6,16 +6,22 @@ const PSRFac=v=>PSR_FACS.includes(v)?v:'dwarf';
 const PSRGender=v=>v==='f'||v==='female'?'f':'m';
 const PSRName=v=>String(v||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,32)||'Герой';
 function PSRHeroParams(q){const saved=PSRHeroStore.read()||{};return {name:PSRName(q.get('name')??saved.name),faction:PSRFac(q.get('faction')??saved.faction),gender:PSRGender(q.get('gender')??saved.gender),level:PSRLevel(q.get('level')??saved.level)};}
+// Only combat-relevant slots; pet leash and travel compass remain deferred.
+const PSRGearSlots=Gear.SLOTS.filter(s=>!['leash','compass'].includes(s));
+function PSRValidateGear(raw,hero){let out=Gear.emptyLoadout();if(!raw||typeof raw!=='object')return out;for(const slot of PSRGearSlots){const v=raw[slot];if(!v||typeof v.id!=='string'||!Number.isInteger(v.tier)||v.tier<1||v.tier>Tiers.MAX||!Gear.itemsFor(hero.faction).some(i=>i.id===v.id))continue;const e={id:v.id,tier:v.tier,uid:'psr-'+slot};if(Gear.canEquip(out,e,slot,hero.faction,hero.level).ok)out=Gear.equip(out,e,slot);}return out;}
+function PSRReadGear(q,hero){try{return PSRValidateGear(JSON.parse(q.get('gear')||'null'),hero);}catch{return Gear.emptyLoadout();}}
+function PSRPreview(hero,gear){return Combat.heroPreview(Hero.baseHp(hero.level),Hero.dmgMult(hero.level),Gear.combine(Gear.statsFor(gear,hero.level),Factions.statsAt(hero.faction,Hero.tierFloat(hero.level))));}
 function PSRPrepare(){
  window.PSRLoading?.set(40,'Подготовка героя…');
  Profile.sandbox(true);
  const q=new URLSearchParams(location.search),d=Profile.data;
  const chosen=PSRHeroParams(q);d.name=chosen.name;d.faction=chosen.faction;d.gender=chosen.gender;d.xp=Hero.totalFor(chosen.level);d.petStay=true;
+ const gear=PSRReadGear(q,chosen);d.items=Object.values(gear).filter(Boolean);d.loadout=Object.fromEntries(Gear.SLOTS.map(s=>[s,gear[s]?.uid||null]));
  d.tutorial=Object.assign(d.tutorial||{},{done:true,step:null});d.testX10=false;d.testAllSpells=false;
 }
 function PSRHome(){
  const q=new URLSearchParams(location.search),keep=new URLSearchParams();
- for(const k of ['name','faction','gender','level','opponentFaction','opponentGender','opponentLevel','monster','monsterLevel'])if(q.has(k))keep.set(k,q.get(k));
+ for(const k of ['name','faction','gender','level','gear','opponentFaction','opponentGender','opponentLevel','monster','monsterLevel'])if(q.has(k))keep.set(k,q.get(k));
  keep.set('arena',q.get('mode')||'hero');
  window.PSRLoading.navigate(keep.toString(),'Возвращение в зал…');
 }
@@ -52,17 +58,18 @@ function PSRSelection(q){
  const chosen=PSRHeroParams(q),nameLabel=make('label',{for:'psr-hero-name'},'Имя героя'),nameInput=make('input',{id:'psr-hero-name',name:'heroName',type:'text',maxlength:'32',value:chosen.name});nameLabel.append(nameInput);ownFields.append(nameLabel);
  const faction=field(ownFields,'Народ','faction','select',facOptions,chosen.faction),gender=field(ownFields,'Пол','gender','select',genders,chosen.gender),level=field(ownFields,'Тренировочный уровень','level','number',null,chosen.level);
  const currentHero=()=>({name:PSRName(nameInput.value),faction:PSRFac(faction.value),gender:PSRGender(gender.value),level:PSRLevel(level.value)});
+ let trainingGear=PSRReadGear(q,chosen);
  const saveRow=make('div',{class:'psr-hero-save'}),saveHero=make('button',{type:'button',id:'psr-save-hero',class:'psr-small-action'},'Сохранить героя'),loadHero=make('button',{type:'button',id:'psr-load-hero',class:'psr-small-action'},'Восстановить сохранённого'),saveStatus=make('p',{id:'psr-save-status',role:'status'},PSRHeroStore.read()?'Есть локальное сохранение.':'Герой ещё не сохранён.');saveRow.append(saveHero,loadHero,saveStatus);own.append(saveRow);
  loadHero.disabled=!PSRHeroStore.read();
  saveHero.onclick=()=>{const v=currentHero();nameInput.value=v.name;level.value=v.level;updateOwn();const ok=PSRHeroStore.write(v);saveStatus.textContent=ok?'Герой сохранён в этом браузере.':'Не удалось сохранить героя: хранилище браузера недоступно.';loadHero.disabled=!PSRHeroStore.read();};
  loadHero.onclick=()=>{const v=PSRHeroStore.read();if(!v){saveStatus.textContent='Сохранение не найдено.';loadHero.disabled=true;return;}nameInput.value=v.name;faction.value=v.faction;gender.value=v.gender;level.value=v.level;updateOwn();saveStatus.textContent='Сохранённый герой восстановлен.';};
  const ownPic=make('div',{class:'psr-portrait'});own.prepend(ownPic);
- const ownStats=make('p',{class:'psr-summary',id:'own-summary'}),heroDetails=make('div',{id:'psr-hero-details'}),heroIdentity=make('div',{class:'psr-hero-identity'}),heroTitle=make('h3',{id:'psr-hero-title'}),heroNation=make('p',{id:'psr-hero-nation'}),heroDesc=make('p',{id:'psr-hero-desc'}),heroTier=make('p',{id:'psr-hero-tier'}),heroAbility=make('section',{class:'psr-hero-ability'}),abilityTitle=make('h3',{id:'psr-hero-ability-name'}),abilityDesc=make('p',{id:'psr-hero-ability-desc'}),heroGrid=make('dl',{class:'psr-hero-stats','aria-label':'Базовые характеристики без экипировки'}),heroXP=make('p',{id:'psr-hero-xp'}),heroNote=make('p',{class:'psr-section-status'},'Предпросмотр без экипировки, талантов, медалей и активных эффектов. Сохранение содержит только настройки тренировочного героя. Опыт, предметы и награды за бои пока не сохраняются.');
+ const ownStats=make('p',{class:'psr-summary',id:'own-summary'}),heroDetails=make('div',{id:'psr-hero-details'}),heroIdentity=make('div',{class:'psr-hero-identity'}),heroTitle=make('h3',{id:'psr-hero-title'}),heroNation=make('p',{id:'psr-hero-nation'}),heroDesc=make('p',{id:'psr-hero-desc'}),heroTier=make('p',{id:'psr-hero-tier'}),heroAbility=make('section',{class:'psr-hero-ability'}),abilityTitle=make('h3',{id:'psr-hero-ability-name'}),abilityDesc=make('p',{id:'psr-hero-ability-desc'}),heroGrid=make('dl',{class:'psr-hero-stats','aria-label':'Характеристики тренировочного героя'}),heroXP=make('p',{id:'psr-hero-xp'}),heroNote=make('p',{class:'psr-section-status'},'Предпросмотр с выбранным тренировочным снаряжением, без талантов, медалей и активных эффектов. Сохранение содержит только настройки тренировочного героя. Опыт, предметы и награды за бои пока не сохраняются.');
  heroIdentity.append(heroTitle,heroNation,heroTier,heroDesc);heroAbility.append(abilityTitle,abilityDesc);heroDetails.append(heroIdentity,heroGrid,heroAbility,heroXP,heroNote);own.append(ownStats,heroDetails);
  const statDefs=[['health','Здоровье',''],['power','Сила',''],['defense','Броня',''],['initiative','Проворство','%'],['block','Блок','%'],['ricochet','Рикошет','%'],['fury','Ярость','%'],['cunning','Хитрость','%'],['venom','Отрава','%'],['leech','Шанс регенерации','%'],['leechPower','Сила регенерации','%']];
  function heroPic(f,g){return Art.portrait(Factions.heroKind(f,g));}
  function updateOwn(){const id=PSRFac(faction.value),g=PSRGender(gender.value),l=PSRLevel(level.value),fac=Factions.get(id),title=Factions.heroTitle(id,g),tier=Tiers.get(Hero.tierFor(l));
- const preview=Combat.heroPreview(Hero.baseHp(l),Hero.dmgMult(l),Factions.statsAt(id,Hero.tierFloat(l)));
+ trainingGear=PSRValidateGear(trainingGear,currentHero());const preview=PSRPreview(currentHero(),trainingGear);
  ownPic.innerHTML=heroPic(id,g);ownStats.textContent=PSRName(nameInput.value)+' · '+title+' · уровень '+l+' · здоровье '+preview.max;
  heroTitle.textContent=title;heroNation.textContent=fac.name+' · '+fac.people;heroDesc.textContent=fac.desc;heroTier.textContent='Уровень '+l;heroTier.style.color=tier.color;
  abilityTitle.textContent=fac.ability.name;abilityDesc.textContent=fac.ability.desc;
@@ -118,6 +125,22 @@ function PSRSelection(q){
  function active(id){current=id;for(const [key,b] of Object.entries(navButtons)){if(key===id||(id==='prepare'&&key==='battle'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}navButtons.back.disabled=history.length===0;}
  function showHall(){restoreOwn();section.hidden=true;hall.hidden=false;form.hidden=true;head.hidden=true;document.body.classList.add('psr-hall-view');scene.append(nav);active('battle');window.scrollTo(0,0);}
  function showArena(m){restoreOwn();setMode(m);section.hidden=true;hall.hidden=true;form.hidden=false;head.hidden=false;document.body.classList.remove('psr-hall-view');root.append(nav);active('prepare');window.scrollTo(0,0);back.focus({preventScroll:true});}
+ function renderArmory(){
+ const panel=make('div',{id:'psr-armory'}),slotGrid=make('div',{class:'psr-gear-grid'}),editor=make('section',{class:'psr-panel'}),slotSelect=make('select',{id:'psr-gear-slot','aria-label':'Ячейка экипировки'}),tierSelect=make('select',{id:'psr-gear-tier','aria-label':'Цвет предмета'}),itemSelect=make('select',{id:'psr-gear-item','aria-label':'Предмет'}),detail=make('div',{id:'psr-gear-detail'}),comparison=make('p',{id:'psr-gear-comparison'}),sets=make('p',{id:'psr-gear-sets'}),status=make('p',{id:'psr-gear-status',role:'status'}),equip=make('button',{type:'button',id:'psr-gear-equip',class:'psr-small-action'},'Надеть'),remove=make('button',{type:'button',id:'psr-gear-remove',class:'psr-small-action'},'Снять');
+ const hero=currentHero();trainingGear=PSRValidateGear(trainingGear,hero);
+ for(const s of PSRGearSlots)slotSelect.append(make('option',{value:s},Gear.SLOT_NAMES[s]));
+ for(let t=1;t<=Tiers.MAX;t++)tierSelect.append(make('option',{value:t},Tiers.get(t).name));tierSelect.value=String(Hero.tierFor(hero.level));
+ function icon(entry){const p=make('span',{class:'psr-gear-icon'});if(entry)p.innerHTML=itemIcon('', '',entry.id);return p;}
+ function renderSlots(){slotGrid.replaceChildren(...PSRGearSlots.map(s=>{const entry=trainingGear[s],it=Gear.item(entry),b=make('button',{type:'button',class:'psr-gear-slot','data-slot':s,'aria-pressed':String(s===slotSelect.value)});b.append(icon(entry),make('span',{},Gear.SLOT_NAMES[s]),make('strong',{},it?it.name:'Пусто'));b.onclick=()=>{slotSelect.value=s;loadItems();renderSlots();};return b;}));const progress=Gear.setProgress(trainingGear);sets.textContent=progress.length?'Комплекты: '+progress.map(p=>Gear.SETS[p.id]?.name||p.id).join(' · '):'Комплекты: нет';}
+ function previewItem(){const s=slotSelect.value,id=itemSelect.value,t=Number(tierSelect.value),entry={id,tier:t,uid:'psr-'+s},it=Gear.item(entry),check=it?Gear.canEquip(trainingGear,entry,s,hero.faction,hero.level):{ok:false,reason:'Выберите предмет'};detail.replaceChildren();comparison.textContent='';equip.disabled=!check.ok;remove.disabled=!trainingGear[s];if(!it)return;
+ detail.append(icon(entry),make('h3',{},it.name),make('p',{},(Gear.RARITY_NAMES[it.rarity]||it.rarity)+' · '+(Gear.SETS[it.set]?.name||'Без комплекта')+' · требуется уровень '+Hero.itemLevel(it.wt)),make('p',{},Object.entries(it.stats).filter(([,v])=>v).map(([k,v])=>(Gear.STAT_NAMES[k]||k)+' +'+v).join(' · ')||'Без бонусов'));
+ if(!check.ok){comparison.textContent=check.reason;return;}const before=PSRPreview(hero,trainingGear),after=PSRPreview(hero,Gear.equip(trainingGear,entry,s));const summary=p=>[p.max,Combat.basePower(p),Combat.armorOf(p)];comparison.textContent=['Здоровье','Сила','Броня'].map((name,i)=>name+': '+summary(before)[i]+' → '+summary(after)[i]).join(' · ');}
+ function loadItems(){const s=slotSelect.value,list=Gear.itemsFor(hero.faction).filter(i=>Gear.fits(s,i.type));itemSelect.replaceChildren(...list.map(i=>make('option',{value:i.id},i.name)));if(trainingGear[s]&&list.some(i=>i.id===trainingGear[s].id)){itemSelect.value=trainingGear[s].id;tierSelect.value=String(trainingGear[s].tier);}previewItem();}
+ slotSelect.onchange=()=>{loadItems();renderSlots();};tierSelect.onchange=itemSelect.onchange=previewItem;
+ equip.onclick=()=>{const s=slotSelect.value,e={id:itemSelect.value,tier:Number(tierSelect.value),uid:'psr-'+s};const check=Gear.canEquip(trainingGear,e,s,hero.faction,hero.level);if(!check.ok){status.textContent=check.reason;return;}trainingGear=Gear.equip(trainingGear,e,s);updateOwn();renderSlots();previewItem();status.textContent='Предмет надет для тренировки.';};
+ remove.onclick=()=>{trainingGear=Gear.unequip(trainingGear,slotSelect.value);updateOwn();renderSlots();previewItem();status.textContent='Предмет снят.';};
+ editor.append(slotSelect,tierSelect,itemSelect,detail,comparison,equip,remove,status);panel.append(make('p',{},'Примерка для '+hero.name+' · уровень '+hero.level+'.'),slotGrid,sets,editor);loadItems();renderSlots();return panel;
+ }
  const descriptions={
  gear:['Оружейная','Экипировка, комплекты, руны, инкрустация и улучшения будут объединены здесь.','В тренировочной сборке нет постоянного инвентаря или торговли.'],
  talents:['Таланты','Здесь будет развитие героя по направлениям атаки, защиты и ловкости.','Распределение очков и сохранение талантов пока не подключены.'],
@@ -128,6 +151,7 @@ function PSRSelection(q){
  };
  function showSection(id){restoreOwn();hall.hidden=true;form.hidden=true;head.hidden=false;section.hidden=false;document.body.classList.remove('psr-hall-view');sectionBody.replaceChildren();root.append(nav);active(id);
  if(id==='hero'){sectionTitle.textContent='Герой';sectionBody.append(make('p',{},'Настройте тренировочного героя. Выбранные параметры будут использованы в обеих аренах.'),own);}
+ else if(id==='gear'){sectionTitle.textContent='Оружейная';sectionBody.append(renderArmory(),make('p',{class:'psr-section-status'},'Тренировочная примерка: предметы не покупаются и не попадают в постоянный инвентарь. Комплект передаётся в бой и обратно; локальное сохранение экипировки пока не подключено.'));}
  else{const [title,intro,status]=descriptions[id];sectionTitle.textContent=title;sectionBody.append(make('p',{},intro),make('p',{class:'psr-section-status'},status));}
  window.scrollTo(0,0);sectionTitle.focus({preventScroll:true});}
  function open(id){if(id==='battle')showHall();else if(id==='prepare')showArena(mode);else showSection(id);}
@@ -136,5 +160,5 @@ function PSRSelection(q){
  heroTab.onclick=()=>chooseArena('hero');monsterTab.onclick=()=>chooseArena('monster');back.onclick=()=>{history.length=0;showHall();};
  root.append(form,section);document.body.append(root);
  if(q.has('arena')){history.push('battle');showArena(q.get('arena')==='monster'?'monster':'hero');}else{setMode('hero');showHall();}
- form.onsubmit=e=>{e.preventDefault();if(mode==='monster'&&!Object.hasOwn(Bestiary.MONSTERS,mon.value))return;const p=new URLSearchParams({mode,name:PSRName(nameInput.value),faction:faction.value,gender:gender.value,level:String(PSRLevel(level.value))});if(mode==='hero'){p.set('opponentFaction',opponentFaction.value);p.set('opponentGender',opponentGender.value);p.set('opponentLevel',String(PSRLevel(opponentLevel.value)));}else{p.set('monster',mon.value);p.set('monsterLevel',String(PSRLevel(ml.value)));}window.PSRLoading.navigate(p.toString(),'Подготовка арены…');};
+ form.onsubmit=e=>{e.preventDefault();if(mode==='monster'&&!Object.hasOwn(Bestiary.MONSTERS,mon.value))return;const p=new URLSearchParams({mode,name:PSRName(nameInput.value),faction:faction.value,gender:gender.value,level:String(PSRLevel(level.value))});if(mode==='hero'){p.set('opponentFaction',opponentFaction.value);p.set('opponentGender',opponentGender.value);p.set('opponentLevel',String(PSRLevel(opponentLevel.value)));}else{p.set('monster',mon.value);p.set('monsterLevel',String(PSRLevel(ml.value)));}p.set('gear',JSON.stringify(trainingGear));window.PSRLoading.navigate(p.toString(),'Подготовка арены…');};
 }

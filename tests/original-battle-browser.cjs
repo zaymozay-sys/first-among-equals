@@ -24,6 +24,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   await page.locator('[data-section=back]').click();assert.equal(await page.locator('[data-section=chronicle]').getAttribute('aria-current'),'page');
   await page.locator('[data-section=battle]').click();assert.ok(await page.locator('#psr-arena-hall').isVisible());
   if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/original-battle-approved-hall-'+width+'.png',fullPage:true});}
+  await page.locator('[data-section=gear]').click();assert.equal(await page.locator('.psr-gear-slot').count(),12);await page.locator('#psr-gear-slot').selectOption('main');await page.locator('#psr-gear-tier').selectOption('1');await page.locator('#psr-gear-item').selectOption('sword-novice');await page.locator('#psr-gear-equip').click();assert.match(await page.locator('#psr-gear-status').textContent(),/надет/);await page.locator('[data-section=battle]').click();
   await page.locator('#arena-hero').click();assert.equal(await page.locator('#level').inputValue(),'8');assert.ok(await page.locator('#hero-arena').isVisible());assert.equal(await page.locator('#psr-arena-hall').isVisible(),false);
   await page.locator('#psr-back-hall').click();assert.ok(await page.locator('#psr-arena-hall').isVisible());await page.locator('#arena-hero').click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -31,7 +32,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
   if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/original-battle-lobby-'+width+'.png',fullPage:true});}
   await page.locator('#psr-start').click();await page.locator('html[data-psr-original=ready][data-psr-mode=hero]').waitFor({timeout:30000});
   await page.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached'});assert.equal(await page.locator('#psr-loading-percent').textContent(),'100%');
-  assert.equal(await page.evaluate(()=>Profile.data.name),'Альфа');assert.equal(await page.evaluate(()=>fighters.right.shadowHero.faction),'elf');assert.equal(await page.evaluate(()=>fighters.right.shadowHero.level),10);assert.equal(await page.evaluate(()=>fighters.right.shadowHero.gender),'f');
+  assert.equal(await page.evaluate(()=>Profile.data.name),'Альфа');assert.equal(await page.evaluate(()=>Profile.gear().main.id),'sword-novice');assert.equal(await page.evaluate(()=>fighters.left.gear.main.id),'sword-novice');assert.equal(await page.evaluate(()=>fighters.right.shadowHero.faction),'elf');assert.equal(await page.evaluate(()=>fighters.right.shadowHero.level),10);assert.equal(await page.evaluate(()=>fighters.right.shadowHero.gender),'f');
   if(process.env.CI)await page.screenshot({path:'test-results/original-battle-hero-'+width+'.png'});
   await page.goto(pathToFileURL(path.resolve('original-battle-dist/index.html')).href);
   await page.locator('#arena-monster').click();assert.ok(await page.locator('#monster option').count()>=89);

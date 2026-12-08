@@ -75,3 +75,6 @@ Hero section: original faction portrait/title/description and racial skill, 11 n
 
 
 Training hero save: explicit save/restore name/faction/gender/level, native storage restricted to one versioned PSR-specific key while HM client retains memory-only storage; invalid or unavailable records handled. Query overrides are transient and do not overwrite saved hero. Fixed previous browser test strict selector (two status paragraphs). No persistent battle progression or rewards yet. Artwork unchanged. CI pending.
+
+
+Training armory: 12 combat slots (leash/compass deferred), original HM item art and item catalog, tier/faction/slot checks, two-handed rules, gear/set stat previews, equip/remove and sanitized query transfer to both battle routes and back. No gear points, no shop/inventory or persistent equipment yet. Test adds equipped sword verification in battle. HM/art untouched, publication pending CI.
