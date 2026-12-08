@@ -4,7 +4,7 @@ const PSR_FACS=['human','dwarf','elf','lizard'];
 const PSRLevel=v=>Math.max(1,Math.min(100,Math.floor(Number(v)||1)));
 const PSRFac=v=>PSR_FACS.includes(v)?v:'dwarf';
 const PSRGender=v=>v==='f'||v==='female'?'f':'m';
-const PSRName=v=>String(v||'').trim().slice(0,32)||'Герой';
+const PSRName=v=>String(v||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,32)||'Герой';
 function PSRHeroParams(q){const saved=PSRHeroStore.read()||{};return {name:PSRName(q.get('name')??saved.name),faction:PSRFac(q.get('faction')??saved.faction),gender:PSRGender(q.get('gender')??saved.gender),level:PSRLevel(q.get('level')??saved.level)};}
 function PSRPrepare(){
  window.PSRLoading?.set(40,'Подготовка героя…');

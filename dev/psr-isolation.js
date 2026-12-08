@@ -4,7 +4,7 @@
  // Native browser storage is accessible ONLY through this PSR-specific key, never by HM code.
  const key='first-among-equals:preview-original:training-hero:v1';
  let native;try{native=window.localStorage;}catch{}
- const valid=v=>v&&v.version===1&&typeof v.name==='string'&&v.name.trim().length>0&&v.name.length<=32&&['human','dwarf','elf','lizard'].includes(v.faction)&&['m','f'].includes(v.gender)&&Number.isInteger(v.level)&&v.level>=1&&v.level<=100;
+ const valid=v=>v&&v.version===1&&typeof v.name==='string'&&v.name.trim().length>0&&v.name.length<=32&&/^[\p{L}\p{N} _-]+$/u.test(v.name)&&['human','dwarf','elf','lizard'].includes(v.faction)&&['m','f'].includes(v.gender)&&Number.isInteger(v.level)&&v.level>=1&&v.level<=100;
  window.PSRHeroStore=Object.freeze({
   read(){try{const v=JSON.parse(native.getItem(key));return valid(v)?v:null;}catch{return null;}},
   write(v){try{const record={version:1,name:String(v.name).trim(),faction:v.faction,gender:v.gender,level:v.level};if(!valid(record))return false;native.setItem(key,JSON.stringify(record));return true;}catch{return false;}}
