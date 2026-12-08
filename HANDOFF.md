@@ -81,3 +81,6 @@ Training armory: 12 combat slots (leash/compass deferred), original HM item art 
 
 
 Local training inventory: add/equip/remove/delete unequipped items, unique item+tier identity (one copy per template), 500-entry cap, explicit save of hero/gear/items in existing versioned PSR key, old hero-only saves supported, validated on reload and battle query. No currency or loot. HM unchanged. Browser checks verify worn-item protection and unequip retention; HTTP reload test added on main. CI pending.
+
+
+Inventory favorites and explicit item protection: separate persisted flags by validated UID; filter all/favorite/protected/worn; deletion blocked for worn, favorite or protected items, confirmation for other deletion. Manual local save, compatible with existing saves. Progressive feature unlock proposal (levels TBD) documented on main; no rune/socket rules implemented yet. HM and art untouched. CI pending.
