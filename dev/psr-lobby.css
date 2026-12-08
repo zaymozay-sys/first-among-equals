@@ -95,3 +95,17 @@ body.psr-hall-view #psr-lobby{width:100%;max-width:none;margin:0;padding:0}
  #psr-lobby .psr-approved-scene #psr-bottom-nav button:not(:disabled):hover,#psr-lobby .psr-approved-scene #psr-bottom-nav button:focus-visible{outline:2px solid #ffe3a5;box-shadow:inset 0 0 16px #e7bd6660}
 }
 @media(max-width:700px){#psr-bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#psr-lobby #psr-bottom-nav button{font-size:13px}}
+
+/* PSR training hero: original portrait, faction traits and combat-rule preview. */
+#psr-lobby #psr-hero-details{clear:both;display:none}
+#psr-lobby #psr-section #psr-hero-details{display:grid;gap:16px;padding-top:12px}
+#psr-lobby #psr-section .psr-portrait{width:clamp(110px,22vw,190px);border:2px solid #bc9959;box-shadow:0 0 0 3px #201b1a,0 0 24px #cda85b25}
+#psr-lobby .psr-hero-identity{border-top:1px solid #81683f;padding-top:12px}
+#psr-lobby .psr-hero-identity h3,#psr-lobby .psr-hero-ability h3{font:600 21px/1.3 Georgia,serif;color:#f4d695;margin:0 0 5px}
+#psr-lobby .psr-hero-identity p,#psr-lobby .psr-hero-ability p{margin:5px 0}
+#psr-lobby .psr-hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+#psr-lobby .psr-hero-stat{padding:12px 8px;text-align:center;background:radial-gradient(ellipse at top,#40352c,#1a202a);border:1px solid #79623e;border-radius:4px;min-width:0}
+#psr-lobby .psr-hero-stat dt{font:400 13px/1.3 Georgia,serif;color:#cbbd9f;overflow-wrap:anywhere}
+#psr-lobby .psr-hero-stat dd{margin:5px 0 0;color:#f5d99e;font:600 23px/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
+#psr-lobby .psr-hero-ability{padding:14px;border:1px solid #957545;background:linear-gradient(135deg,#302a25,#192332);border-radius:5px}
+@media(max-width:700px){#psr-lobby .psr-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

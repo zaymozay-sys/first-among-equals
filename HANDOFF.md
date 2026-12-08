@@ -69,3 +69,6 @@ Symmetry correction: approved hall original hash unchanged. Desktop lower strip 
 
 
 PSR-only early inline gold ring loading overlay, boot milestones 5/40/65/85/100, readiness event plus visible image decoding, brief 100% confirmation, timeout with retry/return, immediate overlay on arena navigation. No fake timed percentage; original HM and original hall art unchanged. Browser assertions for completed loader in lobby and both battle routes. Publication subject to CI.
+
+
+Hero section: original faction portrait/title/description and racial skill, 11 naked-hero attributes from HM Combat.heroPreview and actual Combat power/armor formulas, level and next-level XP reference. Training settings shared with both arenas; no persistent progression or equipment/talents yet. Added tests for four factions at levels 1/50/100 and gender changes. Existing artwork and HM untouched. CI gate before publication.

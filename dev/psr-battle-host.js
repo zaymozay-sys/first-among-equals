@@ -49,10 +49,19 @@ function PSRSelection(q){
  const facOptions=PSR_FACS.map(k=>[k,Factions.get(k).name]),genders=[['m','Мужской'],['f','Женский']];
  const faction=field(ownFields,'Народ','faction','select',facOptions,PSRFac(q.get('faction'))),gender=field(ownFields,'Пол','gender','select',genders,PSRGender(q.get('gender'))),level=field(ownFields,'Уровень','level','number',null,PSRLevel(q.get('level')));
  const ownPic=make('div',{class:'psr-portrait'});own.prepend(ownPic);
- const ownStats=make('p',{class:'psr-summary',id:'own-summary'});own.append(ownStats);
+ const ownStats=make('p',{class:'psr-summary',id:'own-summary'}),heroDetails=make('div',{id:'psr-hero-details'}),heroIdentity=make('div',{class:'psr-hero-identity'}),heroTitle=make('h3',{id:'psr-hero-title'}),heroNation=make('p',{id:'psr-hero-nation'}),heroDesc=make('p',{id:'psr-hero-desc'}),heroTier=make('p',{id:'psr-hero-tier'}),heroAbility=make('section',{class:'psr-hero-ability'}),abilityTitle=make('h3',{id:'psr-hero-ability-name'}),abilityDesc=make('p',{id:'psr-hero-ability-desc'}),heroGrid=make('dl',{class:'psr-hero-stats','aria-label':'Базовые характеристики без экипировки'}),heroXP=make('p',{id:'psr-hero-xp'}),heroNote=make('p',{class:'psr-section-status'},'Предпросмотр без экипировки, талантов, медалей и активных эффектов. Уровень выбирается вручную для тренировки; прогресс пока не сохраняется.');
+ heroIdentity.append(heroTitle,heroNation,heroTier,heroDesc);heroAbility.append(abilityTitle,abilityDesc);heroDetails.append(heroIdentity,heroGrid,heroAbility,heroXP,heroNote);own.append(ownStats,heroDetails);
+ const statDefs=[['health','Здоровье',''],['power','Сила',''],['defense','Броня',''],['initiative','Проворство','%'],['block','Блок','%'],['ricochet','Рикошет','%'],['fury','Ярость','%'],['cunning','Хитрость','%'],['venom','Отрава','%'],['leech','Шанс регенерации','%'],['leechPower','Сила регенерации','%']];
  function heroPic(f,g){return Art.portrait(Factions.heroKind(f,g));}
- function updateOwn(){ownPic.innerHTML=heroPic(faction.value,gender.value);ownStats.textContent=Factions.heroTitle(faction.value,gender.value)+' · базовое здоровье '+Hero.baseHp(PSRLevel(level.value));}
- faction.onchange=gender.onchange=level.oninput=updateOwn;updateOwn();form.append(own);
+ function updateOwn(){const id=PSRFac(faction.value),g=PSRGender(gender.value),l=PSRLevel(level.value),fac=Factions.get(id),title=Factions.heroTitle(id,g),tier=Tiers.get(Hero.tierFor(l));
+ const preview=Combat.heroPreview(Hero.baseHp(l),Hero.dmgMult(l),Factions.statsAt(id,Hero.tierFloat(l)));
+ ownPic.innerHTML=heroPic(id,g);ownStats.textContent=title+' · уровень '+l+' · здоровье '+preview.max;
+ heroTitle.textContent=title;heroNation.textContent=fac.name+' · '+fac.people;heroDesc.textContent=fac.desc;heroTier.textContent='Уровень '+l;heroTier.style.color=tier.color;
+ abilityTitle.textContent=fac.ability.name;abilityDesc.textContent=fac.ability.desc;
+ heroGrid.replaceChildren(...statDefs.map(([key,label,suffix])=>{const value=key==='health'?preview.max:key==='power'?Combat.basePower(preview):key==='defense'?Combat.armorOf(preview):preview.stats[key]||0;const cell=make('div',{class:'psr-hero-stat'});cell.append(make('dt',{},label),make('dd',{'data-stat':key},String(value)+suffix));return cell;}));
+ heroXP.textContent=l>=Hero.MAX_LEVEL?'Максимальный уровень':'Опыт для следующего уровня: '+Hero.need(l).toLocaleString('ru-RU')+' (по шкале ХМ)';
+ }
+ faction.onchange=gender.onchange=level.oninput=updateOwn;level.onchange=()=>{level.value=PSRLevel(level.value);updateOwn();};updateOwn();form.append(own);
  const hall=make('section',{id:'psr-arena-hall','aria-label':'Выбор противника'}),scene=make('div',{class:'psr-approved-scene'}),full=make('img',{id:'psr-approved-art',src:'art/psr/approved-hall.webp',width:'1672',height:'941',alt:'ПСР — Первый среди равных. Золотой зал с двумя аренами.'});
  const mobileTitle=make('img',{class:'psr-mobile-title',src:'art/psr/approved-title.png',alt:'ПСР — Первый среди равных. Выбор противника.'});
  const heroTab=make('button',{type:'button',id:'arena-hero',class:'psr-scene-hit','aria-label':'Арена героев — выбрать соперника'}),monsterTab=make('button',{type:'button',id:'arena-monster',class:'psr-scene-hit','aria-label':'Арена монстров — выбрать противника'});
