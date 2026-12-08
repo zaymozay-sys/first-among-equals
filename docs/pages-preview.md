@@ -35,3 +35,5 @@ Candidate ced748aff534bd0487e2b1a0450e4c34fe0fef86: five named equipment presets
 Candidate fc42ef32092d951c72bd2467b8165d4b2dbb5dd3: original HM talents, provisional adjustable level 10 unlock, free training reset, local persistence, allocation validation and battle transfer. Reload/locked-rank tests. Rune and socket gates are planned only. HM/art unchanged. Deployment gated by CI.
 
 Candidate 44f816981e3e304b4a2ae7e9824b4803998df73e: original HM rune catalog, rank and slot rules, provisional level 15 introduction, actual eligible tier 3 gear from level 21, persistence and battle preview. CI checks reload, incompatible runes and gear transfer. HM/art unchanged.
+
+Candidate 044eb1505c69bdcbc23493d10f3c40bb10c78f12: original ten guardian gems, two sockets, level 20 gate, item/preset persistence and combat bonus checks. Free training operations; economy and advanced cut/third socket deferred. HM/art unchanged. CI gate.
