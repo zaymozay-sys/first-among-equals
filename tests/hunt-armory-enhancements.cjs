@@ -1,7 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const {pathToFileURL} = require('node:url');
+const http = require('node:http');
+const fs = require('node:fs/promises');
 const path = require('node:path');
 const {chromium} = require('playwright-core');
 
@@ -10,6 +11,21 @@ const {chromium} = require('playwright-core');
     executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
     args: ['--no-sandbox']
   });
+  const root = path.resolve('original-battle-dist');
+  const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css'};
+  const server = http.createServer(async (req, res) => {
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const file = path.resolve(root, '.' + pathname);
+    try {
+      if (!file.startsWith(root + path.sep)) throw new Error('Invalid path');
+      const data = await fs.readFile(file);
+      res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'});
+      res.end(data);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
     for (const width of [1440, 390]) {
       const page = await browser.newPage({viewport: {width, height: 900}});
@@ -28,7 +44,7 @@ const {chromium} = require('playwright-core');
           storage.setItem(key, JSON.stringify({...hero, xp, materials: {...hero.materials, resources}}));
         }});
       });
-      await page.goto(pathToFileURL(path.resolve('original-battle-dist/index.html')).href);
+      await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
       await page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
       await page.evaluate(() => {
         // Set the level using the pinned experience table.
@@ -119,5 +135,6 @@ const {chromium} = require('playwright-core');
     console.log('Hunt armory enhancements persisted on desktop and mobile.');
   } finally {
     await browser.close();
+    await new Promise(resolve => server.close(resolve));
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
