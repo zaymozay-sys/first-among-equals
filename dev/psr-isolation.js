@@ -22,7 +22,14 @@
   award(id,xpBefore,winsBefore,amount,max){const v=readProgress();if(!v||v.id!==id||v.xp!==xpBefore||v.wins!==winsBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};return writeProgress(next)?next:null;}
  });
  const memory=()=>{const data=new Map();return {get length(){return data.size;},key(i){return [...data.keys()][i]??null;},getItem(k){return data.has(String(k))?data.get(String(k)):null;},setItem(k,v){data.set(String(k),String(v));},removeItem(k){data.delete(String(k));},clear(){data.clear();}};};
- for(const key of ['localStorage','sessionStorage'])Object.defineProperty(window,key,{value:memory(),configurable:false,writable:false});
+ // Preserve only original HM device UI preferences, in a separate PSR namespace.
+ const deviceKeys=new Set(['wip-battle-dock','wip-board-scale','wip-anim','wip-text','wip-turn-timer','wip-desk-land','wip-lang','wip-sound']);
+ const devicePrefix='first-among-equals:device:';
+ const local=memory(),get=local.getItem,set=local.setItem,remove=local.removeItem;
+ local.getItem=k=>{k=String(k);if(deviceKeys.has(k))try{return native.getItem(devicePrefix+k);}catch{}return get(k);};
+ local.setItem=(k,v)=>{k=String(k);if(deviceKeys.has(k))try{native.setItem(devicePrefix+k,String(v));return;}catch{}set(k,v);};
+ local.removeItem=k=>{k=String(k);if(deviceKeys.has(k))try{native.removeItem(devicePrefix+k);}catch{}remove(k);};
+ for(const [key,storage] of [['localStorage',local],['sessionStorage',memory()]])Object.defineProperty(window,key,{value:storage,configurable:false,writable:false});
  window.fetch=()=>Promise.reject(new Error('Offline original-battle test'));
  if(navigator.serviceWorker)try{Object.defineProperty(navigator,'serviceWorker',{value:undefined});}catch{}
 })();
