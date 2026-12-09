@@ -39,6 +39,7 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install Pillow==11.3.0
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: node tests/hunt-enhancements-browser.cjs
       - run: node tests/original-battle-browser.cjs
         working-directory: original-preview-source
       - run: node tests/pages-original-preview.cjs
