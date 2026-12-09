@@ -12,7 +12,22 @@ const server=http.createServer((req,res)=>{
 (async()=>{let browser;await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
  const origin='http://127.0.0.1:'+server.address().port;
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ // Explicitly block the largest gameplay resources until the user-visible loader is proven painted.
  for(const width of [1440,390]){
+  const slow=await browser.newPage({viewport:{width,height:900}});
+  let release;const gate=new Promise(r=>{release=r;});
+  try{
+   await slow.route(/\/js\/game\.js\?/,async route=>{await gate;await route.continue();});
+   await slow.route(/\/css\/style\.css\?/,async route=>{await gate;await route.continue();});
+   await slow.goto(origin+sub,{waitUntil:'commit'});
+   await slow.locator('#psr-loading').waitFor({state:'visible',timeout:10000});
+   await slow.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const observed=await slow.evaluate(()=>{const el=document.querySelector('#psr-loading'),r=el.getBoundingClientRect();return {state:el.dataset.state,pct:Number(el.dataset.progress),label:document.querySelector('#psr-loading-percent').textContent,cover:el.contains(document.elementFromPoint(innerWidth/2,innerHeight/2)),w:r.width,h:r.height,vw:innerWidth,vh:innerHeight};});
+   assert.equal(observed.state,'loading');assert.ok(observed.pct>=5&&observed.pct<100);assert.equal(observed.label,observed.pct+'%');assert.ok(observed.cover&&observed.w>=observed.vw-1&&observed.h>=observed.vh-1,JSON.stringify(observed));
+   release();await slow.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached',timeout:30000});assert.equal(await slow.locator('#psr-loading-percent').textContent(),'100%');await slow.locator('#arena-monster').click();await slow.locator('#psr-hunt-name').waitFor();
+  }finally{release();await slow.close();}
+ }
+  for(const width of [1440,390]){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[],external=[];
   await page.goto(origin+prefix);await page.evaluate(()=>localStorage.setItem('psr-preview-isolation-probe','original'));await page.evaluate(()=>localStorage.setItem('wip-board-scale','80'));
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin+sub))external.push(r.url());});
