@@ -29,6 +29,10 @@
     "tests/fixtures/hm-board-reference.css": {
       "source": "css/style.css",
       "blob": "ab98f4a83b1e03a78b99d4f3013fd6c027895480"
+    },
+    "css/battle-dock.css": {
+      "source": "css/battle-dock.css",
+      "blob": "8b15a485408bc572372762e3a347ce14c3c7bd35"
     }
   },
   "purpose": "Read-only original battle client baseline; not deployed.",
