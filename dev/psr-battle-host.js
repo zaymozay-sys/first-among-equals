@@ -97,6 +97,12 @@ function PSRRestoreMaterials(){
  const stock=PSRProgressStore.materials();
  Object.assign(Profile.data,{coins:stock.coins,runeBag:stock.runes,stones:{bag:stock.gems,punch:stock.punch},resources:stock.resources});
 }
+function PSRHuntWorkshopPrice(id,level,faction){
+ const tier=Hero.tierFor(level);
+ if(id==='punch')return level>=PSRUnlock.sockets?Stones.punchPrice(tier):null;
+ if(level<PSRUnlock.runes||!Runes.SHOP.includes(id))return null;
+ return Math.round(Math.round(140*Factions.perk(faction,'shop'))*Tiers.PRICE_MULT[Runes.clampRank(tier)-1]);
+}
 function PSRHuntForgeControls(entry){
  if(!entry||!PSRArmorySession||!Inventory.inArmory||PSRProgressBattle)return '';
  const level=Profile.level(),stock=PSRProgressStore.materials();
@@ -223,7 +229,31 @@ function PSRPublicSelection(q){
  }
  function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home),make('p',{},desc));}
  function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?v.name+' · '+Factions.get(v.faction).name+' · уровень '+Hero.levelOf(v.xp).level:'Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));}
- function equipment(){const v=PSRProgressStore.read();if(!v){section('Снаряжение','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data);section('Снаряжение','Добыто предметов: '+Profile.data.items.length+'. Менять снаряжение можно между боями.');content.append(button('psr-open-equipment','Открыть оружейную',openArmory));}
+ function equipment(){const v=PSRProgressStore.read();if(!v){section('Снаряжение','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data);section('Снаряжение','Добыто предметов: '+Profile.data.items.length+'. Менять снаряжение можно между боями.');content.append(button('psr-open-equipment','Открыть оружейную',openArmory));if(Hero.levelOf(v.xp).level>=PSRUnlock.runes)content.append(button('psr-open-workshop','Мастерская художника',()=>workshop()));}
+ function workshop(message=''){
+  const hero=PSRProgressStore.read(),state=PSRProgressStore.armory();
+  if(!hero||!state)return equipment();
+  const level=Hero.levelOf(hero.xp).level,stock=PSRProgressStore.materials();
+  if(level<PSRUnlock.runes)return equipment();
+  section('Мастерская художника','Монеты: '+Tiers.moneyText(stock.coins));
+  const grid=make('div',{class:'psr-public-choices'}),status=make('p',{role:'status'},message);
+  for(const id of [...Runes.SHOP,'punch']){
+   const price=PSRHuntWorkshopPrice(id,level,hero.faction);
+   if(price===null)continue;
+   const name=id==='punch'?'Пробойник':Runes.CATALOG[id].name;
+   const count=id==='punch'?stock.punch:stock.runes[id]||0;
+   const buy=button('psr-buy-'+id,'Купить · '+Tiers.moneyText(price),()=>{
+    const saved=PSRProgressStore.buyWorkshop(hero.id,state.revision,id);
+    workshop(saved?'Куплено: '+name:'Покупка не выполнена. Проверьте запас монет.');
+    document.getElementById('psr-buy-'+id)?.focus();
+   });
+   buy.disabled=stock.coins<price;
+   const card=make('section',{class:'psr-panel'});
+   card.append(make('h3',{},name),make('p',{},'В запасе: '+count),buy);
+   grid.append(card);
+  }
+  content.append(button('psr-workshop-gear','К снаряжению',equipment),status,grid);
+ }
  function openArmory(){const v=PSRProgressStore.read(),state=PSRProgressStore.armory();if(!v||!state)return;Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data,state);PSRRestoreMaterials();PSRArmorySession={heroId:state.heroId,revision:state.revision};document.body.classList.add('psr-hunt-armory');Inventory.open('left',{armory:true});}
  function talents(){const v=PSRProgressStore.read();if(!v){section('Таланты','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}section('Таланты','Свободных очков: '+Talents.left(PSRProgressStore.armory().talents,Hero.levelOf(v.xp).level)+'. Одно очко каждые '+Talents.EVERY+' уровней. Сброс будет доступен после подключения экономики.');content.append(button('psr-open-talents','Открыть таланты героя',openArmory));}
  function rewards(){const v=PSRProgressStore.read();section('Награды',v?'Побед в Пути охотника: '+v.wins:'Пока нет побед.');}

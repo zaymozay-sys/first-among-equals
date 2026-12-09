@@ -55,6 +55,18 @@
   armory(){const v=readProgress();if(!v||dev)return null;const items=cleanHuntItems(v.items,v);return {heroId:v.id,revision:armoryRevision(v),items,...huntArmory(v.armory,v,items)};},
   saveArmory(heroId,revision,raw){const v=readProgress();if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return null;const items=cleanHuntItems(v.items,v),armory=huntArmory(raw,v,items,true);if(!armory)return null;const next={...v,armory,armoryRevision:revision+1,activeBattle:null};if(!writeProgress(next))return null;return {heroId,revision:revision+1,items,...armory};},
   materials(){return cleanMaterials(dev?null:readProgress()?.materials);},
+  buyWorkshop(heroId,revision,id){
+   const v=readProgress();
+   if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return false;
+   const price=PSRHuntWorkshopPrice(id,Hero.levelOf(v.xp).level,v.faction),materials=cleanMaterials(v.materials);
+   if(!Number.isSafeInteger(price)||price<=0||materials.coins<price)return false;
+   const count=(id==='punch'?materials.punch:materials.runes[id]||0)+1;
+   if(!Number.isSafeInteger(count))return false;
+   materials.coins-=price;
+   if(id==='punch')materials.punch=count;
+   else materials.runes[id]=count;
+   return writeProgress({...v,materials,armoryRevision:revision+1,activeBattle:null});
+  },
   enhance(heroId,revision,uid,action){
    const v=readProgress();
    if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return {ok:false,reason:'stale'};

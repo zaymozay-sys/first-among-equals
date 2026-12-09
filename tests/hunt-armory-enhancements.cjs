@@ -37,7 +37,7 @@ const {chromium} = require('playwright-core');
         if (!storage.getItem(key)) storage.setItem(key, JSON.stringify({
           version: 1, id: 'hunter', name: 'Охотник', faction: 'dwarf', gender: 'm',
           xp: 0, wins: 1, items: [{id: 'sword-novice', tier: 3, uid: 'hunt-test-sword'}],
-          materials: {coins: 1000000000, punch: 1, runes: {'rune-vitality': 1}, gems: {4: 1, 5: 1}, resources: {'resin:3': 10}}
+          materials: {coins: 1000000000, punch: 0, runes: {}, gems: {4: 1, 5: 1}, resources: {'resin:3': 10}}
         }));
         Object.defineProperty(window, 'promoteTestHero', {value: (xp, resources) => {
           const hero = JSON.parse(storage.getItem(key));
@@ -58,6 +58,19 @@ const {chromium} = require('playwright-core');
       await page.reload();
       await page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
       await page.locator('#psr-nav-gear').click();
+      await page.locator('#psr-open-workshop').click();
+      const before = await page.evaluate(() => {
+        const state=PSRProgressStore.armory();
+        return {state, total: PSRHuntWorkshopPrice('rune-vitality',31,'dwarf')+PSRHuntWorkshopPrice('punch',31,'dwarf')};
+      });
+      await page.locator('#psr-buy-rune-vitality').click();
+      await page.locator('#psr-buy-punch').click();
+      const bought = await page.evaluate(() => PSRProgressStore.materials());
+      assert.equal(bought.coins,1000000000-before.total);
+      assert.equal(bought.punch,1);
+      assert.equal(bought.runes['rune-vitality'],1);
+      assert.equal(await page.evaluate(({heroId,revision})=>PSRProgressStore.buyWorkshop(heroId,revision,'punch'),before.state),false);
+      await page.locator('#psr-workshop-gear').click();
       await page.locator('#psr-open-equipment').click();
       if (width < 700) await page.locator(".home-modal [data-itab=gear]").click();
       await page.locator('.stash-grid button[data-stash]').first().click();
