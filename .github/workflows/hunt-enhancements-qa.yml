@@ -25,6 +25,8 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install Pillow==11.3.0
       - run: npm test
+        env:
+          PSR_HM_SOURCE: upstream-hm
       - run: npm install --no-save --package-lock=false playwright-core@1.51.1
       - run: node tools/build-original-battle.cjs upstream-hm
       - run: node tests/original-battle-browser.cjs
