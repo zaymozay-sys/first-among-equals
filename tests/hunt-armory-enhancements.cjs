@@ -38,12 +38,13 @@ const {chromium} = require('playwright-core');
       await page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
       await page.locator('#psr-nav-gear').click();
       await page.locator('#psr-open-equipment').click();
-      if (width < 700) await page.locator('.home-modal [data-itab=gear]').click();
+      if (width < 700) await page.locator(".home-modal [data-itab=gear]").click();
       await page.locator('.stash-grid button[data-stash]').first().click();
       const card = page.locator('.icard-modal');
       await card.locator('[data-rune-insert=rune-vitality]').click();
       await card.locator('[data-gem=drill]').click();
       await card.locator('[data-gem-insert="4"]').click();
+      await card.locator('[data-ic=equip]').click();
       const after = await page.evaluate(() => ({
         armory: PSRProgressStore.armory(), materials: PSRProgressStore.materials()
       }));
@@ -61,6 +62,14 @@ const {chromium} = require('playwright-core');
       assert.deepEqual(await page.evaluate(() => ({
         armory: PSRProgressStore.armory(), materials: PSRProgressStore.materials()
       })), after);
+      const active = await page.locator('#psr-hunt-progress').isVisible();
+      if (!active) await page.locator('#arena-monster').click();
+      await page.locator('#psr-hunt-rat').click();
+      await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
+      const equipped = await page.evaluate(() => fighters.left.gear.main);
+      assert.equal(equipped.uid, 'hunt-test-sword');
+      assert.equal(equipped.runes[0], 'rune-vitality');
+      assert.deepEqual(equipped.gems, [4]);
       assert.deepEqual(errors, []);
       await page.close();
     }
