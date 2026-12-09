@@ -38,7 +38,7 @@
   }
   const stash=(Array.isArray(raw?.stash)?raw.stash.slice(0,600):[]).map(uid=>{if(!ids.has(uid)||worn.has(uid)||seen.has(uid))return null;seen.add(uid);return uid;});
   for(const uid of ids)if(!worn.has(uid)&&!seen.has(uid)){const n=stash.indexOf(null);if(n<0)stash.push(uid);else stash[n]=uid;}
-  return {loadout,equipmentPresets,favoriteItems,stash};
+  const level=Hero.levelOf(hero.xp).level,talents=Talents.clean(raw?.talents,level);if(strict){const old=Talents.clean(hero.armory?.talents,level),wanted=raw?.talents??old;if(typeof wanted!=='object'||!wanted||Array.isArray(wanted)||Object.keys(wanted).some(k=>!Talents.IDS.includes(k)||!Number.isInteger(wanted[k])||wanted[k]<0||wanted[k]>Talents.RANK_MAX)||Talents.spent(wanted)>Talents.pointsFor(level)||Talents.IDS.some(k=>(wanted[k]||0)<(old[k]||0))||Talents.spent(wanted)-Talents.spent(old)>1)return null;return {loadout,equipmentPresets,favoriteItems,stash,talents:Talents.clean(wanted,level)};}return {loadout,equipmentPresets,favoriteItems,stash,talents};
  }
  const armoryRevision=v=>Number.isSafeInteger(v.armoryRevision)&&v.armoryRevision>=0?v.armoryRevision:0;
  window.PSRProgressStore=Object.freeze({
