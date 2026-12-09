@@ -71,6 +71,7 @@ function PSRPrepare(){
  d.talents=PSRProgressBattle?{}:PSRReadTalents(q,chosen);const gear=PSRProgressBattle?Gear.emptyLoadout():PSRActiveGear(PSRReadGear(q,chosen),chosen);d.items=Object.values(gear).filter(Boolean);d.loadout=Object.fromEntries(Gear.SLOTS.map(s=>[s,gear[s]?.uid||null]));
  if(!PSRDev){
   PSRRestoreArmory(d);Profile.budget=()=>Infinity;
+  const addTalent=Profile.addTalent.bind(Profile);Profile.addTalent=id=>!PSRProgressBattle&&!!PSRArmorySession&&Inventory.inArmory&&addTalent(id);Profile.resetTalents=()=> 'coins';
   const stock=PSRProgressStore.stock();d.backpack={...stock.backpack};d.elixirs={active:{},bag:{...stock.elixirs}};
   if(PSRProgressBattle){Profile.addElixir=(kind,tier,n=1)=>PSRHuntStockChange('elixirs',Elixirs.key(kind,tier),n);
   Profile.takeElixir=(kind,tier)=>PSRHuntStockChange('elixirs',Elixirs.key(kind,tier),-1);
