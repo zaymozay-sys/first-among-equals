@@ -23,7 +23,7 @@
  });
  const memory=()=>{const data=new Map();return {get length(){return data.size;},key(i){return [...data.keys()][i]??null;},getItem(k){return data.has(String(k))?data.get(String(k)):null;},setItem(k,v){data.set(String(k),String(v));},removeItem(k){data.delete(String(k));},clear(){data.clear();}};};
  // Preserve only original HM device UI preferences, in a separate PSR namespace.
- const deviceKeys=new Set(['wip-battle-dock','wip-board-scale','wip-anim','wip-text','wip-turn-timer','wip-desk-land','wip-lang','wip-sound']);
+ const deviceKeys=new Set(['wip-battle-dock','wip-board-scale','wip-anim','wip-text','wip-turn-timer','wip-desk-land','wip-lang','gem-muted']);
  const devicePrefix='first-among-equals:device:';
  const local=memory(),get=local.getItem,set=local.setItem,remove=local.removeItem;
  local.getItem=k=>{k=String(k);if(deviceKeys.has(k))try{return native.getItem(devicePrefix+k);}catch{}return get(k);};
