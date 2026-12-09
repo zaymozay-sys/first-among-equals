@@ -1,0 +1,57 @@
+name: PSR original client candidate QA
+on:
+  push:
+    branches: [qa/hunt-talents]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: psr-candidate-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm install --no-save --package-lock=false esbuild@0.25.5 playwright-core@1.51.1
+      - run: npm run test:browser
+      - run: npm run build:preview
+      - run: npm run test:preview
+      # Keep the existing alpha at / and publish only the reviewed original-client candidate in a subdirectory.
+      - uses: actions/checkout@v4
+        with:
+          ref: 59457e79501bb75d4d53ba51a8b2035a3053d361
+          path: original-preview-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: 0fa804358003972b61193e509531a6ed139d83f3
+          path: upstream-hm
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install Pillow==11.3.0
+      - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: node tests/original-battle-browser.cjs
+        working-directory: original-preview-source
+      - run: node tests/pages-original-preview.cjs
+        env:
+          PREVIEW_ORIGINAL_DIR: original-preview-source/original-battle-dist
+      - run: |
+          mkdir -p preview-dist/preview-original
+          cp -a original-preview-source/original-battle-dist/. preview-dist/preview-original/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-qa-screenshots
+          path: |
+            test-results/*.png
+            original-preview-source/test-results/*.png
+          if-no-files-found: ignore
