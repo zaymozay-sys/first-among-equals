@@ -29,7 +29,7 @@ html=html.replace(/((?:src|href)=")((?:js\/|css\/|psr-)[^"]+\.(?:js|css)(?:\?[^"
 // First paint must not depend on HM's external CSS or parser-blocking scripts.
 let resourceCount=0;
 html=html.replace(/<script(?: defer)? src="([^"]+)"([^>]*)><\/script>/g,(_,url,attrs)=>{resourceCount++;return '<script defer data-psr-resource src="'+url+'"'+attrs+'></script>';});
-html=html.replace(/<link rel="stylesheet"([^>]+)>/g,(_,attrs)=>'<link rel="stylesheet" media="print" data-psr-style'+attrs+'>');
+html=html.replace(/<link rel="stylesheet"([^>]+)>/g,(_,attrs)=>'<link rel="stylesheet" media="print" data-psr-style onload="this.dataset.psrStyleResult=\'loaded\'" onerror="this.dataset.psrStyleResult=\'error\'"'+attrs+'>');
 html=replaceOnce(html,'</body>','<script>PSRLoading.countResources('+resourceCount+');</script></body>');
 fs.writeFileSync(path.join(out,'index.html'),html);
 fs.copyFileSync(path.join(root,'dev/psr-isolation.js'),path.join(out,'psr-isolation.js'));

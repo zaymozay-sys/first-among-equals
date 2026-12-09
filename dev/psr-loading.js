@@ -13,7 +13,12 @@
  function countResources(n){total=n;}
  async function waitStyles(){
   const links=[...document.querySelectorAll('link[data-psr-style]')];
-  await Promise.all(links.map(link=>new Promise(resolve=>{if(styles.has(link)||link.sheet){resolve();return;}const done=()=>{resolve();};link.addEventListener('load',done,{once:true});link.addEventListener('error',done,{once:true});})));
+  const pending=links.map(link=>new Promise(resolve=>{if(styles.has(link)||link.dataset.psrStyleResult||link.sheet){resolve();return;}const done=()=>resolve();link.addEventListener('load',done,{once:true});link.addEventListener('error',done,{once:true});}));
+  await Promise.race([Promise.all(pending),new Promise(resolve=>setTimeout(resolve,12000))]);
+  const missing=links.filter(link=>!link.sheet||link.dataset.psrStyleResult==='error');
+  if(missing.length)document.documentElement.dataset.psrStyleWarning='true';
+  if(missing.some(link=>/(?:\/|^)(?:style|battle-dock|ui-theme|psr-lobby)\.css(?:\?|$)/.test(link.href))){fail();throw new Error('Required game stylesheet failed to load');}
+  if(failed)throw new Error('Loading timed out');
   for(const link of links)link.media='all';
   await frame();
  }
