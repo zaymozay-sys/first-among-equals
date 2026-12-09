@@ -79,7 +79,7 @@ function PSRPublicSelection(q){
   const title=make('img',{class:'psr-mobile-title',src:'art/psr/approved-title.png',alt:'Первый среди равных'});
   const hero=button('arena-hero','Арена героев',pvp),monster=button('arena-monster','Путь охотника',hunt);
   for(const [b,part,name] of [[hero,'heroes','Арена героев'],[monster,'monsters','Путь охотника']]){
-   b.className='psr-scene-hit';b.setAttribute('aria-label',name);b.replaceChildren(make('img',{class:'psr-mobile-panel',src:'art/psr/approved-'+part+'.png',alt:''}),make('span',{class:'psr-hit-label'},name));
+   b.className='psr-scene-hit';b.setAttribute('aria-label',name);const crop=make('img',{class:'psr-mobile-panel',src:'art/psr/approved-'+part+'.png',alt:''});const fallback=()=>{b.classList.add('psr-crop-failed');};crop.addEventListener('error',fallback);if(crop.complete&&!crop.naturalWidth)fallback();b.replaceChildren(crop,make('span',{class:'psr-hit-label'},name));
   }
   const nav=make('nav',{id:'psr-bottom-nav',class:'psr-public-nav','aria-label':'Главное меню'});
   for(const [id,label,fn] of [['back','Назад',home],['hero','Герой',heroInfo],['gear','Снаряжение',()=>section('Снаряжение','Добыча и сохранение экипировки ещё не подключены.')],['talents','Таланты',()=>section('Таланты','Развитие талантов в Пути охотника ещё не подключено.')],['battle','Бой',home],['quests','Задания',()=>section('Задания','Задания пока не подключены.')],['rating','Рейтинг',()=>section('Рейтинг','Рейтинг живых игроков будет доступен после подключения сервера.')],['chronicle','Летопись',rewards],['settings','Настройки',settings]]){
