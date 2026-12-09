@@ -24,7 +24,7 @@ assert.ok(begin>=0&&end>begin);boot=boot.slice(0,begin)+'MapView.init();\nPSRSta
 fs.writeFileSync(path.join(out,'js/boot.js'),boot);
 html=html.replace(/(<script src="js\/boot\.js[^"]*"><\/script>)/,'<script src="psr-match-rewards.js"></script>\n<script src="psr-drop-fx.js"></script>\n<script src="psr-battle-host.js"></script>\n$1');
 // PSR changes derived JS without changing HM's own version; prevent mixed cached builds.
-const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).digest('hex').slice(0,16);
+const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
 html=html.replace(/((?:src|href)=")((?:js\/|css\/|psr-)[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,(_,prefix,url)=>prefix+url+(url.includes('?')?'&':'?')+'psr='+psrCache+'"');
 fs.writeFileSync(path.join(out,'index.html'),html);
 fs.copyFileSync(path.join(root,'dev/psr-isolation.js'),path.join(out,'psr-isolation.js'));
