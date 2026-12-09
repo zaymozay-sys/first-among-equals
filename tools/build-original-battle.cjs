@@ -45,6 +45,8 @@ let inv=fs.readFileSync(invPath,'utf8'),screens=fs.readFileSync(screensPath,'utf
 inv=replaceOnce(inv,",['repair',_t(\"Нужен ремонт\")]",'');
 inv=replaceOnce(inv,"const durability=document.createElement('small'); durability.textContent=_t(\"Прочность {0}/{1}\",[item.dur,item.maxDur]); if(item.dur<item.maxDur) durability.className='stash-wear'; info.append(durability);",'/* PSR: no equipment durability */');
 screens=replaceOnce(screens,"const forgeOpen = (id) => { const t =", "const forgeOpen = (id) => { if (id === 'repair') return false; const t =");
+// In sandbox mode route only original armory edits to the hunt profile. Other HM saves remain sandboxed.
+inv=replaceOnce(inv,"    if (sandboxed || stale) return false;","    if(sandboxed && typeof PSRSaveArmory==='function'){const result=PSRSaveArmory(data);if(result!==null)return result;}\n    if (sandboxed || stale) return false;");
 fs.writeFileSync(invPath,inv);fs.writeFileSync(screensPath,screens);
 const gamePath=path.join(out,'js/game.js');let game=fs.readFileSync(gamePath,'utf8');
 game=replaceOnce(game,"function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;","function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;\n  if (typeof PSRProgressBattle !== 'undefined' && PSRProgressBattle) return PSRProgressReward();");

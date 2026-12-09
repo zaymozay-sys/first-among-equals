@@ -46,6 +46,18 @@ function PSRHuntStockChange(type,key,delta){
  for(const k of Object.keys(bag))delete bag[k];Object.assign(bag,next[type]);
  return true;
 }
+let PSRArmorySession=null;
+function PSRRestoreArmory(d,state=PSRProgressStore.armory()){
+ d.items=state?.items||[];d.loadout=state?.loadout||Gear.emptyLoadout();d.favoriteItems=state?.favoriteItems||[];d.equipmentPresets=state?.equipmentPresets||[];d.stash=state?.stash||[];
+}
+function PSRSaveArmory(d){
+ if(PSRDev||PSRProgressBattle||!PSRArmorySession||!Inventory.inArmory)return null;
+ const next=PSRProgressStore.saveArmory(PSRArmorySession.heroId,PSRArmorySession.revision,{loadout:d.loadout,equipmentPresets:d.equipmentPresets,favoriteItems:d.favoriteItems,stash:d.stash});
+ if(next){PSRArmorySession={heroId:next.heroId,revision:next.revision};return true;}
+ PSRRestoreArmory(d);PSRArmorySession=null;
+ // Original calls do not always check save's return value. Clearly report and restore the stored state.
+ window.alert('Снаряжение не сохранено. Профиль изменён в другой вкладке или хранилище недоступно. Откройте оружейную заново.');return false;
+}
 function PSRPrepare(){
  window.PSRLoading?.set(40,'Подготовка героя…');
  Profile.sandbox(true);
@@ -58,7 +70,7 @@ function PSRPrepare(){
  PSRProgressBattle=q.has('ticket')?PSRProgressStore.claim(q.get('ticket')):null;if(PSRProgressBattle)PSRProgressBattle.settled=false;const publicHero=!PSRDev?PSRProgressStore.read():null;const chosen=PSRProgressBattle?{...PSRProgressBattle.hero,level:Hero.levelOf(PSRProgressBattle.hero.xp).level}:publicHero?{...publicHero,level:Hero.levelOf(publicHero.xp).level}:PSRDev?PSRHeroParams(q):{name:'Герой',faction:'human',gender:'m',level:1};d.name=chosen.name;d.faction=chosen.faction;d.gender=chosen.gender;d.xp=PSRProgressBattle?PSRProgressBattle.hero.xp:publicHero?publicHero.xp:Hero.totalFor(chosen.level);d.petStay=true;
  d.talents=PSRProgressBattle?{}:PSRReadTalents(q,chosen);const gear=PSRProgressBattle?Gear.emptyLoadout():PSRActiveGear(PSRReadGear(q,chosen),chosen);d.items=Object.values(gear).filter(Boolean);d.loadout=Object.fromEntries(Gear.SLOTS.map(s=>[s,gear[s]?.uid||null]));
  if(!PSRDev){
-  d.items=PSRProgressStore.equipment();d.loadout=Object.fromEntries(Gear.SLOTS.map(s=>[s,null]));d.talents={};
+  PSRRestoreArmory(d);d.talents={};Profile.budget=()=>Infinity;
   const stock=PSRProgressStore.stock();d.backpack={...stock.backpack};d.elixirs={active:{},bag:{...stock.elixirs}};
   if(PSRProgressBattle){Profile.addElixir=(kind,tier,n=1)=>PSRHuntStockChange('elixirs',Elixirs.key(kind,tier),n);
   Profile.takeElixir=(kind,tier)=>PSRHuntStockChange('elixirs',Elixirs.key(kind,tier),-1);
@@ -114,7 +126,7 @@ function PSRPublicSelection(q){
  }
  function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home),make('p',{},desc));}
  function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?v.name+' · '+Factions.get(v.faction).name+' · уровень '+Hero.levelOf(v.xp).level:'Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));}
- function equipment(){const v=PSRProgressStore.read();if(!v){section('Снаряжение','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp,items:PSRProgressStore.equipment()});section('Снаряжение','Добыто предметов: '+Profile.data.items.length+'. Надевание между боями будет подключено отдельно.');content.append(button('psr-open-equipment','Открыть ранец',()=>Inventory.open('left')));}
+ function equipment(){const v=PSRProgressStore.read();if(!v){section('Снаряжение','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data);section('Снаряжение','Добыто предметов: '+Profile.data.items.length+'. Менять снаряжение можно между боями.');content.append(button('psr-open-equipment','Открыть оружейную',()=>{const state=PSRProgressStore.armory();if(!state)return;PSRRestoreArmory(Profile.data,state);PSRArmorySession={heroId:state.heroId,revision:state.revision};Inventory.open('left',{armory:true});}));}
  function rewards(){const v=PSRProgressStore.read();section('Награды',v?'Побед в Пути охотника: '+v.wins:'Пока нет побед.');}
  function settings(){section('Настройки','Настройки звука.');const b=button('psr-sound-toggle',SND.muted?'Включить звук':'Выключить звук',()=>{SND.setMuted(!SND.muted);b.textContent=SND.muted?'Включить звук':'Выключить звук';});content.append(b);}
  function pvp(){leaveHall();content.replaceChildren(make('h2',{},'Арена героев'),button('psr-public-back','Назад',home));const choices=make('div',{class:'psr-public-choices'});for(const [id,title,desc] of [['equal','Арена равных','Одинаковые характеристики и экипировка. Накопленный прогресс не даёт преимущества.'],['champion','Путь чемпиона','Своя экипировка и эликсиры, добываемые и расходуемые в боях. Прогресс не связан с охотой.']]){const c=make('section',{class:'psr-panel','data-mode':id});c.append(make('h3',{},title),make('p',{},desc),make('p',{class:'psr-section-status'},'Сетевой режим ещё не подключён. Ботов вместо живых соперников не подставляем.'));choices.append(c);}content.append(choices);}

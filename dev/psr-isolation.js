@@ -21,7 +21,29 @@
  function cleanStock(raw){const out={elixirs:{},backpack:{}};for(const type of Object.keys(out))for(const [k,n] of Object.entries(raw?.[type]||{}))if(stockKey(type,k)&&Number.isSafeInteger(n)&&n>0&&n<=9999)out[type][k]=n;return out;}
  // Only original combat catalogue items and genuine unique instances are accepted.
  function cleanHuntItems(raw,hero){const allowed=new Set(Gear.itemsFor(hero.faction).filter(i=>PSRGearSlots.some(s=>Gear.fits(s,i.type))).map(i=>i.id)),seen=new Set(),out=[];for(const v of (Array.isArray(raw)?raw.slice(0,500):[])){if(!v||typeof v.uid!=='string'||!/^hunt-[a-zA-Z0-9-]{1,100}$/.test(v.uid)||seen.has(v.uid)||!allowed.has(v.id)||!Number.isInteger(v.tier)||v.tier<1||v.tier>Hero.tierFor(Hero.levelOf(hero.xp).level))continue;seen.add(v.uid);out.push({uid:v.uid,id:v.id,tier:v.tier});}return out;}
+ // Use original HM canEquip checks, including both hands and unique instance identity.
+ function huntSlots(raw,items,hero,strict=false){
+  let gear=Gear.emptyLoadout();const slots=Gear.emptyLoadout(),level=Hero.levelOf(hero.xp).level;
+  for(const slot of Gear.SLOTS){const uid=raw?.[slot];if(!uid)continue;const e=items.find(x=>x.uid===uid);
+   if(!PSRGearSlots.includes(slot)||!e||!Gear.canEquip(gear,e,slot,hero.faction,level).ok){if(strict)return null;continue;}
+   gear=Gear.equip(gear,e,slot);slots[slot]=uid;
+  }return slots;
+ }
+ function huntArmory(raw,hero,items,strict=false){
+  const loadout=huntSlots(raw?.loadout,items,hero,strict);if(!loadout)return null;
+  const ids=new Set(items.map(e=>e.uid)),worn=new Set(Object.values(loadout).filter(Boolean)),names=new Set(),equipmentPresets=[],favoriteItems=[...new Set((Array.isArray(raw?.favoriteItems)?raw.favoriteItems:[]).filter(x=>ids.has(x)))],seen=new Set();
+  for(const p of (Array.isArray(raw?.equipmentPresets)?raw.equipmentPresets.slice(0,5):[])){
+   const name=typeof p?.name==='string'?p.name.trim().slice(0,32):'',k=name.toLocaleLowerCase('ru'),slots=huntSlots(p?.slots,items,hero,strict);
+   if(!name||names.has(k)||!slots){if(strict)return null;continue;}names.add(k);equipmentPresets.push({name,slots});
+  }
+  const stash=(Array.isArray(raw?.stash)?raw.stash.slice(0,600):[]).map(uid=>{if(!ids.has(uid)||worn.has(uid)||seen.has(uid))return null;seen.add(uid);return uid;});
+  for(const uid of ids)if(!worn.has(uid)&&!seen.has(uid)){const n=stash.indexOf(null);if(n<0)stash.push(uid);else stash[n]=uid;}
+  return {loadout,equipmentPresets,favoriteItems,stash};
+ }
+ const armoryRevision=v=>Number.isSafeInteger(v.armoryRevision)&&v.armoryRevision>=0?v.armoryRevision:0;
  window.PSRProgressStore=Object.freeze({
+  armory(){const v=readProgress();if(!v||dev)return null;const items=cleanHuntItems(v.items,v);return {heroId:v.id,revision:armoryRevision(v),items,...huntArmory(v.armory,v,items)};},
+  saveArmory(heroId,revision,raw){const v=readProgress();if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return null;const items=cleanHuntItems(v.items,v),armory=huntArmory(raw,v,items,true);if(!armory)return null;const next={...v,armory,armoryRevision:revision+1,activeBattle:null};if(!writeProgress(next))return null;return {heroId,revision:revision+1,items,...armory};},
   equipment(){const v=readProgress();return v&&!dev?cleanHuntItems(v.items,v):[];},
   stock(){return cleanStock(readProgress()?.stock);},
   changeStock(heroId,battleId,type,k,delta){if(dev||!stockKey(type,k)||!Number.isSafeInteger(delta)||delta===0)return null;const v=readProgress();if(!v||v.id!==heroId||v.activeBattle!==battleId)return null;const stock=cleanStock(v.stock),n=(stock[type][k]||0)+delta;if(n<0||n>9999)return null;if(n)stock[type][k]=n;else delete stock[type][k];return writeProgress({...v,stock})?stock:null;},
