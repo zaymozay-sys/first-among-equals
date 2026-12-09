@@ -76,7 +76,7 @@ const {chromium} = require('playwright-core');
       })), after);
       const active = await page.locator('#psr-hunt-progress').isVisible();
       if (!active) await page.locator('#arena-monster').click();
-      await page.locator('#psr-hunt-rat').click();
+      await page.locator('#psr-hunt-scorp1').click();
       await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
       const equipped = await page.evaluate(() => fighters.left.gear.main);
       assert.equal(equipped.tier, 4);
@@ -101,6 +101,8 @@ const {chromium} = require('playwright-core');
         }
       });
       assert.match(victory.result, /Монеты/);
+      assert.match(victory.result, /Самоцвет/);
+      assert.deepEqual(victory.after.gems, {1: 1});
       assert.equal(victory.duplicate, '');
       assert.equal(victory.after.coins, victory.stock.coins + victory.coins);
       assert.ok(victory.expected.resources.length > 0);

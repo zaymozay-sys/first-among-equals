@@ -79,12 +79,13 @@
    if(loot){
     const materials=cleanMaterials(v.materials);
     materials.coins+=loot.coins;
+    if(Stones.valid(loot.gem))materials.gems[loot.gem]=(materials.gems[loot.gem]||0)+1;
     for(const {kind,tier,n} of loot.resources){
      const key=kind+':'+tier;
      materials.resources[key]=(materials.resources[key]||0)+n;
     }
     const checked=cleanMaterials(materials);
-    if(checked.coins!==materials.coins||Object.keys(checked.resources).length!==Object.keys(materials.resources).length)return null;
+    if(checked.coins!==materials.coins||Object.keys(checked.gems).length!==Object.keys(materials.gems).length||Object.keys(checked.resources).length!==Object.keys(materials.resources).length)return null;
     next.materials=checked;
    }
   }return writeProgress(next)?next:null;}
