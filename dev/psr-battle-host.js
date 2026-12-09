@@ -26,6 +26,11 @@ function PSRActiveGear(gear,hero){const out=PSRValidateGear(gear,hero);for(const
 function PSRPreview(hero,gear,talents={}){const active=PSRActiveGear(gear,hero);return Combat.heroPreview(Hero.baseHp(hero.level),Hero.dmgMult(hero.level),Gear.combine(Gear.combine(Gear.combine(Gear.statsFor(active,hero.level),Factions.statsAt(hero.faction,Hero.tierFloat(hero.level))),Talents.bonus(PSRCleanTalents(talents,hero.level))),Runes.bonusForGear(active)));}
 const PSRDev=new URLSearchParams(location.search).get('dev')==='1';
 function PSRHuntOpponents(level){return ['rat','wolf','bandit','goblin','skeleton','boar','troll','golem','wraith','dragon',...Bestiary.ORDER.filter(id=>Bestiary.MONSTERS[id].scorp)].filter(id=>Bestiary.MONSTERS[id]&&Bestiary.MONSTERS[id].unlock<=level-1);}
+function PSRHuntGuard(id,level){
+ const match=/^guard-(10|[1-9])$/.exec(id||'');
+ const color=match?Number(match[1]):0;
+ return level>=PSRUnlock.sockets&&color<=Hero.tierFor(level)?color:0;
+}
 let PSRProgressBattle=null;
 // HM's original probability and rarity weighting, restricted to PSR combat slots.
 function PSRHuntGearRoll(hero,battleId,rand=Math.random){
@@ -51,8 +56,10 @@ function PSRProgressReward(){
   item=PSRHuntGearRoll(b.hero,b.ticket.id);
   const drops=Bestiary.rollDrops(monsterId,right.tier,Math.random,b.hero.faction,heroTier,1,right.lvl);
   // Hunt has no dungeon depth. Use HM's first-floor chance for the original scorpion color.
-  const gem=Stones.valid(monster.scorp)&&Math.random()<Stones.scorpChance(1)?monster.scorp:null;
-  materials={coins:Math.round(drops.coins*Factions.perk(b.hero.faction,'coins')),resources:drops.resources,gem};
+  const guard=monsterId==='golem'?PSRHuntGuard(b.ticket.opponent?.id,level):0;
+  const gem=guard||(Stones.valid(monster.scorp)&&Math.random()<Stones.scorpChance(1)?monster.scorp:null);
+  const gemCount=guard?Stones.dropCount(Math.random()):gem?1:0;
+  materials={coins:Math.round(drops.coins*Factions.perk(b.hero.faction,'coins')),resources:drops.resources,gem,gemCount};
  }
  const next=PSRProgressStore.award(b.hero.id,b.hero.xp,b.hero.wins,amount,Hero.totalFor(Hero.MAX_LEVEL),b.ticket.id,item,materials);
  if(!next)return 'Награда не сохранена: профиль изменился или хранилище недоступно.';
@@ -68,7 +75,7 @@ function PSRProgressReward(){
  if(it)lines.push('<b>Добыча: </b>'+it.name+' ('+Tiers.get(it.tier).name+')');
  if(materials){
   lines.push('Монеты: '+MonsterArt.moneyHtml(materials.coins));
-  if(materials.gem)lines.push('Самоцвет: '+Stones.name(materials.gem)+' ×1');
+  if(materials.gem)lines.push('Самоцвет: '+Stones.name(materials.gem)+' ×'+materials.gemCount);
   for(const r of materials.resources)lines.push(MonsterArt.resIcon(r.kind,r.tier)+' '+Bestiary.RESOURCES[r.kind].name+' ('+Tiers.get(r.tier).name+') ×'+r.n);
  }
  return lines.join('<br>');
@@ -182,7 +189,9 @@ function PSRStart(){
   const faction=PSRFac(PSRProgressBattle?PSRProgressBattle.ticket.opponent?.faction:q.get('opponentFaction')),gender=PSRGender(PSRProgressBattle?PSRProgressBattle.ticket.opponent?.gender:q.get('opponentGender')),level=PSRProgressBattle?Hero.levelOf(PSRProgressBattle.hero.xp).level:PSRLevel(q.get('opponentLevel'));
   MapView.startSpecial({id:'bandit',tier:Tiers.tierOfLevel(level),arena:{nick:Factions.heroTitle(faction,gender),faction,gender,level,ai:level,seed:1}});
  }else if(mode==='monster'){
-  const id=PSRProgressBattle?(PSRDev?'rat':PSRHuntOpponents(Hero.levelOf(PSRProgressBattle.hero.xp).level).includes(PSRProgressBattle.ticket.opponent?.id)?PSRProgressBattle.ticket.opponent.id:'rat'):Object.hasOwn(Bestiary.MONSTERS,q.get('monster'))?q.get('monster'):'rat',lvl=PSRProgressBattle?Hero.levelOf(PSRProgressBattle.hero.xp).level:PSRLevel(q.get('monsterLevel'));
+  let id=PSRProgressBattle?(PSRDev?'rat':PSRHuntOpponents(Hero.levelOf(PSRProgressBattle.hero.xp).level).includes(PSRProgressBattle.ticket.opponent?.id)?PSRProgressBattle.ticket.opponent.id:'rat'):Object.hasOwn(Bestiary.MONSTERS,q.get('monster'))?q.get('monster'):'rat',lvl=PSRProgressBattle?Hero.levelOf(PSRProgressBattle.hero.xp).level:PSRLevel(q.get('monsterLevel'));
+  const guard=PSRProgressBattle&&!PSRDev&&PSRHuntGuard(PSRProgressBattle.ticket.opponent?.id,lvl);
+  if(guard)id='golem';
   MapView.startTraining(id,Tiers.tierOfLevel(lvl),{lvl});
  }else{
   if(PSRDev)PSRSelection(q);else PSRPublicSelection(q);document.documentElement.dataset.psrOriginal='lobby';return;
@@ -221,7 +230,21 @@ function PSRPublicSelection(q){
  function settings(){section('Настройки','Настройки звука.');const b=button('psr-sound-toggle',SND.muted?'Включить звук':'Выключить звук',()=>{SND.setMuted(!SND.muted);b.textContent=SND.muted?'Включить звук':'Выключить звук';});content.append(b);}
  function pvp(){leaveHall();content.replaceChildren(make('h2',{},'Арена героев'),button('psr-public-back','Назад',home));const choices=make('div',{class:'psr-public-choices'});for(const [id,title,desc] of [['equal','Арена равных','Одинаковые характеристики и экипировка. Накопленный прогресс не даёт преимущества.'],['champion','Путь чемпиона','Своя экипировка и эликсиры, добываемые и расходуемые в боях. Прогресс не связан с охотой.']]){const c=make('section',{class:'psr-panel','data-mode':id});c.append(make('h3',{},title),make('p',{},desc),make('p',{class:'psr-section-status'},'Сетевой режим ещё не подключён. Ботов вместо живых соперников не подставляем.'));choices.append(c);}content.append(choices);}
  function hunt(){leaveHall();content.replaceChildren(make('h2',{},'Путь охотника'),button('psr-public-back','Назад',home));let v=PSRProgressStore.read();if(!v){const name=make('input',{id:'psr-hunt-name',maxlength:'32',placeholder:'Имя героя',value:'Герой'}),fac=make('select',{id:'psr-hunt-faction','aria-label':'Народ'}),gender=make('select',{id:'psr-hunt-gender','aria-label':'Пол'}),status=make('p',{role:'status'});for(const f of PSR_FACS)fac.append(make('option',{value:f},Factions.get(f).name));for(const [g,t] of [['m','Мужской'],['f','Женский']])gender.append(make('option',{value:g},t));content.append(make('p',{},'Создайте героя с первого уровня. Прогресс хранится отдельно от Арены героев.'),name,fac,gender,button('psr-hunt-create','Создать героя',()=>{if(PSRProgressStore.create({name:PSRName(name.value),faction:fac.value,gender:gender.value}))hunt();else status.textContent='Не удалось создать героя.';}),status);return;}
- const info=Hero.levelOf(v.xp);content.append(make('p',{id:'psr-hunt-progress'},v.name+' · уровень '+info.level+' · опыт '+(info.level>=Hero.MAX_LEVEL?'максимум':info.into+' / '+info.need)+' · победы '+v.wins),make('p',{},'Выберите противника своего уровня. Новые виды открываются по мере развития.'));const stock=PSRProgressStore.stock();content.append(make('p',{id:'psr-hunt-stock'},'Расходники в сумке: '+[...Object.values(stock.elixirs),...Object.values(stock.backpack)].reduce((a,n)=>a+n,0)));const grid=make('div',{class:'psr-public-choices'}),status=make('p',{role:'status'});for(const id of PSRHuntOpponents(info.level)){const m=Bestiary.MONSTERS[id],card=make('section',{class:'psr-panel'}),pic=make('div',{class:'psr-portrait'});if(Art.hasMonster(id))pic.innerHTML=Art.monster(id,Tiers.get(Hero.tierFor(info.level)).color);card.append(pic,make('h3',{},m.name),make('p',{},'Уровень '+info.level+(m.scorp?' · может выпасть '+Stones.name(m.scorp):'')),button('psr-hunt-'+id,'Сразиться',()=>{const ticket=PSRProgressStore.issue('monster',{id});if(ticket)window.PSRLoading.navigate(new URLSearchParams({ticket}).toString(),'Подготовка боя…');else status.textContent='Не удалось начать бой.';}));grid.append(card);}content.append(grid,status);}
+ const info=Hero.levelOf(v.xp);content.append(make('p',{id:'psr-hunt-progress'},v.name+' · уровень '+info.level+' · опыт '+(info.level>=Hero.MAX_LEVEL?'максимум':info.into+' / '+info.need)+' · победы '+v.wins),make('p',{},'Выберите противника своего уровня. Новые виды открываются по мере развития.'));const stock=PSRProgressStore.stock();content.append(make('p',{id:'psr-hunt-stock'},'Расходники в сумке: '+[...Object.values(stock.elixirs),...Object.values(stock.backpack)].reduce((a,n)=>a+n,0)));const grid=make('div',{class:'psr-public-choices'}),status=make('p',{role:'status'});for(const id of PSRHuntOpponents(info.level)){const m=Bestiary.MONSTERS[id],card=make('section',{class:'psr-panel'}),pic=make('div',{class:'psr-portrait'});if(Art.hasMonster(id))pic.innerHTML=Art.monster(id,Tiers.get(Hero.tierFor(info.level)).color);card.append(pic,make('h3',{},m.name),make('p',{},'Уровень '+info.level+(m.scorp?' · может выпасть '+Stones.name(m.scorp):'')),button('psr-hunt-'+id,'Сразиться',()=>{const ticket=PSRProgressStore.issue('monster',{id});if(ticket)window.PSRLoading.navigate(new URLSearchParams({ticket}).toString(),'Подготовка боя…');else status.textContent='Не удалось начать бой.';}));grid.append(card);}
+ if(info.level>=PSRUnlock.sockets){
+  for(let color=1;color<=Hero.tierFor(info.level);color++){
+   const id='guard-'+color,card=make('section',{class:'psr-panel'}),pic=make('div',{class:'psr-portrait'});
+   if(Art.hasMonster('golem'))pic.innerHTML=Art.monster('golem',Tiers.get(Hero.tierFor(info.level)).color);
+   card.append(pic,make('h3',{},'Страж · '+Stones.name(color)),make('p',{},'Уровень '+info.level+' · самоцвет за победу'),
+    button('psr-hunt-'+id,'Сразиться',()=>{
+     const ticket=PSRProgressStore.issue('monster',{id});
+     if(ticket)window.PSRLoading.navigate(new URLSearchParams({ticket}).toString(),'Подготовка боя…');
+     else status.textContent='Не удалось начать бой.';
+    }));
+   grid.append(card);
+  }
+ }
+ content.append(grid,status);}
  if(q.get('arena')==='monster')hunt();else home();
 }
 function PSRSelection(q){

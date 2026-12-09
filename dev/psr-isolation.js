@@ -79,7 +79,7 @@
    if(loot){
     const materials=cleanMaterials(v.materials);
     materials.coins+=loot.coins;
-    if(Stones.valid(loot.gem))materials.gems[loot.gem]=(materials.gems[loot.gem]||0)+1;
+    if(Stones.valid(loot.gem)&&[1,2].includes(loot.gemCount))materials.gems[loot.gem]=(materials.gems[loot.gem]||0)+loot.gemCount;
     for(const {kind,tier,n} of loot.resources){
      const key=kind+':'+tier;
      materials.resources[key]=(materials.resources[key]||0)+n;
