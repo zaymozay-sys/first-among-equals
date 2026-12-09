@@ -165,4 +165,4 @@ body.psr-hall-view #psr-public-content{margin:0;padding:0;width:100%}
 @media(max-width:700px) and (orientation:portrait){#psr-lobby .psr-public-scene .psr-crop-failed{min-height:92px!important;background:linear-gradient(#45372c,#171d27);border:1px solid #b99a61}#psr-lobby .psr-crop-failed .psr-mobile-panel{visibility:hidden;height:92px}#psr-lobby .psr-crop-failed .psr-hit-label{position:absolute;inset:0;display:grid;place-items:center;color:#ffe3a5;font:600 22px Georgia,serif}}
 
 /* Original HM armory: hide only actions whose economy/progression is not wired in PSR. */
-body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[data-act=valor],[data-act=talreset],[data-spell],.icard-modal button[data-gem],.icard-modal button[data-gem-insert],.icard-modal button[data-rune-insert],.icard-modal button[data-rune-up],.icard-modal button[data-rune-remove]){display:none!important}
+body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[data-act=valor],[data-act=talreset],[data-spell],.icard-modal button[data-gem=undo]){display:none!important}

@@ -19,8 +19,18 @@
  const consKey=/^(?:scroll|(?:storm|scrollvenom|scrollregen|stoneskin)@(?:[1-9]|10))$/;
  const stockKey=(type,k)=>typeof k==='string'&&(type==='elixirs'?elixirKey.test(k):type==='backpack'?consKey.test(k):false);
  function cleanStock(raw){const out={elixirs:{},backpack:{}};for(const type of Object.keys(out))for(const [k,n] of Object.entries(raw?.[type]||{}))if(stockKey(type,k)&&Number.isSafeInteger(n)&&n>0&&n<=9999)out[type][k]=n;return out;}
+ function cleanMaterials(raw){
+  const count=n=>Number.isSafeInteger(n)&&n>0?n:0;
+  const bag=(value,validKey)=>Object.fromEntries(Object.entries(value||{}).filter(([k,n])=>validKey(k)&&count(n)));
+  return {
+   coins:count(raw?.coins), punch:count(raw?.punch),
+   runes:bag(raw?.runes,k=>Object.hasOwn(Runes.CATALOG,k)),
+   gems:bag(raw?.gems,k=>String(Number(k))===k&&Stones.valid(Number(k))),
+   resources:bag(raw?.resources,k=>{const [kind,tier]=k.split(':');return Object.hasOwn(Bestiary.RESOURCES,kind)&&k===kind+':'+Number(tier)&&Number.isInteger(Number(tier))&&Number(tier)>=1&&Number(tier)<=Tiers.MAX;})
+  };
+ }
  // Only original combat catalogue items and genuine unique instances are accepted.
- function cleanHuntItems(raw,hero){const allowed=new Set(Gear.itemsFor(hero.faction).filter(i=>PSRGearSlots.some(s=>Gear.fits(s,i.type))).map(i=>i.id)),seen=new Set(),out=[];for(const v of (Array.isArray(raw)?raw.slice(0,500):[])){if(!v||typeof v.uid!=='string'||!/^hunt-[a-zA-Z0-9-]{1,100}$/.test(v.uid)||seen.has(v.uid)||!allowed.has(v.id)||!Number.isInteger(v.tier)||v.tier<1||v.tier>Hero.tierFor(Hero.levelOf(hero.xp).level))continue;seen.add(v.uid);out.push({uid:v.uid,id:v.id,tier:v.tier});}return out;}
+ function cleanHuntItems(raw,hero){const allowed=new Set(Gear.itemsFor(hero.faction).filter(i=>PSRGearSlots.some(s=>Gear.fits(s,i.type))).map(i=>i.id)),seen=new Set(),out=[];for(const v of (Array.isArray(raw)?raw.slice(0,500):[])){if(!v||typeof v.uid!=='string'||!/^hunt-[a-zA-Z0-9-]{1,100}$/.test(v.uid)||seen.has(v.uid)||!allowed.has(v.id)||!Number.isInteger(v.tier)||v.tier<1||v.tier>Hero.tierFor(Hero.levelOf(hero.xp).level))continue;seen.add(v.uid);out.push({...PSRItem(v),uid:v.uid});}return out;}
  // Use original HM canEquip checks, including both hands and unique instance identity.
  function huntSlots(raw,items,hero,strict=false){
   let gear=Gear.emptyLoadout();const slots=Gear.emptyLoadout(),level=Hero.levelOf(hero.xp).level;
@@ -44,6 +54,19 @@
  window.PSRProgressStore=Object.freeze({
   armory(){const v=readProgress();if(!v||dev)return null;const items=cleanHuntItems(v.items,v);return {heroId:v.id,revision:armoryRevision(v),items,...huntArmory(v.armory,v,items)};},
   saveArmory(heroId,revision,raw){const v=readProgress();if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return null;const items=cleanHuntItems(v.items,v),armory=huntArmory(raw,v,items,true);if(!armory)return null;const next={...v,armory,armoryRevision:revision+1,activeBattle:null};if(!writeProgress(next))return null;return {heroId,revision:revision+1,items,...armory};},
+  materials(){return cleanMaterials(dev?null:readProgress()?.materials);},
+  enhance(heroId,revision,uid,action){
+   const v=readProgress();
+   if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return {ok:false,reason:'stale'};
+   const level=Hero.levelOf(v.xp).level,items=cleanHuntItems(v.items,v);
+   const index=items.findIndex(e=>e.uid===uid);
+   const result=PSRApplyHuntEnhancement({entry:items[index],hero:{faction:v.faction,level},stock:cleanMaterials(v.materials),action,unlock:PSRUnlock});
+   if(!result.ok)return result;
+   items[index]=result.item;
+   const next={...v,items,materials:result.stock,armoryRevision:revision+1,activeBattle:null};
+   if(!writeProgress(next))return {ok:false,reason:'storage'};
+   return {ok:true,revision:next.armoryRevision};
+  },
   equipment(){const v=readProgress();return v&&!dev?cleanHuntItems(v.items,v):[];},
   stock(){return cleanStock(readProgress()?.stock);},
   changeStock(heroId,battleId,type,k,delta){if(dev||!stockKey(type,k)||!Number.isSafeInteger(delta)||delta===0)return null;const v=readProgress();if(!v||v.id!==heroId||v.activeBattle!==battleId)return null;const stock=cleanStock(v.stock),n=(stock[type][k]||0)+delta;if(n<0||n>9999)return null;if(n)stock[type][k]=n;else delete stock[type][k];return writeProgress({...v,stock})?stock:null;},

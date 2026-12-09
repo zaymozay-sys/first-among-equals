@@ -50,6 +50,33 @@ let PSRArmorySession=null;
 function PSRRestoreArmory(d,state=PSRProgressStore.armory()){
  d.items=state?.items||[];d.loadout=state?.loadout||Gear.emptyLoadout();d.favoriteItems=state?.favoriteItems||[];d.equipmentPresets=state?.equipmentPresets||[];d.stash=state?.stash||[];d.talents=state?.talents||{};
 }
+function PSRRestoreMaterials(){
+ const stock=PSRProgressStore.materials();
+ Object.assign(Profile.data,{coins:stock.coins,runeBag:stock.runes,stones:{bag:stock.gems,punch:stock.punch},resources:stock.resources});
+}
+function PSRHuntCardEnhancement(uid,button){
+ if(PSRProgressBattle||!PSRArmorySession||!Inventory.inArmory)return false;
+ const d=button.dataset;
+ const actions={
+  drill:{kind:'drill'},remove:{kind:'gem-remove',slot:Number(d.gemSlot)},
+  gemInsert:{kind:'gem-insert',color:Number(d.gemInsert),slot:Number(d.gemSlot)},
+  runeInsert:{kind:'rune-insert',id:d.runeInsert,slot:Number(d.runeSlot)},
+  runeUp:{kind:'rune-upgrade',slot:Number(d.runeUp)},
+  runeRemove:{kind:'rune-remove',slot:Number(d.runeRemove)}
+ };
+ const action=actions[d.gem||Object.keys(d).find(k=>Object.hasOwn(actions,k))];
+ if(!action)return false;
+ const {heroId,revision}=PSRArmorySession;
+ const result=PSRProgressStore.enhance(heroId,revision,uid,action);
+ if(!result.ok){
+  if(result.reason==='stale'||result.reason==='storage')button.textContent='Откройте оружейную заново';
+  return false;
+ }
+ PSRArmorySession={heroId,revision:result.revision};
+ PSRRestoreArmory(Profile.data);
+ PSRRestoreMaterials();
+ return true;
+}
 function PSRSaveArmory(d){
  if(PSRDev||PSRProgressBattle||!PSRArmorySession||!Inventory.inArmory)return null;
  const next=PSRProgressStore.saveArmory(PSRArmorySession.heroId,PSRArmorySession.revision,{loadout:d.loadout,equipmentPresets:d.equipmentPresets,favoriteItems:d.favoriteItems,stash:d.stash,talents:d.talents});
@@ -128,7 +155,7 @@ function PSRPublicSelection(q){
  function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home),make('p',{},desc));}
  function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?v.name+' · '+Factions.get(v.faction).name+' · уровень '+Hero.levelOf(v.xp).level:'Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));}
  function equipment(){const v=PSRProgressStore.read();if(!v){section('Снаряжение','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data);section('Снаряжение','Добыто предметов: '+Profile.data.items.length+'. Менять снаряжение можно между боями.');content.append(button('psr-open-equipment','Открыть оружейную',openArmory));}
- function openArmory(){const v=PSRProgressStore.read(),state=PSRProgressStore.armory();if(!v||!state)return;Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data,state);PSRArmorySession={heroId:state.heroId,revision:state.revision};document.body.classList.add('psr-hunt-armory');Inventory.open('left',{armory:true});}
+ function openArmory(){const v=PSRProgressStore.read(),state=PSRProgressStore.armory();if(!v||!state)return;Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data,state);PSRRestoreMaterials();PSRArmorySession={heroId:state.heroId,revision:state.revision};document.body.classList.add('psr-hunt-armory');Inventory.open('left',{armory:true});}
  function talents(){const v=PSRProgressStore.read();if(!v){section('Таланты','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}section('Таланты','Свободных очков: '+Talents.left(PSRProgressStore.armory().talents,Hero.levelOf(v.xp).level)+'. Одно очко каждые '+Talents.EVERY+' уровней. Сброс будет доступен после подключения экономики.');content.append(button('psr-open-talents','Открыть таланты героя',openArmory));}
  function rewards(){const v=PSRProgressStore.read();section('Награды',v?'Побед в Пути охотника: '+v.wins:'Пока нет побед.');}
  function settings(){section('Настройки','Настройки звука.');const b=button('psr-sound-toggle',SND.muted?'Включить звук':'Выключить звук',()=>{SND.setMuted(!SND.muted);b.textContent=SND.muted?'Включить звук':'Выключить звук';});content.append(b);}

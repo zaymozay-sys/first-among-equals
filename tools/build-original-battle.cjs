@@ -24,7 +24,11 @@ assert.ok(begin>=0&&end>begin);boot=boot.slice(0,begin)+"PSRLoading.waitStyles()
 fs.writeFileSync(path.join(out,'js/boot.js'),boot);
 html=html.replace(/(<script src="js\/boot\.js[^"]*"><\/script>)/,'<script src="psr-match-rewards.js"></script>\n<script src="psr-drop-fx.js"></script>\n<script src="psr-battle-host.js"></script>\n$1');
 // PSR changes derived JS without changing HM's own version; prevent mixed cached builds.
-const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
+const enhancementSource=fs.readFileSync(path.join(root,'src/hunt-enhancements.cjs'),'utf8');
+const enhancementScript=replaceOnce(enhancementSource,'module.exports = function applyHuntEnhancement','const PSRApplyHuntEnhancement = function applyHuntEnhancement');
+html=replaceOnce(html,'<script src="psr-battle-host.js">','<script src="psr-hunt-enhancements.js"></script>\n<script src="psr-battle-host.js">');
+fs.writeFileSync(path.join(out,'psr-hunt-enhancements.js'),enhancementScript);
+const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(enhancementScript).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
 html=html.replace(/((?:src|href)=")((?:js\/|css\/|psr-)[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,(_,prefix,url)=>prefix+url+(url.includes('?')?'&':'?')+'psr='+psrCache+'"');
 // First paint must not depend on HM's external CSS or parser-blocking scripts.
 let resourceCount=0;
@@ -49,8 +53,10 @@ screens=replaceOnce(screens,"const forgeOpen = (id) => { const t =", "const forg
 inv=replaceOnce(inv,"    if (sandboxed || stale) return false;","    if(sandboxed && typeof PSRSaveArmory==='function'){const result=PSRSaveArmory(data);if(result!==null)return result;}\n    if (sandboxed || stale) return false;");
 inv=replaceOnce(inv,"    statBase = null;                                  // 1.8.4: подсветка изменений","    if(typeof PSRArmorySession!=='undefined'&&PSRArmorySession){PSRArmorySession=null;document.body.classList.remove('psr-hunt-armory');}\n    statBase = null;                                  // 1.8.4: подсветка изменений");
 inv=replaceOnce(inv,"    if (t.dataset.talent) { if (!canEditGear())","    if(document.body.classList.contains('psr-hunt-armory')&&(t.dataset.spell||['talreset','kennel','valor','buyrow','reset'].includes(t.dataset.act)))return say('Эта функция ещё не подключена в Пути охотника.');\n    if (t.dataset.talent) { if (!canEditGear())");
-inv=replaceOnce(inv,"    if (b.dataset.gem === 'undo') { if (Profile.undoGear(uid)","    if(document.body.classList.contains('psr-hunt-armory')&&Object.keys(b.dataset).some(k=>k.startsWith('gem')||k.startsWith('rune')))return;\n    if (b.dataset.gem === 'undo') { if (Profile.undoGear(uid)");
+inv=replaceOnce(inv,"    if (b.dataset.gem === 'undo') { if (Profile.undoGear(uid)","    if(document.body.classList.contains('psr-hunt-armory')&&Object.keys(b.dataset).some(k=>k.startsWith('gem')||k.startsWith('rune'))){if(PSRHuntCardEnhancement(uid,b)){if(typeof onGearChanged==='function')onGearChanged();return render();}return;}\n    if (b.dataset.gem === 'undo') { if (Profile.undoGear(uid)");
 inv=replaceOnce(inv,"if (Profile.addTalent(t.dataset.talent)) render(); return;","if(document.body.classList.contains('psr-hunt-armory')&&!Inventory.inArmory)return; if (Profile.addTalent(t.dataset.talent)){ if(document.body.classList.contains('psr-hunt-armory'))onGearChanged(); render(); } return;");
+inv=replaceOnce(inv,"    if (mine && Runes.socketsFor(it) === 0)","    if (mine && document.body.classList.contains('psr-hunt-armory') && Profile.level()<PSRUnlock.runes) { runeBlock=''; } else if (mine && Runes.socketsFor(it) === 0)");
+inv=replaceOnce(inv,"    {\n      const gl = Stones.gemList(entry), maxH","    if (!document.body.classList.contains('psr-hunt-armory') || Profile.level()>=PSRUnlock.sockets) {\n      const gl = Stones.gemList(entry), maxH");
 fs.writeFileSync(invPath,inv);fs.writeFileSync(screensPath,screens);
 const gamePath=path.join(out,'js/game.js');let game=fs.readFileSync(gamePath,'utf8');
 game=replaceOnce(game,"function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;","function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;\n  if (typeof PSRProgressBattle !== 'undefined' && PSRProgressBattle) return PSRProgressReward();");
