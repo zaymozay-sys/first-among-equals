@@ -85,6 +85,32 @@ const {chromium} = require('playwright-core');
       assert.equal(equipped.uid, 'hunt-test-sword');
       assert.equal(equipped.runes[0], 'rune-vitality');
       assert.deepEqual(equipped.gems, [4]);
+      const victory = await page.evaluate(() => {
+        const monster = fighters.right, hero = PSRProgressBattle.hero;
+        const stock = PSRProgressStore.materials();
+        const expected = Bestiary.rollDrops(monster.monsterId, monster.tier, () => 0, hero.faction, Hero.tierFor(Hero.levelOf(hero.xp).level), 1, monster.lvl);
+        moves = 100;
+        const random = Math.random;
+        try {
+          Math.random = () => 0;
+          const result = grantRewardsBase();
+          return {stock, expected, result, duplicate: grantRewardsBase(), after: PSRProgressStore.materials(),
+            coins: Math.round(expected.coins * Factions.perk(hero.faction, 'coins'))};
+        } finally {
+          Math.random = random;
+        }
+      });
+      assert.match(victory.result, /Монеты/);
+      assert.equal(victory.duplicate, '');
+      assert.equal(victory.after.coins, victory.stock.coins + victory.coins);
+      assert.ok(victory.expected.resources.length > 0);
+      for (const {kind, tier, n} of victory.expected.resources) {
+        const key = kind + ':' + tier;
+        assert.equal(victory.after.resources[key], (victory.stock.resources[key] || 0) + n);
+      }
+      await page.reload();
+      await page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
+      assert.deepEqual(await page.evaluate(() => PSRProgressStore.materials()), victory.after);
       assert.deepEqual(errors, []);
       await page.close();
     }

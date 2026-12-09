@@ -75,7 +75,19 @@
   create(hero){if(readProgress())return false;return writeProgress({version:1,id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),name:hero.name,faction:hero.faction,gender:hero.gender,xp:0,wins:0,ticket:null});},
   issue(mode,opponent){const v=readProgress();if(!v||!(dev?['hero','monster']:['monster']).includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket,activeBattle:null})?ticket.id:null;},
   claim(id){const v=readProgress();if(!v||!v.ticket||v.ticket.id!==id)return null;const ticket=v.ticket;return writeProgress({...v,ticket:null,activeBattle:ticket.id})?{hero:{...v,ticket:null,activeBattle:ticket.id},ticket}:null;},
-  award(id,xpBefore,winsBefore,amount,max,battleId,item=null){const v=readProgress();if(!v||(!dev&&v.activeBattle!==battleId)||v.id!==id||v.xp!==xpBefore||v.wins!==winsBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};if(!dev){const items=cleanHuntItems(v.items,v);if(item&&items.length<500&&item.uid==='hunt-'+battleId&&!items.some(i=>i.uid===item.uid)){const clean=cleanHuntItems([item],v)[0];if(clean)items.push(clean);}next.items=items;}return writeProgress(next)?next:null;}
+  award(id,xpBefore,winsBefore,amount,max,battleId,item=null,loot=null){const v=readProgress();if(!v||(!dev&&v.activeBattle!==battleId)||v.id!==id||v.xp!==xpBefore||v.wins!==winsBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};if(!dev){const items=cleanHuntItems(v.items,v);if(item&&items.length<500&&item.uid==='hunt-'+battleId&&!items.some(i=>i.uid===item.uid)){const clean=cleanHuntItems([item],v)[0];if(clean)items.push(clean);}next.items=items;
+   if(loot){
+    const materials=cleanMaterials(v.materials);
+    materials.coins+=loot.coins;
+    for(const {kind,tier,n} of loot.resources){
+     const key=kind+':'+tier;
+     materials.resources[key]=(materials.resources[key]||0)+n;
+    }
+    const checked=cleanMaterials(materials);
+    if(checked.coins!==materials.coins||Object.keys(checked.resources).length!==Object.keys(materials.resources).length)return null;
+    next.materials=checked;
+   }
+  }return writeProgress(next)?next:null;}
  });
  const memory=()=>{const data=new Map();return {get length(){return data.size;},key(i){return [...data.keys()][i]??null;},getItem(k){return data.has(String(k))?data.get(String(k)):null;},setItem(k,v){data.set(String(k),String(v));},removeItem(k){data.delete(String(k));},clear(){data.clear();}};};
  // Preserve only original HM device UI preferences, in a separate PSR namespace.

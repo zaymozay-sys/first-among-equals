@@ -36,7 +36,40 @@ function PSRHuntGearRoll(hero,battleId,rand=Math.random){
  const pick=pool[Math.floor(rand()*pool.length)],tier=rand()<.3?Math.max(1,t-1):t;
  return {uid:'hunt-'+battleId,id:pick.id,tier};
 }
-function PSRProgressReward(){const b=PSRProgressBattle;if(!b||b.settled)return '';b.settled=true;if(!heroActed()||fighters.left.hpEdited||fighters.right.hpEdited||testMult()!==1)return 'Зачётный опыт не начислен: проверочный бой.';const l=Hero.levelOf(b.hero.xp).level,amount=Hero.xpReward(!PSRDev?Bestiary.MONSTERS[b.ticket.opponent?.id]||Bestiary.MONSTERS.rat:{xp:1},Hero.tierFor(l),l,l),next=PSRProgressStore.award(b.hero.id,b.hero.xp,b.hero.wins,amount,Hero.totalFor(Hero.MAX_LEVEL),b.ticket.id,PSRDev?null:PSRHuntGearRoll(b.hero,b.ticket.id));if(!next)return 'Опыт не сохранён: профиль изменился или хранилище недоступно.';const gained=next.xp-b.hero.xp,to=Hero.levelOf(next.xp).level;Profile.data.xp=next.xp;const loot=next.items?.find(i=>i.uid==='hunt-'+b.ticket.id),it=loot&&Gear.item(loot);if(loot&&!Profile.data.items.some(i=>i.uid===loot.uid))Profile.data.items.push(loot);if(it&&it.rarity!=='common')setTimeout(()=>SND.rare(),900);return (PSRDev?'Зачётный бой: опыт +':'Путь охотника: опыт +')+gained+(to>l?'<br><b class="lvlup">Новый уровень: '+to+'</b>':'')+'<br>Зачётных побед: '+next.wins+(it?'<br><b>Добыча: </b>'+it.name+' ('+Tiers.get(it.tier).name+')':'');}
+function PSRProgressReward(){
+ const b=PSRProgressBattle;
+ if(!b||b.settled)return '';
+ b.settled=true;
+ const {left,right}=fighters;
+ if(!heroActed()||left.hpEdited||right.hpEdited||testMult()!==1)return 'Зачётный опыт не начислен: проверочный бой.';
+ const level=Hero.levelOf(b.hero.xp).level,heroTier=Hero.tierFor(level);
+ const monsterId=Object.hasOwn(Bestiary.MONSTERS,right.monsterId)?right.monsterId:'rat';
+ const monster=Bestiary.MONSTERS[monsterId];
+ const amount=Hero.xpReward(PSRDev?{xp:1}:monster,heroTier,level,level);
+ let materials=null,item=null;
+ if(!PSRDev){
+  item=PSRHuntGearRoll(b.hero,b.ticket.id);
+  const drops=Bestiary.rollDrops(monsterId,right.tier,Math.random,b.hero.faction,heroTier,1,right.lvl);
+  materials={coins:Math.round(drops.coins*Factions.perk(b.hero.faction,'coins')),resources:drops.resources};
+ }
+ const next=PSRProgressStore.award(b.hero.id,b.hero.xp,b.hero.wins,amount,Hero.totalFor(Hero.MAX_LEVEL),b.ticket.id,item,materials);
+ if(!next)return 'Награда не сохранена: профиль изменился или хранилище недоступно.';
+ const gained=next.xp-b.hero.xp,to=Hero.levelOf(next.xp).level;
+ Profile.data.xp=next.xp;
+ if(materials)PSRRestoreMaterials();
+ const loot=next.items?.find(i=>i.uid==='hunt-'+b.ticket.id),it=loot&&Gear.item(loot);
+ if(loot&&!Profile.data.items.some(i=>i.uid===loot.uid))Profile.data.items.push(loot);
+ if(it&&it.rarity!=='common')setTimeout(()=>SND.rare(),900);
+ const lines=[(PSRDev?'Зачётный бой: опыт +':'Путь охотника: опыт +')+gained];
+ if(to>level)lines.push('<b class="lvlup">Новый уровень: '+to+'</b>');
+ lines.push('Зачётных побед: '+next.wins);
+ if(it)lines.push('<b>Добыча: </b>'+it.name+' ('+Tiers.get(it.tier).name+')');
+ if(materials){
+  lines.push('Монеты: '+MonsterArt.moneyHtml(materials.coins));
+  for(const r of materials.resources)lines.push(MonsterArt.resIcon(r.kind,r.tier)+' '+Bestiary.RESOURCES[r.kind].name+' ('+Tiers.get(r.tier).name+') ×'+r.n);
+ }
+ return lines.join('<br>');
+}
 function PSRHuntStockChange(type,key,delta){
  const b=PSRProgressBattle;if(PSRDev||!b||b.ticket.mode!=='monster')return false;
  const next=PSRProgressStore.changeStock(b.hero.id,b.ticket.id,type,key,delta);
