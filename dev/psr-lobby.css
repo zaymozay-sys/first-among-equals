@@ -129,7 +129,7 @@ body.psr-hall-view #psr-lobby{width:100%;max-width:none;margin:0;padding:0}
 #psr-lobby #psr-forge h3,#psr-lobby #psr-cut h4{color:#eacb89;margin:8px 0}#psr-lobby #psr-forge button{margin:4px}#psr-lobby #psr-cut h4{flex:1 1 100%}#psr-lobby #psr-upgrade-reason,#psr-lobby #psr-cut-bonus{color:#e6ca94}
 
 /* Legacy battle inventory: PSR does not display or filter by durability. */
-body.psr-original-battle .stash-item-info > small:last-child:not(.stash-stat-list),body.psr-original-battle .wear-note,body.psr-original-battle .tag.dur,body.psr-original-battle .stash-wear{display:none!important}
+body.psr-original-battle .wear-note,body.psr-original-battle .tag.dur,body.psr-original-battle .stash-wear{display:none!important}
 
 #psr-lobby #psr-progress-panel{margin:14px 0;border-color:#aa884c}#psr-lobby #psr-progress-panel h2{color:#f0d39a}#psr-lobby #psr-progress-status{font-size:13px;color:#d9c49b}
 
