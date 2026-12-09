@@ -21,18 +21,23 @@ const {chromium} = require('playwright-core');
         if (!storage.getItem(key)) storage.setItem(key, JSON.stringify({
           version: 1, id: 'hunter', name: 'Охотник', faction: 'dwarf', gender: 'm',
           xp: 0, wins: 1, items: [{id: 'sword-novice', tier: 3, uid: 'hunt-test-sword'}],
-          materials: {punch: 1, runes: {'rune-vitality': 1}, gems: {4: 1}, resources: {'resin:3': 10}}
+          materials: {coins: 1000000000, punch: 1, runes: {'rune-vitality': 1}, gems: {4: 1, 5: 1}, resources: {'resin:3': 10}}
         }));
-        Object.defineProperty(window, 'promoteTestHero', {value: xp => {
+        Object.defineProperty(window, 'promoteTestHero', {value: (xp, resources) => {
           const hero = JSON.parse(storage.getItem(key));
-          storage.setItem(key, JSON.stringify({...hero, xp}));
+          storage.setItem(key, JSON.stringify({...hero, xp, materials: {...hero.materials, resources}}));
         }});
       });
       await page.goto(pathToFileURL(path.resolve('original-battle-dist/index.html')).href);
       await page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
       await page.evaluate(() => {
         // Set the level using the pinned experience table.
-        promoteTestHero(Hero.totalFor(31));
+        const materials = {'resin:3': 10};
+        for (const r of Gear.upgradeCost({id:'sword-novice',tier:3}).res) {
+          const key = r.kind + ':' + r.tier;
+          materials[key] = (materials[key] || 0) + r.n;
+        }
+        promoteTestHero(Hero.totalFor(31), materials);
       });
       await page.reload();
       await page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
@@ -44,11 +49,18 @@ const {chromium} = require('playwright-core');
       await card.locator('[data-rune-insert=rune-vitality]').click();
       await card.locator('[data-gem=drill]').click();
       await card.locator('[data-gem-insert="4"]').click();
+      await card.locator('[data-psr-forge=temper]').click();
+      await card.locator('[data-psr-forge="cut:5"]').click();
+      await card.locator('[data-psr-forge=tier]').click();
       await card.locator('[data-ic=equip]').click();
       const after = await page.evaluate(() => ({
         armory: PSRProgressStore.armory(), materials: PSRProgressStore.materials()
       }));
       assert.equal(after.armory.items[0].uid, 'hunt-test-sword');
+      assert.equal(after.armory.items[0].tier, 4);
+      assert.equal(after.armory.items[0].plus, 1);
+      assert.equal(after.armory.items[0].cut, 5);
+      assert.ok(after.materials.coins < 1000000000);
       assert.equal(after.armory.items[0].runes[0], 'rune-vitality');
       assert.deepEqual(after.armory.items[0].gems, [4]);
       assert.deepEqual(after.materials.runes, {});
@@ -67,6 +79,9 @@ const {chromium} = require('playwright-core');
       await page.locator('#psr-hunt-rat').click();
       await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
       const equipped = await page.evaluate(() => fighters.left.gear.main);
+      assert.equal(equipped.tier, 4);
+      assert.equal(equipped.plus, 1);
+      assert.equal(equipped.cut, 5);
       assert.equal(equipped.uid, 'hunt-test-sword');
       assert.equal(equipped.runes[0], 'rune-vitality');
       assert.deepEqual(equipped.gems, [4]);

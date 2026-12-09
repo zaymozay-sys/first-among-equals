@@ -54,6 +54,29 @@ function PSRRestoreMaterials(){
  const stock=PSRProgressStore.materials();
  Object.assign(Profile.data,{coins:stock.coins,runeBag:stock.runes,stones:{bag:stock.gems,punch:stock.punch},resources:stock.resources});
 }
+function PSRHuntForgeControls(entry){
+ if(!entry||!PSRArmorySession||!Inventory.inArmory||PSRProgressBattle)return '';
+ const level=Profile.level(),stock=PSRProgressStore.materials();
+ const temper=Gear.temperCost(entry);
+ const upgrade=entry.tier<Tiers.MAX&&Hero.canWear(entry.tier+1,level)&&Gear.upgradeCost(entry);
+ const rows=[];
+ const button=(kind,label,disabled)=>`<button type="button" data-psr-forge="${kind}" ${disabled?'disabled':''}>${label}</button>`;
+ const coins=n=>MonsterArt.moneyHtml(n);
+ if(temper)rows.push(button('temper','Закалить до +'+temper.plus+' · '+coins(temper.coins),stock.coins<temper.coins));
+ if(upgrade&&upgrade.ok!==false&&Array.isArray(upgrade.res)){
+  const materials=upgrade.res.map(r=>`<span>${MonsterArt.resIcon(r.kind,r.tier)} × ${r.n}</span>`).join(' ');
+  const short=upgrade.res.some(r=>(stock.resources[r.kind+':'+r.tier]||0)<r.n);
+  rows.push(`<div class="ic-socket">${materials} ${button('tier','Повысить цвет · '+coins(upgrade.coins),short||stock.coins<upgrade.coins)}</div>`);
+ }
+ if(level>=PSRUnlock.gemUpgrade){
+  for(let color=1;color<=Stones.COLORS;color++){
+   if(!stock.gems[color]||entry.cut===color)continue;
+   const cost=Stones.cutCost(color);
+   rows.push(button('cut:'+color,'Огранить · '+Stones.name(color)+' × '+cost,stock.gems[color]<cost));
+  }
+ }
+ return rows.length?`<section class="ic-runes"><h3>Кузница</h3>${rows.join(' ')}</section>`:'';
+}
 function PSRHuntCardEnhancement(uid,button){
  if(PSRProgressBattle||!PSRArmorySession||!Inventory.inArmory)return false;
  const d=button.dataset;
@@ -64,7 +87,8 @@ function PSRHuntCardEnhancement(uid,button){
   runeUp:{kind:'rune-upgrade',slot:Number(d.runeUp)},
   runeRemove:{kind:'rune-remove',slot:Number(d.runeRemove)}
  };
- const action=actions[d.gem||Object.keys(d).find(k=>Object.hasOwn(actions,k))];
+ const [forge,color]=(d.psrForge||'').split(':');
+ const action=forge?{kind:forge,color:Number(color)}:actions[d.gem||Object.keys(d).find(k=>Object.hasOwn(actions,k))];
  if(!action)return false;
  const {heroId,revision}=PSRArmorySession;
  const result=PSRProgressStore.enhance(heroId,revision,uid,action);
