@@ -14,12 +14,20 @@
  const validProgress=v=>valid({...v,level:1})&&Number.isSafeInteger(v.xp)&&v.xp>=0&&Number.isSafeInteger(v.wins)&&v.wins>=0&&typeof v.id==='string'&&v.id.length<=100;
  const readProgress=()=>{try{const v=JSON.parse(native.getItem(progressKey));return validProgress(v)?v:null;}catch{return null;}};
  const writeProgress=v=>{try{if(!validProgress(v))return false;native.setItem(progressKey,JSON.stringify(v));return true;}catch{return false;}};
+ // Canonical original HM keys; never persist active effects, ammunition or unrelated HM inventory.
+ const elixirKey=/^(?:block|ricochet|stones|venom|cunning|health|leech|swap|power|fury|defense):(?:[1-9]|10)$/;
+ const consKey=/^(?:scroll|(?:storm|scrollvenom|scrollregen|stoneskin)@(?:[1-9]|10))$/;
+ const stockKey=(type,k)=>typeof k==='string'&&(type==='elixirs'?elixirKey.test(k):type==='backpack'?consKey.test(k):false);
+ function cleanStock(raw){const out={elixirs:{},backpack:{}};for(const type of Object.keys(out))for(const [k,n] of Object.entries(raw?.[type]||{}))if(stockKey(type,k)&&Number.isSafeInteger(n)&&n>0&&n<=9999)out[type][k]=n;return out;}
  window.PSRProgressStore=Object.freeze({
+  stock(){return cleanStock(readProgress()?.stock);},
+  changeStock(heroId,battleId,type,k,delta){if(dev||!stockKey(type,k)||!Number.isSafeInteger(delta)||delta===0)return null;const v=readProgress();if(!v||v.id!==heroId||v.activeBattle!==battleId)return null;const stock=cleanStock(v.stock),n=(stock[type][k]||0)+delta;if(n<0||n>9999)return null;if(n)stock[type][k]=n;else delete stock[type][k];return writeProgress({...v,stock})?stock:null;},
+  closeStockBattle(heroId,battleId){if(dev)return false;const v=readProgress();return !!(v&&v.id===heroId&&v.activeBattle===battleId&&writeProgress({...v,activeBattle:null}));},
   read:readProgress,
   create(hero){if(readProgress())return false;return writeProgress({version:1,id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),name:hero.name,faction:hero.faction,gender:hero.gender,xp:0,wins:0,ticket:null});},
-  issue(mode,opponent){const v=readProgress();if(!v||!(dev?['hero','monster']:['monster']).includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket})?ticket.id:null;},
-  claim(id){const v=readProgress();if(!v||!v.ticket||v.ticket.id!==id)return null;const ticket=v.ticket;return writeProgress({...v,ticket:null})?{hero:{...v,ticket:null},ticket}:null;},
-  award(id,xpBefore,winsBefore,amount,max){const v=readProgress();if(!v||v.id!==id||v.xp!==xpBefore||v.wins!==winsBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};return writeProgress(next)?next:null;}
+  issue(mode,opponent){const v=readProgress();if(!v||!(dev?['hero','monster']:['monster']).includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket,activeBattle:null})?ticket.id:null;},
+  claim(id){const v=readProgress();if(!v||!v.ticket||v.ticket.id!==id)return null;const ticket=v.ticket;return writeProgress({...v,ticket:null,activeBattle:ticket.id})?{hero:{...v,ticket:null,activeBattle:ticket.id},ticket}:null;},
+  award(id,xpBefore,winsBefore,amount,max,battleId){const v=readProgress();if(!v||(!dev&&v.activeBattle!==battleId)||v.id!==id||v.xp!==xpBefore||v.wins!==winsBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};return writeProgress(next)?next:null;}
  });
  const memory=()=>{const data=new Map();return {get length(){return data.size;},key(i){return [...data.keys()][i]??null;},getItem(k){return data.has(String(k))?data.get(String(k)):null;},setItem(k,v){data.set(String(k),String(v));},removeItem(k){data.delete(String(k));},clear(){data.clear();}};};
  // Preserve only original HM device UI preferences, in a separate PSR namespace.
