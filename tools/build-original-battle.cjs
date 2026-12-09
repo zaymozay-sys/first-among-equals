@@ -10,7 +10,7 @@ fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 for(const dir of ['js','css','art','fonts','icons'])fs.cpSync(path.join(upstream,dir),path.join(out,dir),{recursive:true});
 const src=fs.readFileSync(path.join(upstream,'index.html'),'utf8');
 function replaceOnce(text,from,to){assert.equal(text.split(from).length,2,from);return text.replace(from,to);}
-let html=replaceOnce(src,'<head>','<head>\n<script src="psr-isolation.js"></script>\n<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src \'none\'; object-src \'none\'; form-action \'none\'">');
+let html=replaceOnce(src,'<head>','<head>\n<script defer src="psr-isolation.js"></script>\n<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src \'none\'; object-src \'none\'; form-action \'none\'">');
 html=html.replace(/<link rel="manifest"[^>]*>/,'').replace(/<script src="js\/(?:update|devjump)\.js[^"]*"><\/script>/g,'');
 html=replaceOnce(html,'<title>Хрупкий мир — три в ряд</title>','<title>Первый среди равных — оригинальный бой (тест)</title>');
 html=replaceOnce(html,'<body class="mode-map">','<body class="mode-map psr-original-battle">\n'+fs.readFileSync(path.join(root,'dev/psr-loading.html'),'utf8')+'\n<script>'+fs.readFileSync(path.join(root,'dev/psr-loading.js'),'utf8')+'</script>');
@@ -20,12 +20,17 @@ html=html.replace('</head>','<link rel="stylesheet" href="psr-lobby.css"><link r
 let boot=fs.readFileSync(path.join(out,'js/boot.js'),'utf8');
 boot=replaceOnce(boot,'buildSpellbar();','PSRPrepare();\nbuildSpellbar();');
 const begin=boot.indexOf('MapView.init();'),end=boot.indexOf("window.dispatchEvent(new Event('wip-game-ready'));",begin);
-assert.ok(begin>=0&&end>begin);boot=boot.slice(0,begin)+'MapView.init();\nPSRStart();\n'+boot.slice(end);
+assert.ok(begin>=0&&end>begin);boot=boot.slice(0,begin)+"PSRLoading.waitStyles().then(()=>{MapView.init();\nPSRStart();\nwindow.dispatchEvent(new Event('wip-game-ready'));}).catch(e=>console.error('PSR boot',e));\n"+boot.slice(end+"window.dispatchEvent(new Event('wip-game-ready'));".length);
 fs.writeFileSync(path.join(out,'js/boot.js'),boot);
 html=html.replace(/(<script src="js\/boot\.js[^"]*"><\/script>)/,'<script src="psr-match-rewards.js"></script>\n<script src="psr-drop-fx.js"></script>\n<script src="psr-battle-host.js"></script>\n$1');
 // PSR changes derived JS without changing HM's own version; prevent mixed cached builds.
 const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
 html=html.replace(/((?:src|href)=")((?:js\/|css\/|psr-)[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,(_,prefix,url)=>prefix+url+(url.includes('?')?'&':'?')+'psr='+psrCache+'"');
+// First paint must not depend on HM's external CSS or parser-blocking scripts.
+let resourceCount=0;
+html=html.replace(/<script(?: defer)? src="([^"]+)"([^>]*)><\/script>/g,(_,url,attrs)=>{resourceCount++;return '<script defer data-psr-resource src="'+url+'"'+attrs+'></script>';});
+html=html.replace(/<link rel="stylesheet"([^>]+)>/g,(_,attrs)=>'<link rel="stylesheet" media="print" data-psr-style'+attrs+'>');
+html=replaceOnce(html,'</body>','<script>PSRLoading.countResources('+resourceCount+');</script></body>');
 fs.writeFileSync(path.join(out,'index.html'),html);
 fs.copyFileSync(path.join(root,'dev/psr-isolation.js'),path.join(out,'psr-isolation.js'));
 fs.copyFileSync(path.join(root,'dev/psr-battle-host.js'),path.join(out,'psr-battle-host.js'));
