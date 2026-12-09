@@ -27,7 +27,16 @@ function PSRPreview(hero,gear,talents={}){const active=PSRActiveGear(gear,hero);
 const PSRDev=new URLSearchParams(location.search).get('dev')==='1';
 function PSRHuntOpponents(level){return ['rat','wolf','bandit','goblin','skeleton','boar','troll','golem','wraith','dragon'].filter(id=>Bestiary.MONSTERS[id]&&Bestiary.MONSTERS[id].unlock<=level-1);}
 let PSRProgressBattle=null;
-function PSRProgressReward(){const b=PSRProgressBattle;if(!b||b.settled)return '';b.settled=true;if(!heroActed()||fighters.left.hpEdited||fighters.right.hpEdited||testMult()!==1)return 'Зачётный опыт не начислен: проверочный бой.';const l=Hero.levelOf(b.hero.xp).level,amount=Hero.xpReward(!PSRDev?Bestiary.MONSTERS[b.ticket.opponent?.id]||Bestiary.MONSTERS.rat:{xp:1},Hero.tierFor(l),l,l),next=PSRProgressStore.award(b.hero.id,b.hero.xp,b.hero.wins,amount,Hero.totalFor(Hero.MAX_LEVEL),b.ticket.id);if(!next)return 'Опыт не сохранён: профиль изменился или хранилище недоступно.';const gained=next.xp-b.hero.xp,to=Hero.levelOf(next.xp).level;Profile.data.xp=next.xp;return (PSRDev?'Зачётный бой: опыт +':'Путь охотника: опыт +')+gained+(to>l?'<br><b class="lvlup">Новый уровень: '+to+'</b>':'')+'<br>Зачётных побед: '+next.wins;}
+// HM's original probability and rarity weighting, restricted to PSR combat slots.
+function PSRHuntGearRoll(hero,battleId,rand=Math.random){
+ const level=Hero.levelOf(hero.xp).level,t=Hero.tierFor(level);
+ if(rand()>=Balance.rewards.itemChance)return null;
+ const pool=[];for(const it of Gear.itemsFor(hero.faction)){if(!PSRGearSlots.some(s=>Gear.fits(s,it.type)))continue;for(let n=0;n<({common:6,rare:3,epic:1}[it.rarity]||0);n++)pool.push(it);}
+ if(!pool.length)return null;
+ const pick=pool[Math.floor(rand()*pool.length)],tier=rand()<.3?Math.max(1,t-1):t;
+ return {uid:'hunt-'+battleId,id:pick.id,tier};
+}
+function PSRProgressReward(){const b=PSRProgressBattle;if(!b||b.settled)return '';b.settled=true;if(!heroActed()||fighters.left.hpEdited||fighters.right.hpEdited||testMult()!==1)return 'Зачётный опыт не начислен: проверочный бой.';const l=Hero.levelOf(b.hero.xp).level,amount=Hero.xpReward(!PSRDev?Bestiary.MONSTERS[b.ticket.opponent?.id]||Bestiary.MONSTERS.rat:{xp:1},Hero.tierFor(l),l,l),next=PSRProgressStore.award(b.hero.id,b.hero.xp,b.hero.wins,amount,Hero.totalFor(Hero.MAX_LEVEL),b.ticket.id,PSRDev?null:PSRHuntGearRoll(b.hero,b.ticket.id));if(!next)return 'Опыт не сохранён: профиль изменился или хранилище недоступно.';const gained=next.xp-b.hero.xp,to=Hero.levelOf(next.xp).level;Profile.data.xp=next.xp;const loot=next.items?.find(i=>i.uid==='hunt-'+b.ticket.id),it=loot&&Gear.item(loot);if(loot&&!Profile.data.items.some(i=>i.uid===loot.uid))Profile.data.items.push(loot);if(it&&it.rarity!=='common')setTimeout(()=>SND.rare(),900);return (PSRDev?'Зачётный бой: опыт +':'Путь охотника: опыт +')+gained+(to>l?'<br><b class="lvlup">Новый уровень: '+to+'</b>':'')+'<br>Зачётных побед: '+next.wins+(it?'<br><b>Добыча: </b>'+it.name+' ('+Tiers.get(it.tier).name+')':'');}
 function PSRHuntStockChange(type,key,delta){
  const b=PSRProgressBattle;if(PSRDev||!b||b.ticket.mode!=='monster')return false;
  const next=PSRProgressStore.changeStock(b.hero.id,b.ticket.id,type,key,delta);
@@ -46,13 +55,14 @@ function PSRPrepare(){
  Profile.wearLoss=()=>({worn:0,broken:[]});
  Profile.repairItem=()=>false;
  const q=new URLSearchParams(location.search),d=Profile.data;
- PSRProgressBattle=q.has('ticket')?PSRProgressStore.claim(q.get('ticket')):null;if(PSRProgressBattle)PSRProgressBattle.settled=false;const chosen=PSRProgressBattle?{...PSRProgressBattle.hero,level:Hero.levelOf(PSRProgressBattle.hero.xp).level}:PSRHeroParams(q);d.name=chosen.name;d.faction=chosen.faction;d.gender=chosen.gender;d.xp=PSRProgressBattle?PSRProgressBattle.hero.xp:Hero.totalFor(chosen.level);d.petStay=true;
+ PSRProgressBattle=q.has('ticket')?PSRProgressStore.claim(q.get('ticket')):null;if(PSRProgressBattle)PSRProgressBattle.settled=false;const publicHero=!PSRDev?PSRProgressStore.read():null;const chosen=PSRProgressBattle?{...PSRProgressBattle.hero,level:Hero.levelOf(PSRProgressBattle.hero.xp).level}:publicHero?{...publicHero,level:Hero.levelOf(publicHero.xp).level}:PSRHeroParams(q);d.name=chosen.name;d.faction=chosen.faction;d.gender=chosen.gender;d.xp=PSRProgressBattle?PSRProgressBattle.hero.xp:publicHero?publicHero.xp:Hero.totalFor(chosen.level);d.petStay=true;
  d.talents=PSRProgressBattle?{}:PSRReadTalents(q,chosen);const gear=PSRProgressBattle?Gear.emptyLoadout():PSRActiveGear(PSRReadGear(q,chosen),chosen);d.items=Object.values(gear).filter(Boolean);d.loadout=Object.fromEntries(Gear.SLOTS.map(s=>[s,gear[s]?.uid||null]));
- if(!PSRDev&&PSRProgressBattle){
+ if(!PSRDev){
+  d.items=PSRProgressStore.equipment();d.loadout=Object.fromEntries(Gear.SLOTS.map(s=>[s,null]));d.talents={};
   const stock=PSRProgressStore.stock();d.backpack={...stock.backpack};d.elixirs={active:{},bag:{...stock.elixirs}};
-  Profile.addElixir=(kind,tier,n=1)=>PSRHuntStockChange('elixirs',Elixirs.key(kind,tier),n);
+  if(PSRProgressBattle){Profile.addElixir=(kind,tier,n=1)=>PSRHuntStockChange('elixirs',Elixirs.key(kind,tier),n);
   Profile.takeElixir=(kind,tier)=>PSRHuntStockChange('elixirs',Elixirs.key(kind,tier),-1);
-  Profile.addConsumable=(key,n=1)=>PSRHuntStockChange('backpack',key,n);
+  Profile.addConsumable=(key,n=1)=>PSRHuntStockChange('backpack',key,n);}
  }
  d.tutorial=Object.assign(d.tutorial||{},{done:true,step:null});d.testX10=false;d.testAllSpells=false;
 }
@@ -96,7 +106,7 @@ function PSRPublicSelection(q){
    b.className='psr-scene-hit';b.setAttribute('aria-label',name);const crop=make('img',{class:'psr-mobile-panel',src:'art/psr/approved-'+part+'.png',alt:''});const fallback=()=>{b.classList.add('psr-crop-failed');};crop.addEventListener('error',fallback);if(crop.complete&&!crop.naturalWidth)fallback();b.replaceChildren(crop,make('span',{class:'psr-hit-label'},name));
   }
   const nav=make('nav',{id:'psr-bottom-nav',class:'psr-public-nav','aria-label':'Главное меню'});
-  for(const [id,label,fn] of [['back','Назад',home],['hero','Герой',heroInfo],['gear','Снаряжение',()=>section('Снаряжение','Добыча и сохранение экипировки ещё не подключены.')],['talents','Таланты',()=>section('Таланты','Развитие талантов в Пути охотника ещё не подключено.')],['battle','Бой',home],['quests','Задания',()=>section('Задания','Задания пока не подключены.')],['rating','Рейтинг',()=>section('Рейтинг','Рейтинг живых игроков будет доступен после подключения сервера.')],['chronicle','Летопись',rewards],['settings','Настройки',settings]]){
+  for(const [id,label,fn] of [['back','Назад',home],['hero','Герой',heroInfo],['gear','Снаряжение',equipment],['talents','Таланты',()=>section('Таланты','Развитие талантов в Пути охотника ещё не подключено.')],['battle','Бой',home],['quests','Задания',()=>section('Задания','Задания пока не подключены.')],['rating','Рейтинг',()=>section('Рейтинг','Рейтинг живых игроков будет доступен после подключения сервера.')],['chronicle','Летопись',rewards],['settings','Настройки',settings]]){
    const b=button('psr-nav-'+id,label,fn);b.dataset.section=id;b.setAttribute('aria-label',label);nav.append(b);
   }
   art.addEventListener('error',()=>scene.classList.add('psr-art-failed'));
@@ -104,6 +114,7 @@ function PSRPublicSelection(q){
  }
  function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home),make('p',{},desc));}
  function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?v.name+' · '+Factions.get(v.faction).name+' · уровень '+Hero.levelOf(v.xp).level:'Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));}
+ function equipment(){const v=PSRProgressStore.read();if(!v){section('Снаряжение','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}Profile.data.items=PSRProgressStore.equipment();section('Снаряжение','Добыто предметов: '+Profile.data.items.length+'. Надевание между боями будет подключено отдельно.');content.append(button('psr-open-equipment','Открыть ранец',()=>Inventory.open('left')));}
  function rewards(){const v=PSRProgressStore.read();section('Награды',v?'Побед в Пути охотника: '+v.wins:'Пока нет побед.');}
  function settings(){section('Настройки','Настройки звука.');const b=button('psr-sound-toggle',SND.muted?'Включить звук':'Выключить звук',()=>{SND.setMuted(!SND.muted);b.textContent=SND.muted?'Включить звук':'Выключить звук';});content.append(b);}
  function pvp(){leaveHall();content.replaceChildren(make('h2',{},'Арена героев'),button('psr-public-back','Назад',home));const choices=make('div',{class:'psr-public-choices'});for(const [id,title,desc] of [['equal','Арена равных','Одинаковые характеристики и экипировка. Накопленный прогресс не даёт преимущества.'],['champion','Путь чемпиона','Своя экипировка и эликсиры, добываемые и расходуемые в боях. Прогресс не связан с охотой.']]){const c=make('section',{class:'psr-panel','data-mode':id});c.append(make('h3',{},title),make('p',{},desc),make('p',{class:'psr-section-status'},'Сетевой режим ещё не подключён. Ботов вместо живых соперников не подставляем.'));choices.append(c);}content.append(choices);}
