@@ -3,6 +3,7 @@
 const http = require('node:http');
 const {randomBytes, randomUUID} = require('node:crypto');
 const fs = require('node:fs');
+const path = require('node:path');
 const {createDevelopmentRules} = require('./development-rules.cjs');
 const rewards = require('./match-rewards.cjs');
 const {createBattleRng} = require('../vendor/game-core/src/rng.cjs');
@@ -106,6 +107,13 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
     if (req.headers.host!==authority || req.headers['sec-fetch-site']==='cross-site' ||
         (req.headers.origin && req.headers.origin!=='http://'+authority)) return send(403,{reason:'origin'});
     const url = new URL(req.url,'http://localhost'), pathname = url.pathname;
+    const preview = {'/':['text/html','index.html'],'/arena.js':['text/javascript','arena.js'],'/arena.css':['text/css','arena.css']};
+    const asset = /^\/gems\/(sapphire|ruby|emerald|onyx)\.webp$/.exec(pathname);
+    if (req.method==='GET' && (Object.hasOwn(preview,pathname)||asset)) {
+      const [contentType,file] = asset?['image/webp','../../public/art'+pathname]:preview[pathname];
+      res.writeHead(200,{'content-type':contentType,'content-security-policy':"default-src 'self'; object-src 'none'; frame-ancestors 'none'",'x-content-type-options':'nosniff'});
+      return res.end(fs.readFileSync(path.join(__dirname,'../dev/arena',file)));
+    }
     if (req.method==='POST' && pathname==='/sessions') {
       const token = randomBytes(24).toString('hex'),id = randomUUID();
       commit({players:{...db.players,[token]:id}});

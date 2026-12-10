@@ -28,7 +28,7 @@ const {createArenaServer} = require('../src/arena-server.cjs');
       let page = tabs.get(token);
       if (!page) {
         page = await browser.newPage();
-        await page.goto(base+'/');
+        await page.goto(base+'/sessions');
       }
       response = await page.evaluate(async ({url,options})=>{
         const result = await fetch(url,options);
@@ -144,6 +144,28 @@ const {createArenaServer} = require('../src/arena-server.cjs');
       await call('POST',url+'/resign',left);
     }));
     if (!browser) console.log('12 concurrent local match lifecycles: '+Math.round(performance.now()-started)+' ms.');
+    if (browser) {
+      const ui = await Promise.all([browser.newPage({viewport:{width:1440,height:900}}),
+        browser.newPage({viewport:{width:390,height:900}})]);
+      await Promise.all(ui.map(page=>page.goto(base+'/')));
+      await ui[0].locator('#invite').click();
+      await ui[0].waitForFunction(()=>document.querySelector('#invitation').textContent.length===24);
+      await ui[1].locator('#code').fill(await ui[0].locator('#invitation').textContent());
+      await ui[1].locator('#join').click();
+      for (const page of ui) await page.locator('#board button').first().waitFor();
+      const active = await ui[0].locator('#board button').first().isEnabled()?ui[0]:ui[1];
+      await active.locator('#board button').nth(16).click();
+      await active.locator('#board button').nth(17).click();
+      await active.locator('#items button').first().waitFor();
+      const inventory = await active.locator('#items').textContent();
+      await active.reload();
+      await active.locator('#items button').first().waitFor();
+      assert.equal(await active.locator('#items').textContent(),inventory);
+      await active.locator('#resign').click();
+      await active.locator('#lobby-back').waitFor();
+      assert.equal(await active.locator('#status').textContent(),'Поражение');
+      await Promise.all(ui.map(page=>page.close()));
+    }
     console.log('Arena HTTP: invitation, two clients, all turns, duplicate handling, restart, queue, timeout and resignation passed.');
   } finally {
     await browser?.close();
