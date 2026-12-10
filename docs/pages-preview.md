@@ -69,3 +69,5 @@ Talent candidate 59457e79501bb75d4d53ba51a8b2035a3053d361: original HM talent tr
 The proposed Pages update pins Hunt candidate `5bda30155ab0fb05080250c3380ac970b4e69de1`. The PR runs the same build and browser checks as Pages, including the new-profile Hunt scenario. Upload and deployment remain restricted to main.
 
 One-turn Hunt boosts persist during extra actions and expire when control passes to the opponent. The hosted browser check exercises both boundaries.
+
+The level-one Hunt roster opens rat, wolf, bandit and goblin. The lobby links directly to equipment and talents and lists future unlocks with their levels.
