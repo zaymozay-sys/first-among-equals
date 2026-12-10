@@ -32,6 +32,7 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright-core@1.51.1
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
       - run: node tests/arena-board-parity.cjs upstream-hm
+      - run: node tests/arena-combat-parity.cjs upstream-hm
       - run: npm run test:arena
         env:
           PSR_ARENA_BROWSER: '1'

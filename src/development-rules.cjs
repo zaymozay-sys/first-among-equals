@@ -5,6 +5,7 @@ const core='../vendor/game-core/src/';
 const {createTierRules,createProgression}=require(core+'progression.cjs');
 const {createGear}=require(core+'gear.cjs'),{createStones}=require(core+'stones.cjs'),{createRunes}=require(core+'runes.cjs');
 const {createElixirs}=require(core+'elixirs.cjs'),{createFighterRules}=require(core+'fighter.cjs');
+const {createCombat}=require(core+'combat.cjs');
 const {createBestiary}=require('./bestiary.cjs');
 const {createBattleRules}=require(core+'battle.cjs'),{createProtocol}=require(core+'protocol.cjs');
 function load(name,globals={}){
@@ -31,6 +32,10 @@ function createDevelopmentRules(){
   }
   const bestiary=createBestiary({Bestiary,Tiers,Gear,Balance,fighters,gear});
   const target=bestiary.target;
-  return Object.freeze({hero,target,bestiary,gear,runes,stones,progression,pve,pvp,pveProtocol:createProtocol(pve),pvpProtocol:createProtocol(pvp)});
+  const combat=createCombat({balance:Balance,random:()=>0});
+  const magicOptions=f=>['lightning','fire','square','transmute','heal','pierce','strike','mirror','tide','sacrifice','temper','fury','chaos']
+    .filter(spell=>f.level>=(Balance.spellUnlock[spell]||1)&&(!f.spells||spell==='strike'||f.spells.includes(spell)))
+    .map(spell=>({spell,cost:combat.spellCost(f,spell)}));
+  return Object.freeze({hero,target,bestiary,magicOptions,gear,runes,stones,progression,pve,pvp,pveProtocol:createProtocol(pve),pvpProtocol:createProtocol(pvp)});
 }
 module.exports=Object.freeze({createDevelopmentRules});

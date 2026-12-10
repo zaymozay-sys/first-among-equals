@@ -7,6 +7,7 @@ const path = require('node:path');
 const {createDevelopmentRules} = require('./development-rules.cjs');
 const {hashPassword,verifyPassword,readCredentials} = require('./arena-accounts.cjs');
 const {createLobbyHandler} = require('./arena-lobby.cjs');
+const {createArenaCombatRules} = require('./arena-combat-rules.cjs');
 const rewards = require('./match-rewards.cjs');
 const {createBattleRng} = require('../vendor/game-core/src/rng.cjs');
 const {MAX_BYTES,createProtocol} = require('../vendor/game-core/src/protocol.cjs');
@@ -19,7 +20,8 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
   if (external && (external.protocol!=='https:'||external.origin!==externalOrigin||!snapshotFile)) {
     throw new TypeError('Use an exact HTTPS origin and a persistent snapshot for the closed arena');
   }
-  const {hero, pvp} = createDevelopmentRules();
+  const {hero, magicOptions, pvp:core} = createDevelopmentRules();
+  const pvp = createArenaCombatRules(core);
   const withRewards = method => (state,cmd,time) => {
     const out = pvp[method](state,cmd,time);
     if (!out.ok) return out;
@@ -130,7 +132,13 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
   function view(m,id) {
     const data = protocol.view(m,id);
     if (!data) return null;
-    return {...data,serverNowMs:now(),mode:m.mode||'equal',legalMoves:data.you===data.turn?pvp.legalMoves(m.state):[]};
+    const own = m.state.fighters[data.you];
+    const effects = {};
+    for (const side of ['left','right']) {
+      effects[side] = Object.entries({...m.state.fighters[side].elx,...m.state.fighters[side].psrScrolls})
+        .map(([kind,effect])=>({kind,remaining:effect.left,clock:rewards.RULES[kind]?.clock}));
+    }
+    return {...data,magicOptions:magicOptions(own),effects,serverNowMs:now(),mode:m.mode||'equal',legalMoves:data.you===data.turn?pvp.legalMoves(m.state):[]};
   }
   async function handle(req,res) {
     const send = (status,data) => {

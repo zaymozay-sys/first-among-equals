@@ -178,6 +178,14 @@ const {createArenaServer} = require('../src/arena-server.cjs');
         assert.match(await page.locator('#turn-clock').textContent(),/До конца хода: \d+ с/);
       }
       const active = await ui[0].locator('#board button').first().isEnabled()?ui[0]:ui[1];
+      const lightning = active.locator('[data-spell=lightning]');
+      await lightning.click();
+      await lightning.filter({hasText:'Отменить молнию'}).waitFor();
+      await lightning.click();
+      await lightning.filter({hasText:'Шаровая молния'}).waitFor();
+      await active.locator('[data-spell=fire]').click();
+      await active.locator('#action-hint').filter({hasText:'Выберите клетку'}).waitFor();
+      await active.locator('#cancel-aim').click();
       await active.locator('#board button').nth(16).click();
       await active.locator('#board button').nth(17).click();
       await active.locator('#items button').first().waitFor();

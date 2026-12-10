@@ -7,6 +7,14 @@ if (['equal','champion'].includes(chosenMode)) $('mode').value = chosenMode;
 const names = ['Сапфир','Рубин','Изумруд','Обсидиан'];
 let token = sessionStorage.getItem('psr-test-arena-session');
 let matchId = sessionStorage.getItem('psr-test-arena-match');
+const spellNames = {lightning:'Шаровая молния',fire:'Огненный крест',square:'Захват',transmute:'Превращение',
+  heal:'Целебный дождь',pierce:'Выпад',strike:'Удар',mirror:'Зеркало',tide:'Прилив',
+  sacrifice:'Жертва',temper:'Закалка',fury:'Кулак ярости',chaos:'Хаос'};
+const itemNames = {power:'Сила',defense:'Броня',block:'Блок',ricochet:'Рикошет',leech:'Регенерация',venom:'Отрава',
+  fury:'Ярость',cunning:'Хитрость',health:'Жизнь',stones:'Камни',swap:'Превращение',scroll:'Свиток спешки',
+  storm:'Гроза',stoneskin:'Каменная кожа',scrollregen:'Свиток регенерации',scrollvenom:'Свиток отравы'};
+const aimed = new Set(['fire','square','transmute','pierce','temper','chaos']);
+let aim = null;
 let snapshot, selected, waiting = false, busy = false, deadline = null, connectionLost = false;
 
 function showClock() {
@@ -22,7 +30,7 @@ async function request(url, method='GET', body) {
   return data;
 }
 function render(view) {
-  if (snapshot?.revision !== view.revision) selected = null;
+  if (snapshot?.revision !== view.revision) { selected = null; aim = null; }
   snapshot = view;
   deadline = !view.result && Number.isFinite(view.deadlineMs) && Number.isFinite(view.serverNowMs)
     ? performance.now()+Math.max(0,view.deadlineMs-view.serverNowMs) : null;
@@ -33,7 +41,18 @@ function render(view) {
   $('lobby').hidden = true;
   $('match').hidden = false;
   $('match-title').textContent = view.mode==='champion'?'Путь чемпиона':'Арена равных';
-  $('fighters').textContent = 'Вы: '+view.fighters[view.you].hp+' ХП · Соперник: '+view.fighters[view.you==='left'?'right':'left'].hp+' ХП';
+  const opponent = view.you==='left'?'right':'left';
+  $('fighters').replaceChildren(...[view.you,opponent].map(side=>{
+    const f=view.fighters[side], label=document.createElement('label'), bar=document.createElement('progress');
+    label.textContent=(side===view.you?'Вы':'Соперник')+' · '+Math.ceil(f.hp)+' / '+Math.ceil(f.max)+' ХП';
+    bar.max=f.max;
+    bar.value=f.hp;
+    label.append(bar);
+    return label;
+  }));
+  $('effects').textContent=[view.you,opponent].flatMap(side=>view.effects[side].map(({kind,remaining,clock})=>
+    (side===view.you?'Вы':'Соперник')+' · '+(itemNames[kind]||kind)+' · '+remaining+' '+(clock==='opponent'?'ход. противника':'своих ход.')
+  )).join(' / ');
   $('status').textContent = view.result ? (view.result.winner===view.you?'Победа':view.result.winner==='draw'?'Ничья':'Поражение') : view.turn===view.you?'Ваш ход':'Ход соперника';
   $('resign').hidden = !!view.result;
   $('lobby-back').hidden = !view.result;
@@ -51,6 +70,13 @@ function render(view) {
       cell.append(art);
     }
     cell.onclick = () => {
+      if (aim==='tide') return;
+      if (aim && aimed.has(aim)) {
+        const spell=aim;
+        aim=null;
+        act(()=>command({kind:'cast',spell,cell:index}));
+        return;
+      }
       if (selected==null || selected===index) { selected = selected===index?null:index; render(view); return; }
       const a = selected;
       selected = null;
@@ -60,9 +86,29 @@ function render(view) {
   }));
   $('items').replaceChildren(...Object.entries(view.fighters[view.you].bag).filter(([,count])=>count>0).map(([key,count])=>{
     const button = document.createElement('button');
-    button.textContent = key+' ×'+count;
+    const [kind, tier]=key.split(/[:@]/);
+    button.textContent=(itemNames[kind]||kind)+(tier?' · цвет '+tier:'')+' ×'+count;
     button.disabled = !canAct;
     button.onclick = () => act(()=>command({kind:'item',key}));
+    return button;
+  }));
+  $('empty-items').hidden=!!$('items').children.length;
+  const own=view.fighters[view.you];
+  $('stones').textContent=colors.slice(0,3).map((color,i)=>names[i]+': '+own.counts[color]).join(' · ');
+  $('action-hint').textContent=aim?(aim==='tide'?'Выберите два разных цвета.':'Выберите клетку для заклинания «'+spellNames[aim]+'».'):'Выберите два соседних камня или действие.';
+  $('cancel-aim').hidden=!aim;
+  $('tide-target').hidden=aim!=='tide';
+  $('spells').replaceChildren(...view.magicOptions.map(({spell,cost})=>{
+    const button=document.createElement('button');
+    const cancel=spell==='lightning'&&own.magic;
+    button.dataset.spell=spell;
+    button.textContent=cancel?'Отменить молнию':spellNames[spell]+' · '+cost+' каждого цвета';
+    button.disabled=!canAct || (!cancel && colors.slice(0,3).some(color=>own.counts[color]<cost));
+    button.onclick=()=>{
+      selected=null;
+      if (aimed.has(spell)||spell==='tide') { aim=spell; render(view); }
+      else act(()=>command({kind:'cast',spell}));
+    };
     return button;
   }));
 }
@@ -76,7 +122,7 @@ async function act(operation) {
   busy = true;
   try { await operation(); }
   catch (error) {
-    const labels = {'invalid-login':'Неверный логин или пароль.','username-taken':'Этот логин занят.','invalid-credentials':'Проверьте формат логина и длину пароля.','auth-busy':'Слишком много попыток. Повторите через минуту.'};
+    const labels = {'already-used-this-turn':'В этот ход расходник уже применён.','effect-active':'Усиление этой группы уже действует.','lightning-committed':'Молния уже использована в действии.','lightning-active':'Сначала завершите действие с молнией.','invalid-tide':'Выберите два разных доступных цвета.','full-health':'Здоровье уже полное.','stale-revision':'Бой обновился. Повторите действие.','invalid-login':'Неверный логин или пароль.','username-taken':'Этот логин занят.','invalid-credentials':'Проверьте формат логина и длину пароля.','auth-busy':'Слишком много попыток. Повторите через минуту.'};
     $('status').textContent = labels[error.message] || 'Действие не выполнено: '+error.message;
   }
   finally { busy = false; }
@@ -97,6 +143,12 @@ async function poll() {
     $('status').textContent = waiting ? 'Поиск соперника…' : 'Поиск завершён. Чтобы повторить, нажмите «Найти бой».';
   }
 }
+for (const id of ['tide-from','tide-to']) {
+  $(id).replaceChildren(...names.slice(0,3).map((name,i)=>new Option(name,String(i))));
+}
+$('tide-to').selectedIndex=1;
+$('cancel-aim').onclick=()=>{ aim=null; selected=null; if(snapshot) render(snapshot); };
+$('tide-cast').onclick=()=>act(()=>command({kind:'cast',spell:'tide',from:Number($('tide-from').value),to:Number($('tide-to').value)}));
 $('invite').onclick = () => act(async()=>{
   const {code} = await request('/invites?mode='+$('mode').value,'POST');
   $('invitation').textContent = code;
