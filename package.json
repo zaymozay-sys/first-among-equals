@@ -13,6 +13,8 @@
     "assets": "node tools/import-portraits.cjs",
     "test:browser": "node tests/browser.cjs",
     "build:preview": "node tools/build-preview.cjs",
-    "test:preview": "node tests/preview-browser.cjs"
+    "test:preview": "node tests/preview-browser.cjs",
+    "test:arena": "node tests/arena-server.cjs",
+    "start:test-arena": "node src/arena-server.cjs"
   }
 }
