@@ -8,7 +8,9 @@ const rewards = require('./match-rewards.cjs');
 const {createBattleRng} = require('../vendor/game-core/src/rng.cjs');
 const {MAX_BYTES,createProtocol} = require('../vendor/game-core/src/protocol.cjs');
 
-function createArenaServer({snapshotFile, now = Date.now} = {}) {
+const randomSeed = () => randomBytes(4).readUInt32LE();
+
+function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {}) {
   const {hero, pvp} = createDevelopmentRules();
   const withRewards = method => (state,cmd,time) => {
     const out = pvp[method](state,cmd,time);
@@ -49,7 +51,7 @@ function createArenaServer({snapshotFile, now = Date.now} = {}) {
     }
     const id = randomUUID();
     const match = protocol.createMatch({matchId:id,leftId:left,rightId:right,
-      state:{...pvp.createBattle({left:fighter(left),right:fighter(right),seed:randomBytes(4).readUInt32LE(),nowMs:now()}), rewardSeed:randomBytes(4).readUInt32LE()}});
+      state:{...pvp.createBattle({left:fighter(left),right:fighter(right),seed:seed(),nowMs:now()}), rewardSeed:seed()}});
     return {...match,mode};
   }
   function putMatch(match, changes = {}) {
@@ -57,7 +59,7 @@ function createArenaServer({snapshotFile, now = Date.now} = {}) {
       const champions = {...db.champions};
       for (const side of ['left','right']) {
         const id = match.players[side],saved = champion(id);
-        const won = match.state.result.winner===side;
+        const won = match.state.result.winner===side && match.state.result.reason==='hp';
         champions[id] = {
           wins:saved.wins+Number(won),
           bag:Object.fromEntries(Object.entries(match.state.fighters[side].bag).filter(([,count])=>count>0)),
@@ -72,9 +74,10 @@ function createArenaServer({snapshotFile, now = Date.now} = {}) {
     return !Object.values(db.matches).some(m=>!m.state.result&&Object.values(m.players).includes(id));
   }
   function expire() {
+    const time = now();
     for (const m of Object.values(db.matches)) {
-      if (m.state.result || now() < m.state.clock.deadlineMs) continue;
-      const result = protocol.expire(m,m.state.revision,now());
+      if (m.state.result || time < m.state.clock.deadlineMs) continue;
+      const result = protocol.expire(m,m.state.revision,time);
       if (result.ok) putMatch(result.record);
     }
   }
@@ -88,7 +91,9 @@ function createArenaServer({snapshotFile, now = Date.now} = {}) {
       res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});
       res.end(JSON.stringify(data));
     };
-    if (req.headers.origin || req.headers['sec-fetch-site']==='cross-site') return send(403,{reason:'origin'});
+    const authority = '127.0.0.1:'+server.address().port;
+    if (req.headers.host!==authority || req.headers['sec-fetch-site']==='cross-site' ||
+        (req.headers.origin && req.headers.origin!=='http://'+authority)) return send(403,{reason:'origin'});
     const url = new URL(req.url,'http://localhost'), pathname = url.pathname;
     if (req.method==='POST' && pathname==='/sessions') {
       const token = randomBytes(24).toString('hex'),id = randomUUID();

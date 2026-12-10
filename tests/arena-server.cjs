@@ -9,22 +9,45 @@ const {createArenaServer} = require('../src/arena-server.cjs');
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'psr-arena-'));
   const snapshotFile = path.join(dir,'arena.json');
-  let clock = 1000, server, base;
+  let clock = 1000, server, base, port = 0, browser;
+  const tabs = new Map();
   async function start() {
-    server = createArenaServer({snapshotFile,now:()=>clock});
-    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-    base = 'http://127.0.0.1:'+server.address().port;
+    server = createArenaServer({snapshotFile,now:()=>clock,seed:()=>2});
+    await new Promise(resolve=>server.listen(port,'127.0.0.1',resolve));
+    port = server.address().port;
+    base = 'http://127.0.0.1:'+port;
   }
   async function stop() {
     if(server?.listening) await new Promise(resolve=>server.close(resolve));
   }
   async function call(method,url,token,body,status=200) {
-    const response = await fetch(base+url,{method,headers:token?{authorization:'Bearer '+token}:{},body:body&&JSON.stringify(body)});
-    const data = await response.json();
+    const headers = token ? {authorization:'Bearer '+token} : {};
+    const options = {method,headers,body:body&&JSON.stringify(body)};
+    let response;
+    if (browser) {
+      let page = tabs.get(token);
+      if (!page) {
+        page = await browser.newPage();
+        await page.goto(base+'/');
+      }
+      response = await page.evaluate(async ({url,options})=>{
+        const result = await fetch(url,options);
+        return {status:result.status,data:await result.json()};
+      },{url,options});
+      if (!token) tabs.set(response.data.token,page);
+    } else {
+      const result = await fetch(base+url,{...options,headers:{...headers,connection:'close'}});
+      response = {status:result.status,data:await result.json()};
+    }
+    const {data} = response;
     assert.equal(response.status,status,JSON.stringify(data));
     return data;
   }
   try {
+    if (process.env.PSR_ARENA_BROWSER==='1') {
+      const {chromium} = require('playwright-core');
+      browser = await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
+    }
     await start();
     const client = async () => (await call('POST','/sessions',null,null,201)).token;
     const [a,b,outside] = await Promise.all([client(),client(),client()]);
@@ -36,27 +59,37 @@ const {createArenaServer} = require('../src/arena-server.cjs');
     assert.deepEqual(views[0].board,views[1].board);
     assert.deepEqual(views[0].fighters.left.stats,views[0].fighters.right.stats);
     assert.deepEqual(views.map(v=>v.fighters[v.you].bag),[{},{}]);
-    for (let serial=0;serial<1000;serial++) {
-      const left = await call('GET',url,a), right = await call('GET',url,b);
-      assert.equal(left.revision,right.revision);
-      assert.deepEqual(left.board,right.board);
-      assert.deepEqual(left.result,right.result);
-      if (left.result) break;
-      const [actor,turn] = left.turn==='left' ? [a,left] : [b,right];
-      const move = turn.legalMoves[serial % turn.legalMoves.length];
-      const cmd = {v:1,matchId:joined.matchId,requestId:'move-'+serial,revision:turn.revision,kind:'swap',a:move.a,b:move.b};
-      const applied = await call('POST',url+'/commands',actor,cmd);
-      assert.equal(applied.committedRevision,left.revision+1);
-      const duplicate = await call('POST',url+'/commands',actor,cmd);
-      assert.equal(duplicate.duplicate,true);
-      assert.equal(duplicate.view.revision,applied.view.revision);
-      if (serial===0) {
-        await stop();
-        await start();
-        assert.deepEqual(await call('GET',url,actor),applied.view);
+    async function play(matchId,a,b,restart=false) {
+      const url = '/matches/'+matchId;
+      for (let serial=0;serial<1000;serial++) {
+        const left = await call('GET',url,a), right = await call('GET',url,b);
+        assert.equal(left.revision,right.revision);
+        assert.deepEqual(left.board,right.board);
+        assert.deepEqual(left.result,right.result);
+        if (left.result) break;
+        const [actor,turn] = left.turn==='left' ? [a,left] : [b,right];
+        const move = serial===0 ? {a:16,b:17} : turn.legalMoves[serial % turn.legalMoves.length];
+        const cmd = {v:1,matchId,requestId:'move-'+serial,revision:turn.revision,kind:'swap',a:move.a,b:move.b};
+        const applied = await call('POST',url+'/commands',actor,cmd);
+        assert.equal(applied.committedRevision,left.revision+1);
+        if (serial===0) {
+          assert.ok(Object.values(applied.view.fighters[turn.you].bag).some(n=>n>0),'A real five awards an item during the match');
+          await call('POST',url+'/commands',actor,{...cmd,requestId:'stale-move'},409);
+        }
+        const duplicate = await call('POST',url+'/commands',actor,cmd);
+        assert.equal(duplicate.duplicate,true);
+        assert.equal(duplicate.view.revision,applied.view.revision);
+        if (serial===0 && restart) {
+          await stop();
+          await start();
+          assert.deepEqual(await call('GET',url,actor),applied.view);
+        }
       }
+      const result = (await call('GET',url,a)).result;
+      assert.ok(result,'Automated clients finished the match');
+      return result;
     }
-    assert.ok((await call('GET',url,a)).result,'Automated clients finished the match');
+    await play(joined.matchId,a,b,true);
     await call('POST','/queue',a,null,202);
     const queued = await call('POST','/queue',outside,null,201);
     const match = '/matches/'+queued.matchId;
@@ -71,23 +104,40 @@ const {createArenaServer} = require('../src/arena-server.cjs');
     const championMatch = await call('POST','/invites/'+championInvite.code,b,null,201);
     assert.equal(championMatch.mode,'champion');
     const championUrl = '/matches/'+championMatch.matchId;
-    await call('POST',championUrl+'/resign',b);
-    const prize = await call('GET','/champion',a);
+    const finish = await play(championMatch.matchId,a,b);
+    assert.equal(finish.reason,'hp');
+    const [winner,loser] = finish.winner==='left'?[a,b]:[b,a];
+    const prize = await call('GET','/champion',winner);
     assert.equal(prize.wins,1);
     assert.equal(prize.weapon.id,'sword-novice');
+    const losingStock = await call('GET','/champion',loser);
+    assert.ok(Object.keys(prize.bag).length+Object.keys(losingStock.bag).length>0);
     await stop();
     await start();
     await call('POST',championUrl+'/resign',b);
-    assert.deepEqual(await call('GET','/champion',a),prize);
-    const again = await call('POST','/invites?mode=champion',a,null,201);
-    const championNext = await call('POST','/invites/'+again.code,b,null,201);
+    assert.deepEqual(await call('GET','/champion',winner),prize);
+    const again = await call('POST','/invites?mode=champion',winner,null,201);
+    const championNext = await call('POST','/invites/'+again.code,loser,null,201);
     assert.ok(championNext.fighters.left.stats.power > championNext.fighters.right.stats.power);
     await call('POST','/matches/'+championNext.matchId+'/resign',b);
     const equalInvite = await call('POST','/invites',a,null,201);
     const equalAgain = await call('POST','/invites/'+equalInvite.code,b,null,201);
     assert.deepEqual(equalAgain.fighters.left.stats,equalAgain.fighters.right.stats);
+    assert.deepEqual(equalAgain.fighters[equalAgain.you].bag,{});
+    const started = performance.now();
+    await Promise.all(Array.from({length:browser?0:12},async () => {
+      const [left,right] = await Promise.all([client(),client()]);
+      const {code} = await call('POST','/invites',left,null,201);
+      const match = await call('POST','/invites/'+code,right,null,201);
+      const url = '/matches/'+match.matchId;
+      const [l,r] = await Promise.all([call('GET',url,left),call('GET',url,right)]);
+      assert.deepEqual(l.board,r.board);
+      await call('POST',url+'/resign',left);
+    }));
+    if (!browser) console.log('12 concurrent local match lifecycles: '+Math.round(performance.now()-started)+' ms.');
     console.log('Arena HTTP: invitation, two clients, all turns, duplicate handling, restart, queue, timeout and resignation passed.');
   } finally {
+    await browser?.close();
     await stop();
     fs.rmSync(dir,{recursive:true,force:true});
   }
