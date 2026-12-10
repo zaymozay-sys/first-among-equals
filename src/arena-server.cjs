@@ -31,7 +31,7 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
   const protocol = createProtocol({...pvp,swap:withRewards('swap'),cast:withRewards('cast'),factionAbility:withRewards('factionAbility')});
   const db = snapshotFile && fs.existsSync(snapshotFile)
     ? JSON.parse(fs.readFileSync(snapshotFile, 'utf8'))
-    : {players:{}, invites:{}, waiting:null, matches:{}, champions:{}};
+    : {players:{}, invites:{}, waiting:null, matches:{}, champions:{}, ratings:{}};
   function commit(update) {
     if (snapshotFile) {
       const tmp = snapshotFile + '.tmp';
@@ -41,7 +41,7 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
     Object.assign(db, update);
   }
   const champion = id => db.champions?.[id] || {wins:0,bag:{},weapon:null};
-  function start(left, right, mode='equal') {
+  function start(left, right, mode='equal', rated=false) {
     function fighter(id) {
       const saved = champion(id),loadout = {};
       if (mode==='champion' && saved.weapon) loadout.main = saved.weapon;
@@ -52,7 +52,7 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
     const id = randomUUID();
     const match = protocol.createMatch({matchId:id,leftId:left,rightId:right,
       state:{...pvp.createBattle({left:fighter(left),right:fighter(right),seed:seed(),nowMs:now()}), rewardSeed:seed()}});
-    return {...match,mode};
+    return {...match,mode,rated};
   }
   function putMatch(match, changes = {}) {
     if (match.mode==='champion' && match.state.result && !db.matches[match.matchId]?.state.result) {
@@ -67,6 +67,17 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
         };
       }
       changes = {...changes,champions};
+    }
+    const result = match.state.result;
+    if (match.rated && result?.reason==='hp' && !db.matches[match.matchId]?.state.result) {
+      const {left,right} = match.players;
+      const ratings = {...db.ratings};
+      const a = ratings[left] ?? 1500, b = ratings[right] ?? 1500;
+      const actual = result.winner==='left'?1:result.winner==='right'?0:0.5;
+      const change = Math.round(32*(actual-1/(1+10**((b-a)/400))));
+      ratings[left] = a+change;
+      ratings[right] = b-change;
+      changes = {...changes,ratings};
     }
     commit({...changes,matches:{...db.matches,[match.matchId]:match}});
   }
@@ -105,6 +116,7 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
     if (!id) return send(401,{reason:'session-required'});
     expire();
     if (req.method==='GET' && pathname==='/champion') return send(200,champion(id));
+    if (req.method==='GET' && pathname==='/rating') return send(200,{rating:db.ratings?.[id]??1500});
     if (req.method==='POST' && pathname==='/invites') {
       const mode = url.searchParams.get('mode') || 'equal';
       if (!['equal','champion'].includes(mode)) return send(400,{reason:'mode'});
@@ -125,7 +137,7 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
     if (req.method==='POST' && pathname==='/queue') {
       if (!available(id)) return send(409,{reason:'match-active'});
       if (db.waiting && db.waiting!==id && available(db.waiting)) {
-        const m = start(db.waiting,id);
+        const m = start(db.waiting,id,'equal',true);
         putMatch(m,{waiting:null});
         return send(201,view(m,id));
       }

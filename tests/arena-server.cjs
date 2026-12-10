@@ -124,6 +124,15 @@ const {createArenaServer} = require('../src/arena-server.cjs');
     const equalAgain = await call('POST','/invites/'+equalInvite.code,b,null,201);
     assert.deepEqual(equalAgain.fighters.left.stats,equalAgain.fighters.right.stats);
     assert.deepEqual(equalAgain.fighters[equalAgain.you].bag,{});
+    await call('POST','/matches/'+equalAgain.matchId+'/resign',a);
+    await call('POST','/queue',a,null,202);
+    const ratedMatch = await call('POST','/queue',b,null,201);
+    const ratedResult = await play(ratedMatch.matchId,a,b);
+    assert.equal(ratedResult.reason,'hp');
+    const pair = await Promise.all([call('GET','/rating',a),call('GET','/rating',b)]);
+    assert.deepEqual(pair.map(x=>x.rating).sort((x,y)=>x-y),[1484,1516]);
+    await call('POST','/matches/'+ratedMatch.matchId+'/resign',a);
+    assert.deepEqual(await Promise.all([call('GET','/rating',a),call('GET','/rating',b)]),pair);
     const started = performance.now();
     await Promise.all(Array.from({length:browser?0:12},async () => {
       const [left,right] = await Promise.all([client(),client()]);
