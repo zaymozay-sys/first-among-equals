@@ -67,3 +67,5 @@ Equipment reward e2c41f1 successfully deployed (20,000-roll checks passed). Cand
 Talent candidate 59457e79501bb75d4d53ba51a8b2035a3053d361: original HM talent tree and arithmetic retained (one point per 5 levels, eight talents, rank cap five). Persist in validated armory revision; allow at most one earned increment per save, reject unknown ranks/overspending and changes in battle, preserve existing gear/favorites. Reset remains unavailable until economy. Public talent menu opens original armory hero panel. Added hosted first-threshold fixture and tests for eight original buttons, point spend, rejection, reload and actual battle HP. Candidate QA passed on GitHub Actions (48333294808, 48333294925), including hosted browser checks. No balance tuning yet.
 
 The proposed Pages update pins Hunt candidate `5bda30155ab0fb05080250c3380ac970b4e69de1`. The PR runs the same build and browser checks as Pages, including the new-profile Hunt scenario. Upload and deployment remain restricted to main.
+
+One-turn Hunt boosts persist during extra actions and expire when control passes to the opponent. The hosted browser check exercises both boundaries.
