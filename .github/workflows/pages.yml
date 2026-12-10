@@ -2,15 +2,16 @@ name: Publish PSR browser alpha
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: psr-pages
+  group: psr-pages-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,7 +27,7 @@ jobs:
       # Keep the existing alpha at / and publish only the reviewed original-client candidate in a subdirectory.
       - uses: actions/checkout@v4
         with:
-          ref: e5fb6dd40a9d5cb60f73cd17c9b0cfb358dfdedf
+          ref: 5bda30155ab0fb05080250c3380ac970b4e69de1
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -42,6 +43,8 @@ jobs:
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
       - run: node tests/original-battle-browser.cjs
         working-directory: original-preview-source
+      - run: node tests/hunt-armory-enhancements.cjs
+        working-directory: original-preview-source
       - run: node tests/pages-original-preview.cjs
         env:
           PREVIEW_ORIGINAL_DIR: original-preview-source/original-battle-dist
@@ -49,9 +52,11 @@ jobs:
           mkdir -p preview-dist/preview-original
           cp -a original-preview-source/original-battle-dist/. preview-dist/preview-original/
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: preview-dist/
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
