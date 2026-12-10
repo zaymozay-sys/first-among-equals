@@ -145,6 +145,58 @@ const {chromium} = require('playwright-core');
       assert.deepEqual(errors, []);
       await page.close();
     }
+    for (const width of [1440, 390]) {
+      const page = await browser.newPage({viewport: {width, height: 900}});
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      const ready = () => page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
+      await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+      await ready();
+      await page.locator('#arena-monster').click();
+      await page.locator('#psr-hunt-create').click();
+      assert.equal(await page.evaluate(() => PSRProgressStore.materials().coins), 0);
+      assert.deepEqual(await page.evaluate(() => PSRProgressStore.armory().items), []);
+      let loot;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await page.locator('#psr-hunt-rat').click();
+        await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
+        loot = await page.evaluate(() => {
+          // Drive the victory callback with a deterministic roll. The game supplies all XP, gear and funds.
+          moves = 100;
+          const random = Math.random;
+          try {
+            Math.random = () => 0;
+            assertReward();
+            const state = PSRProgressStore.armory(), entry = state.items[0];
+            return {entry, enough: !!entry && PSRProgressStore.materials().coins >= Gear.temperCost(entry).coins};
+          } finally { Math.random = random; }
+          function assertReward() {
+            if (!grantRewardsBase().includes('Добыча')) throw new Error('Hunt reward did not produce gear');
+          }
+        });
+        await page.evaluate(() => PSRHome());
+        await ready();
+        if (loot.enough) break;
+      }
+      assert.ok(loot?.enough, 'The starting hero should earn the first tempering cost');
+      await page.locator('#psr-public-back').click();
+      await page.locator('#psr-nav-gear').click();
+      await page.locator('#psr-open-equipment').click();
+      if (width < 700) await page.locator('.home-modal [data-itab=gear]').click();
+      await page.locator('.stash-grid button[data-stash]').first().click();
+      const card = page.locator('.icard-modal');
+      await card.locator('[data-psr-forge=temper]').click();
+      await card.locator('[data-ic=equip]').click();
+      await page.reload();
+      await ready();
+      if (!await page.locator('#psr-hunt-progress').isVisible()) await page.locator('#arena-monster').click();
+      await page.locator('#psr-hunt-rat').click();
+      await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
+      const worn = await page.evaluate(uid => Object.values(fighters.left.gear).find(entry => entry?.uid === uid), loot.entry.uid);
+      assert.equal(worn?.plus, 1);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
     console.log('Hunt armory enhancements persisted on desktop and mobile.');
   } finally {
     await browser.close();
