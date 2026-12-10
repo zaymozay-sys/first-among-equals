@@ -13,3 +13,5 @@ input { width: min(100%, 19rem); box-sizing: border-box; }
 #board img { display: block; width: 90%; height: 90%; object-fit: contain; pointer-events: none; }
 #items { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 output { overflow-wrap: anywhere; }
+
+#account:not([hidden]) { display: grid; gap: .65rem; }

@@ -1,0 +1,23 @@
+[Unit]
+Description=PSR closed arena
+After=network.target
+
+[Service]
+Type=simple
+User=psr-arena
+Group=psr-arena
+WorkingDirectory=/opt/psr-arena
+EnvironmentFile=/etc/psr-arena.env
+Environment=PSR_TEST_ARENA_SNAPSHOT=/var/lib/psr-arena/arena.json
+ExecStart=/usr/bin/node src/arena-server.cjs
+Restart=on-failure
+StateDirectory=psr-arena
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

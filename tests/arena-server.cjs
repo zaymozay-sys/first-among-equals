@@ -11,8 +11,8 @@ const {createArenaServer} = require('../src/arena-server.cjs');
   const snapshotFile = path.join(dir,'arena.json');
   let clock = 1000, server, base, port = 0, browser;
   const tabs = new Map();
-  async function start() {
-    server = createArenaServer({snapshotFile,now:()=>clock,seed:()=>2});
+  async function start(options={}) {
+    server = createArenaServer({snapshotFile,now:()=>clock,seed:()=>2,queueWindow:0,...options});
     await new Promise(resolve=>server.listen(port,'127.0.0.1',resolve));
     port = server.address().port;
     base = 'http://127.0.0.1:'+port;
@@ -34,7 +34,7 @@ const {createArenaServer} = require('../src/arena-server.cjs');
         const result = await fetch(url,options);
         return {status:result.status,data:await result.json()};
       },{url,options});
-      if (!token) tabs.set(response.data.token,page);
+      if (!token && response.data.token) tabs.set(response.data.token,page);
     } else {
       const result = await fetch(base+url,{...options,headers:{...headers,connection:'close'}});
       response = {status:result.status,data:await result.json()};
@@ -148,10 +148,15 @@ const {createArenaServer} = require('../src/arena-server.cjs');
       const ui = await Promise.all([browser.newPage({viewport:{width:1440,height:900}}),
         browser.newPage({viewport:{width:390,height:900}})]);
       await Promise.all(ui.map(page=>page.goto(base+'/')));
-      await ui[0].locator('#invite').click();
-      await ui[0].waitForFunction(()=>document.querySelector('#invitation').textContent.length===24);
-      await ui[1].locator('#code').fill(await ui[0].locator('#invitation').textContent());
-      await ui[1].locator('#join').click();
+      for (const [i,page] of ui.entries()) {
+        await page.locator('#username').fill('browser-test-'+i);
+        await page.locator('#password').fill('test-password-2026');
+        await page.locator('[value=register]').click();
+        await page.locator('#queue').waitFor();
+      }
+      await ui[0].locator('#queue').click();
+      await ui[0].waitForFunction(()=>document.querySelector('#status').textContent==='Поиск соперника…');
+      await ui[1].locator('#queue').click();
       for (const page of ui) await page.locator('#board button').first().waitFor();
       const active = await ui[0].locator('#board button').first().isEnabled()?ui[0]:ui[1];
       await active.locator('#board button').nth(16).click();
@@ -161,11 +166,49 @@ const {createArenaServer} = require('../src/arena-server.cjs');
       await active.reload();
       await active.locator('#items button').first().waitFor();
       assert.equal(await active.locator('#items').textContent(),inventory);
-      await active.locator('#resign').click();
-      await active.locator('#lobby-back').waitFor();
-      assert.equal(await active.locator('#status').textContent(),'Поражение');
+      const restored = await browser.newPage();
+      await restored.goto(base+'/');
+      await restored.locator('#username').fill('browser-test-'+ui.indexOf(active));
+      await restored.locator('#password').fill('test-password-2026');
+      await restored.locator('[value=login]').click();
+      await restored.locator('#items button').first().waitFor();
+      assert.equal(await restored.locator('#items').textContent(),inventory);
+      await restored.locator('#resign').click();
+      await restored.locator('#lobby-back').waitFor();
+      assert.equal(await restored.locator('#status').textContent(),'Поражение');
+      await restored.close();
       await Promise.all(ui.map(page=>page.close()));
     }
+    await stop();
+    const candidateCounts = [];
+    await start({queueWindow:2500,choose:count=>{candidateCounts.push(count);return count-1;}});
+    const password = 'test-only-password-2026';
+    const accounts = [];
+    for (const username of ['queue-one','queue-two','queue-three','other-mode']) {
+      accounts.push(await call('POST','/register',null,{username,password},201));
+    }
+    await call('POST','/register',null,{username:'QUEUE-ONE',password},409);
+    await call('POST','/login',null,{username:'queue-one',password:'incorrect-password'},401);
+    for (const account of accounts.slice(0,3)) await call('POST','/queue?mode=equal',account.token,null,202);
+    await call('POST','/queue?mode=champion',accounts[3].token,null,202);
+    clock += 2500;
+    const first = await call('GET','/queue',accounts[0].token);
+    assert.equal(candidateCounts[0],2);
+    assert.equal(first.match.mode,'equal');
+    assert.equal((await call('GET','/matches',accounts[2].token))[0].matchId,first.match.matchId);
+    assert.deepEqual(await call('GET','/matches',accounts[1].token),[]);
+    assert.equal((await call('GET','/queue',accounts[3].token)).mode,'champion');
+    await call('DELETE','/queue',accounts[1].token);
+    assert.equal((await call('GET','/queue',accounts[1].token)).waiting,false);
+    await stop();
+    await start();
+    const relogin = await call('POST','/login',null,{username:'QUEUE-ONE',password});
+    assert.equal(relogin.id,accounts[0].id);
+    await call('GET','/matches',accounts[0].token,null,401);
+    assert.equal((await call('GET','/matches',relogin.token))[0].matchId,first.match.matchId);
+    await call('POST','/logout',relogin.token);
+    await call('GET','/matches',relogin.token,null,401);
+    assert.equal(fs.readFileSync(snapshotFile,'utf8').includes(password),false);
     assert.throws(()=>createArenaServer({externalOrigin:'http://arena.example',snapshotFile}),/HTTPS/);
     assert.throws(()=>createArenaServer({externalOrigin:'https://arena.example'}),/persistent snapshot/);
     await stop();
@@ -180,7 +223,7 @@ const {createArenaServer} = require('../src/arena-server.cjs');
     assert.equal(await viaProxy('https://arena.example'),200);
     assert.equal(await viaProxy('https://other.example'),403);
     assert.equal((await fetch(base+'/matches')).status,403);
-    console.log('Arena HTTP: invitation, two clients, all turns, duplicate handling, restart, queue, timeout and resignation passed.');
+    console.log('Arena HTTP: invitation, two clients, all turns, duplicate handling, restart, queue, timeout, registration, random pool and account reconnection passed.');
   } finally {
     await browser?.close();
     await stop();

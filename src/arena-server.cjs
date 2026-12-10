@@ -1,17 +1,18 @@
 'use strict';
 
 const http = require('node:http');
-const {randomBytes, randomUUID} = require('node:crypto');
+const {randomBytes, randomUUID, randomInt} = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {createDevelopmentRules} = require('./development-rules.cjs');
+const {hashPassword,verifyPassword,readCredentials} = require('./arena-accounts.cjs');
 const rewards = require('./match-rewards.cjs');
 const {createBattleRng} = require('../vendor/game-core/src/rng.cjs');
 const {MAX_BYTES,createProtocol} = require('../vendor/game-core/src/protocol.cjs');
 
 const randomSeed = () => randomBytes(4).readUInt32LE();
 
-function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, externalOrigin} = {}) {
+function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, externalOrigin, queueWindow=2500, choose=randomInt} = {}) {
   const external = externalOrigin ? new URL(externalOrigin) : null;
   if (external && (external.protocol!=='https:'||external.origin!==externalOrigin||!snapshotFile)) {
     throw new TypeError('Use an exact HTTPS origin and a persistent snapshot for the closed arena');
@@ -37,6 +38,33 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
   const db = snapshotFile && fs.existsSync(snapshotFile)
     ? JSON.parse(fs.readFileSync(snapshotFile, 'utf8'))
     : {players:{}, invites:{}, waiting:null, matches:{}, champions:{}, ratings:{}};
+  const queues = new Map([['equal',new Map()],['champion',new Map()]]);
+  let pendingAuth = 0, attempts = 0, authWindow = 0;
+  const issueSession = (id, changes={}) => {
+    const token = randomBytes(24).toString('hex');
+    const players = Object.fromEntries(Object.entries(db.players).filter(([,owner])=>owner!==id));
+    commit({...changes,players:{...players,[token]:id}});
+    return {token,id};
+  };
+  function unqueue(id) { for (const queue of queues.values()) queue.delete(id); }
+  function matchQueue(mode, trigger) {
+    const queue = queues.get(mode), time = now();
+    for (const [id,entry] of queue) if (time-entry.seen>15000 || !available(id)) queue.delete(id);
+    while (queue.size>=2) {
+      const ids = [...queue.keys()];
+      const eligible = ids.filter(id=>time-queue.get(id).joined>=queueWindow);
+      if (!eligible.length) break;
+      const first = eligible[0];
+      const candidates = ids.filter(id=>id!==first);
+      const second = candidates[choose(candidates.length)];
+      const match = start(first,second,mode,mode==='equal');
+      putMatch(match);
+      unqueue(first);
+      unqueue(second);
+      if (trigger===first || trigger===second) return match;
+    }
+    return null;
+  }
   function commit(update) {
     if (snapshotFile) {
       const tmp = snapshotFile + '.tmp';
@@ -119,10 +147,32 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
       res.writeHead(200,{'content-type':contentType,'content-security-policy':"default-src 'self'; object-src 'none'; frame-ancestors 'none'",'x-content-type-options':'nosniff'});
       return res.end(fs.readFileSync(path.join(__dirname,'../dev/arena',file)));
     }
+    if (req.method==='POST' && ['/register','/login'].includes(pathname)) {
+      const time = now();
+      if (time-authWindow>=60000) { authWindow=time; attempts=0; }
+      if (pendingAuth>=2 || attempts>=40) return send(429,{reason:'auth-busy'});
+      attempts++;
+      pendingAuth++;
+      try {
+        const credentials = await readCredentials(req);
+        if (!credentials) return send(400,{reason:'invalid-credentials'});
+        const {name,password} = credentials;
+        const accounts = db.accounts || {};
+        const account = Object.hasOwn(accounts,name) ? accounts[name] : null;
+        if (pathname==='/login') {
+          if (!(await verifyPassword(password,account))) return send(401,{reason:'invalid-login'});
+          return send(200,issueSession(account.id));
+        }
+        if (account) return send(409,{reason:'username-taken'});
+        const secret = await hashPassword(password);
+        if (Object.hasOwn(db.accounts||{},name)) return send(409,{reason:'username-taken'});
+        const id = randomUUID();
+        return send(201,issueSession(id,{accounts:{...db.accounts,[name]:{id,...secret}}}));
+      } finally { pendingAuth--; }
+    }
     if (req.method==='POST' && pathname==='/sessions') {
-      const token = randomBytes(24).toString('hex'),id = randomUUID();
-      commit({players:{...db.players,[token]:id}});
-      return send(201,{token,id});
+      if (external) return send(404,{reason:'registration-required'});
+      return send(201,issueSession(randomUUID()));
     }
     const token = req.headers['x-psr-session'] || /^Bearer ([a-f0-9]{48})$/.exec(req.headers.authorization||'')?.[1];
     const id = typeof token==='string' && /^[a-f0-9]{48}$/.test(token) && Object.hasOwn(db.players,token) ? db.players[token] : null;
@@ -144,21 +194,42 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
       if (!owner || owner===id || !available(owner) || !available(id)) return send(409,{reason:'invite-unavailable'});
       const m = start(owner,id,entry.mode),invites = {...db.invites};
       delete invites[code];
-      putMatch(m,{invites,waiting:[owner,id].includes(db.waiting)?null:db.waiting});
+      putMatch(m,{invites});
+      unqueue(owner);
+      unqueue(id);
       return send(201,view(m,id));
     }
-    if (req.method==='POST' && pathname==='/queue') {
-      if (!available(id)) return send(409,{reason:'match-active'});
-      if (db.waiting && db.waiting!==id && available(db.waiting)) {
-        const m = start(db.waiting,id,'equal',true);
-        putMatch(m,{waiting:null});
-        return send(201,view(m,id));
-      }
-      commit({waiting:id});
-      return send(202,{waiting:true});
+    if (req.method==='POST' && pathname==='/logout') {
+      const players = {...db.players};
+      delete players[token];
+      commit({players});
+      unqueue(id);
+      return send(200,{ok:true});
     }
-    if (req.method==='DELETE' && pathname==='/queue') {
-      if (db.waiting===id) commit({waiting:null});
+    if (pathname==='/queue' && req.method==='POST') {
+      if (!available(id)) return send(409,{reason:'match-active'});
+      const mode = url.searchParams.get('mode') || 'equal';
+      if (!queues.has(mode)) return send(400,{reason:'mode'});
+      const queue = queues.get(mode), joined = queue.get(id)?.joined ?? now();
+      unqueue(id);
+      queue.set(id,{joined,seen:now()});
+      const match = matchQueue(mode,id);
+      return match ? send(201,view(match,id)) : send(202,{waiting:true,mode});
+    }
+    if (pathname==='/queue' && req.method==='DELETE') {
+      unqueue(id);
+      return send(200,{waiting:false});
+    }
+    if (pathname==='/queue' && req.method==='GET') {
+      for (const [mode,queue] of queues) {
+        const entry = queue.get(id);
+        if (!entry) continue;
+        if (now()-entry.seen>15000) { queue.delete(id); break; }
+        entry.seen=now();
+        const match = matchQueue(mode,id);
+        if (match) return send(200,{waiting:false,match:view(match,id)});
+        return send(200,{waiting:queue.has(id),mode});
+      }
       return send(200,{waiting:false});
     }
     if (req.method==='GET' && pathname==='/matches') {
@@ -188,6 +259,7 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
       }
       raw += chunk;
     }
+    if (db.players[token]!==id) return send(401,{reason:'session-required'});
     // Read the current revision after the request body arrives.
     expire();
     const outcome = protocol.apply(db.matches[matchId],id,raw,now());
@@ -202,7 +274,7 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
   }));
   // Trusted server time is applied on every authorized request and while idle.
   const timer = setInterval(()=>{
-    try { expire(); } catch (error) { console.error('Arena timer could not save:',error.message); }
+    try { expire(); for (const mode of queues.keys()) matchQueue(mode); } catch (error) { console.error('Arena timer could not save:',error.message); }
   },1000);
   timer.unref();
   server.on('close',()=>clearInterval(timer));

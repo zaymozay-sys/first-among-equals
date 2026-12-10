@@ -6,14 +6,22 @@
 <link rel="stylesheet" href="/arena.css">
 <main>
   <h1>Арена героев</h1>
-  <section id="lobby">
+  <form id="account" hidden>
+    <label>Логин <input id="username" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_\-]+"></label>
+    <label>Пароль <input id="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128"></label>
+    <button type="submit" value="login">Войти</button>
+    <button type="submit" value="register">Зарегистрироваться</button>
+    <p>Логин из 3–24 латинских букв, цифр, дефисов или подчёркиваний. Пароль от 12 символов.</p>
+  </form>
+  <section id="lobby" hidden>
     <label>Режим <select id="mode"><option value="equal">Арена равных</option><option value="champion">Путь чемпиона</option></select></label>
     <button id="invite">Создать приглашение</button>
     <label>Код приглашения <input id="code" autocomplete="off"></label>
     <button id="join">Войти</button>
-    <button id="queue">Встать в очередь равных</button>
+    <button id="queue">Найти бой</button>
     <button id="leave">Покинуть очередь</button>
     <output id="invitation"></output>
+    <button id="logout">Выйти из аккаунта</button>
   </section>
   <section id="match" hidden>
     <h2 id="match-title"></h2>

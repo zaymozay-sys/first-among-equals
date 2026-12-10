@@ -5,7 +5,7 @@ const colors = ['sapphire','ruby','emerald','onyx'];
 const names = ['Сапфир','Рубин','Изумруд','Обсидиан'];
 let token = sessionStorage.getItem('psr-test-arena-session');
 let matchId = sessionStorage.getItem('psr-test-arena-match');
-let snapshot, selected, busy = false;
+let snapshot, selected, waiting = false, busy = false;
 
 async function request(url, method='GET', body) {
   const headers = token ? {'X-PSR-Session':token} : {};
@@ -17,6 +17,7 @@ async function request(url, method='GET', body) {
 function render(view) {
   if (snapshot?.revision !== view.revision) selected = null;
   snapshot = view;
+  waiting = false;
   matchId = view.matchId;
   sessionStorage.setItem('psr-test-arena-match',matchId);
   $('lobby').hidden = true;
@@ -64,7 +65,10 @@ async function act(operation) {
   if (busy) return;
   busy = true;
   try { await operation(); }
-  catch (error) { $('status').textContent = 'Действие не выполнено: '+error.message; }
+  catch (error) {
+    const labels = {'invalid-login':'Неверный логин или пароль.','username-taken':'Этот логин занят.','invalid-credentials':'Проверьте формат логина и длину пароля.','auth-busy':'Слишком много попыток. Повторите через минуту.'};
+    $('status').textContent = labels[error.message] || 'Действие не выполнено: '+error.message;
+  }
   finally { busy = false; }
 }
 async function poll() {
@@ -74,7 +78,13 @@ async function poll() {
     return;
   }
   const active = (await request('/matches')).find(match=>!match.result);
-  if (active) render(active);
+  if (active) { render(active); return; }
+  if (waiting) {
+    const queue = await request('/queue');
+    if (queue.match) { render(queue.match); return; }
+    waiting = queue.waiting;
+    $('status').textContent = waiting ? 'Поиск соперника…' : 'Поиск завершён. Чтобы повторить, нажмите «Найти бой».';
+  }
 }
 $('invite').onclick = () => act(async()=>{
   const {code} = await request('/invites?mode='+$('mode').value,'POST');
@@ -82,11 +92,11 @@ $('invite').onclick = () => act(async()=>{
 });
 $('join').onclick = () => act(async()=>render(await request('/invites/'+encodeURIComponent($('code').value.trim()),'POST')));
 $('queue').onclick = () => act(async()=>{
-  const response = await request('/queue','POST');
-  if (response.waiting) $('status').textContent = 'Ожидание соперника…';
+  const response = await request('/queue?mode='+$('mode').value,'POST');
+  if (response.waiting) { waiting=true; $('status').textContent = 'Поиск соперника…'; }
   else render(response);
 });
-$('leave').onclick = () => act(async()=>{ await request('/queue','DELETE'); $('status').textContent = 'Очередь покинута.'; });
+$('leave').onclick = () => act(async()=>{ await request('/queue','DELETE'); waiting=false; $('status').textContent = 'Очередь покинута.'; });
 $('resign').onclick = () => act(async()=>render(await request(endpoint()+'/resign','POST')));
 $('lobby-back').onclick = () => {
   matchId = null;
@@ -96,19 +106,40 @@ $('lobby-back').onclick = () => {
   $('lobby').hidden = false;
   $('status').textContent = '';
 };
-act(async()=>{
-  if (token) {
-    try { await poll(); }
-    catch (error) {
-      if (error.status!==401) throw error;
-      token = null;
-      matchId = null;
-      sessionStorage.removeItem('psr-test-arena-match');
-    }
-  }
-  if (!token) {
-    ({token}=await request('/sessions','POST'));
+function showAccount() {
+  token = null;
+  matchId = null;
+  snapshot = null;
+  waiting = false;
+  sessionStorage.removeItem('psr-test-arena-session');
+  sessionStorage.removeItem('psr-test-arena-match');
+  $('match').hidden = true;
+  $('lobby').hidden = true;
+  $('account').hidden = false;
+}
+$('account').onsubmit = event => {
+  event.preventDefault();
+  act(async()=>{
+    const mode = event.submitter?.value==='register'?'register':'login';
+    const password = $('password').value;
+    $('password').value = '';
+    ({token} = await request('/'+mode,'POST',{username:$('username').value,password}));
     sessionStorage.setItem('psr-test-arena-session',token);
-  }
+    $('account').hidden=true;
+    $('lobby').hidden=false;
+    $('status').textContent='';
+    await poll();
+  });
+};
+$('logout').onclick = () => act(async()=>{ await request('/logout','POST'); showAccount(); $('status').textContent=''; });
+act(async()=>{
+  if (!token) { showAccount(); return; }
+  try { await poll(); if (!snapshot) $('lobby').hidden=false; }
+  catch (error) { if (error.status===401) showAccount(); else throw error; }
 });
-setInterval(()=>{if(token && (!snapshot?.result || !$('lobby').hidden)) act(poll);},750);
+setInterval(()=>{
+  if(token && !snapshot?.result) act(async()=>{
+    try { await poll(); }
+    catch (error) { if(error.status===401) showAccount(); else throw error; }
+  });
+},750);
