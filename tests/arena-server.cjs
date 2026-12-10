@@ -166,6 +166,20 @@ const {createArenaServer} = require('../src/arena-server.cjs');
       assert.equal(await active.locator('#status').textContent(),'Поражение');
       await Promise.all(ui.map(page=>page.close()));
     }
+    assert.throws(()=>createArenaServer({externalOrigin:'http://arena.example',snapshotFile}),/HTTPS/);
+    assert.throws(()=>createArenaServer({externalOrigin:'https://arena.example'}),/persistent snapshot/);
+    await stop();
+    server = createArenaServer({snapshotFile,externalOrigin:'https://arena.example'});
+    await new Promise(resolve=>server.listen(port,'127.0.0.1',resolve));
+    const viaProxy = origin => new Promise((resolve,reject)=>{
+      require('node:http').get(base+'/matches',{headers:{host:'arena.example',origin,'x-psr-session':a}},response=>{
+        response.resume();
+        resolve(response.statusCode);
+      }).on('error',reject);
+    });
+    assert.equal(await viaProxy('https://arena.example'),200);
+    assert.equal(await viaProxy('https://other.example'),403);
+    assert.equal((await fetch(base+'/matches')).status,403);
     console.log('Arena HTTP: invitation, two clients, all turns, duplicate handling, restart, queue, timeout and resignation passed.');
   } finally {
     await browser?.close();

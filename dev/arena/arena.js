@@ -8,7 +8,7 @@ let matchId = sessionStorage.getItem('psr-test-arena-match');
 let snapshot, selected, busy = false;
 
 async function request(url, method='GET', body) {
-  const headers = token ? {authorization:'Bearer '+token} : {};
+  const headers = token ? {'X-PSR-Session':token} : {};
   const response = await fetch(url,{method,headers,body:body&&JSON.stringify(body)});
   const data = await response.json();
   if (!response.ok) throw Object.assign(new Error(data.reason),{status:response.status});

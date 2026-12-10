@@ -11,7 +11,11 @@ const {MAX_BYTES,createProtocol} = require('../vendor/game-core/src/protocol.cjs
 
 const randomSeed = () => randomBytes(4).readUInt32LE();
 
-function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {}) {
+function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, externalOrigin} = {}) {
+  const external = externalOrigin ? new URL(externalOrigin) : null;
+  if (external && (external.protocol!=='https:'||external.origin!==externalOrigin||!snapshotFile)) {
+    throw new TypeError('Use an exact HTTPS origin and a persistent snapshot for the closed arena');
+  }
   const {hero, pvp} = createDevelopmentRules();
   const withRewards = method => (state,cmd,time) => {
     const out = pvp[method](state,cmd,time);
@@ -103,9 +107,10 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
       res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});
       res.end(JSON.stringify(data));
     };
-    const authority = '127.0.0.1:'+server.address().port;
+    const authority = external?.host || '127.0.0.1:'+server.address().port;
+    const origin = external?.origin || 'http://'+authority;
     if (req.headers.host!==authority || req.headers['sec-fetch-site']==='cross-site' ||
-        (req.headers.origin && req.headers.origin!=='http://'+authority)) return send(403,{reason:'origin'});
+        (req.headers.origin && req.headers.origin!==origin)) return send(403,{reason:'origin'});
     const url = new URL(req.url,'http://localhost'), pathname = url.pathname;
     const preview = {'/':['text/html','index.html'],'/arena.js':['text/javascript','arena.js'],'/arena.css':['text/css','arena.css']};
     const asset = /^\/gems\/(sapphire|ruby|emerald|onyx)\.webp$/.exec(pathname);
@@ -119,8 +124,8 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
       commit({players:{...db.players,[token]:id}});
       return send(201,{token,id});
     }
-    const token = req.headers.authorization?.replace(/^Bearer /,'');
-    const id = token && Object.hasOwn(db.players,token) ? db.players[token] : null;
+    const token = req.headers['x-psr-session'] || /^Bearer ([a-f0-9]{48})$/.exec(req.headers.authorization||'')?.[1];
+    const id = typeof token==='string' && /^[a-f0-9]{48}$/.test(token) && Object.hasOwn(db.players,token) ? db.players[token] : null;
     if (!id) return send(401,{reason:'session-required'});
     expire();
     if (req.method==='GET' && pathname==='/champion') return send(200,champion(id));
@@ -204,6 +209,6 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed} = {
   return server;
 }
 
-if (require.main===module) createArenaServer({snapshotFile:process.env.PSR_TEST_ARENA_SNAPSHOT})
+if (require.main===module) createArenaServer({snapshotFile:process.env.PSR_TEST_ARENA_SNAPSHOT,externalOrigin:process.env.PSR_TEST_ARENA_ORIGIN})
   .listen(Number(process.env.PSR_TEST_ARENA_PORT||8091),'127.0.0.1');
 module.exports = {createArenaServer};

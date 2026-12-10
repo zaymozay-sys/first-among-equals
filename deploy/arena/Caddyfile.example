@@ -1,0 +1,9 @@
+{$PSR_ARENA_DOMAIN} {
+	basic_auth {
+		host {$PSR_ARENA_HOST_HASH}
+		tester {$PSR_ARENA_TESTER_HASH}
+	}
+	reverse_proxy 127.0.0.1:8091 {
+		header_up -Authorization
+	}
+}
