@@ -12,7 +12,7 @@ const {createArenaServer} = require('../src/arena-server.cjs');
   let clock = 1000, server, base, port = 0, browser;
   const tabs = new Map();
   async function start(options={}) {
-    server = createArenaServer({snapshotFile,now:()=>clock,seed:()=>2,queueWindow:0,...options});
+    server = createArenaServer({snapshotFile,now:()=>clock,seed:()=>2,queueWindow:0,lobbyDirectory:process.env.PSR_TEST_ARENA_LOBBY,...options});
     await new Promise(resolve=>server.listen(port,'127.0.0.1',resolve));
     port = server.address().port;
     base = 'http://127.0.0.1:'+port;
@@ -147,7 +147,23 @@ const {createArenaServer} = require('../src/arena-server.cjs');
     if (browser) {
       const ui = await Promise.all([browser.newPage({viewport:{width:1440,height:900}}),
         browser.newPage({viewport:{width:390,height:900}})]);
-      await Promise.all(ui.map(page=>page.goto(base+'/')));
+      if (process.env.PSR_TEST_ARENA_LOBBY) {
+        for (const page of ui) {
+          await page.goto(base+'/game/');
+          await page.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached'});
+          await page.locator('#arena-hero').click();
+          await page.locator('#psr-online-equal').click();
+          await page.waitForURL('**/?mode=equal');
+          assert.equal(await page.locator('#mode').inputValue(),'equal');
+          await page.locator('#main-lobby').click();
+          await page.waitForURL('**/game/');
+          await page.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached'});
+          await page.locator('#arena-hero').click();
+          await page.locator('#psr-online-champion').click();
+          await page.waitForURL('**/?mode=champion');
+          assert.equal(await page.locator('#mode').inputValue(),'champion');
+        }
+      } else await Promise.all(ui.map(page=>page.goto(base+'/')));
       for (const [i,page] of ui.entries()) {
         await page.locator('#username').fill('browser-test-'+i);
         await page.locator('#password').fill('test-password-2026');
@@ -155,9 +171,12 @@ const {createArenaServer} = require('../src/arena-server.cjs');
         await page.locator('#queue').waitFor();
       }
       await ui[0].locator('#queue').click();
-      await ui[0].waitForFunction(()=>document.querySelector('#status').textContent==='Поиск соперника…');
+      await ui[0].locator('#status').filter({hasText:'Поиск соперника…'}).waitFor();
       await ui[1].locator('#queue').click();
-      for (const page of ui) await page.locator('#board button').first().waitFor();
+      for (const page of ui) {
+        await page.locator('#board button').first().waitFor();
+        assert.match(await page.locator('#turn-clock').textContent(),/До конца хода: \d+ с/);
+      }
       const active = await ui[0].locator('#board button').first().isEnabled()?ui[0]:ui[1];
       await active.locator('#board button').nth(16).click();
       await active.locator('#board button').nth(17).click();
@@ -166,6 +185,11 @@ const {createArenaServer} = require('../src/arena-server.cjs');
       await active.reload();
       await active.locator('#items button').first().waitFor();
       assert.equal(await active.locator('#items').textContent(),inventory);
+      const matchRequest = /\/matches\/[a-z0-9-]+$/;
+      await active.route(matchRequest,route=>route.abort());
+      await active.locator('#status').filter({hasText:'Связь потеряна'}).waitFor();
+      await active.unroute(matchRequest);
+      await active.locator('#status').filter({hasText:/^(Ваш ход|Ход соперника)$/}).waitFor();
       const restored = await browser.newPage();
       await restored.goto(base+'/');
       await restored.locator('#username').fill('browser-test-'+ui.indexOf(active));

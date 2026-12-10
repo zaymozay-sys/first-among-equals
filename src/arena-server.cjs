@@ -6,13 +6,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createDevelopmentRules} = require('./development-rules.cjs');
 const {hashPassword,verifyPassword,readCredentials} = require('./arena-accounts.cjs');
+const {createLobbyHandler} = require('./arena-lobby.cjs');
 const rewards = require('./match-rewards.cjs');
 const {createBattleRng} = require('../vendor/game-core/src/rng.cjs');
 const {MAX_BYTES,createProtocol} = require('../vendor/game-core/src/protocol.cjs');
 
 const randomSeed = () => randomBytes(4).readUInt32LE();
 
-function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, externalOrigin, queueWindow=2500, choose=randomInt} = {}) {
+function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, externalOrigin, queueWindow=2500, choose=randomInt, lobbyDirectory} = {}) {
+  const lobby = lobbyDirectory ? createLobbyHandler(lobbyDirectory) : null;
   const external = externalOrigin ? new URL(externalOrigin) : null;
   if (external && (external.protocol!=='https:'||external.origin!==externalOrigin||!snapshotFile)) {
     throw new TypeError('Use an exact HTTPS origin and a persistent snapshot for the closed arena');
@@ -128,7 +130,7 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
   function view(m,id) {
     const data = protocol.view(m,id);
     if (!data) return null;
-    return {...data,mode:m.mode||'equal',legalMoves:data.you===data.turn?pvp.legalMoves(m.state):[]};
+    return {...data,serverNowMs:now(),mode:m.mode||'equal',legalMoves:data.you===data.turn?pvp.legalMoves(m.state):[]};
   }
   async function handle(req,res) {
     const send = (status,data) => {
@@ -140,6 +142,10 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
     if (req.headers.host!==authority || req.headers['sec-fetch-site']==='cross-site' ||
         (req.headers.origin && req.headers.origin!==origin)) return send(403,{reason:'origin'});
     const url = new URL(req.url,'http://localhost'), pathname = url.pathname;
+    if (lobby && req.method==='GET' && (pathname==='/game'||pathname.startsWith('/game/'))) {
+      return lobby(pathname,res);
+    }
+    if (pathname==='/arena-config' && req.method==='GET') return send(200,{lobby:!!lobby});
     const preview = {'/':['text/html','index.html'],'/arena.js':['text/javascript','arena.js'],'/arena.css':['text/css','arena.css']};
     const asset = /^\/gems\/(sapphire|ruby|emerald|onyx)\.webp$/.exec(pathname);
     if (req.method==='GET' && (Object.hasOwn(preview,pathname)||asset)) {
@@ -281,6 +287,6 @@ function createArenaServer({snapshotFile, now = Date.now, seed = randomSeed, ext
   return server;
 }
 
-if (require.main===module) createArenaServer({snapshotFile:process.env.PSR_TEST_ARENA_SNAPSHOT,externalOrigin:process.env.PSR_TEST_ARENA_ORIGIN})
+if (require.main===module) createArenaServer({snapshotFile:process.env.PSR_TEST_ARENA_SNAPSHOT,externalOrigin:process.env.PSR_TEST_ARENA_ORIGIN,lobbyDirectory:process.env.PSR_TEST_ARENA_LOBBY})
   .listen(Number(process.env.PSR_TEST_ARENA_PORT||8091),'127.0.0.1');
 module.exports = {createArenaServer};

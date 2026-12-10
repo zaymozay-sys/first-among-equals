@@ -1,0 +1,38 @@
+name: PSR closed arena integration
+on:
+  push:
+    branches: [work/arena-automated-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 5bda30155ab0fb05080250c3380ac970b4e69de1
+          path: original-preview-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: 0fa804358003972b61193e509531a6ed139d83f3
+          path: upstream-hm
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install Pillow==11.3.0
+      - run: npm install --no-save --package-lock=false playwright-core@1.51.1
+      - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: node tests/arena-board-parity.cjs upstream-hm
+      - run: npm run test:arena
+        env:
+          PSR_ARENA_BROWSER: '1'
+          PSR_TEST_ARENA_LOBBY: original-preview-source/original-battle-dist
