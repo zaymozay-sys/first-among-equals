@@ -90,7 +90,7 @@ assert.equal(state.fighters.left.elx.defense.left,1);
 state = skip(skip(state));
 assert.equal(state.fighters.left.elx.defense,undefined);
 assert.equal(state.fighters.left.stats.defense,first.fighters.left.stats.defense);
-// A natural extra action still spends one action of the actor's effects.
+// A natural extra action retains one-turn effects until control passes.
 state = item(start(),'power:1').state;
 function bonusAction(state) {
   for (const move of arena.legalMoves(state)) {
@@ -101,13 +101,16 @@ function bonusAction(state) {
 }
 let swap = bonusAction(state);
 assert.equal(swap.state.turn,'left');
-assert.equal(swap.state.fighters.left.elx.power,undefined);
-assert.equal(swap.state.fighters.left.elxPct,0);
+assert.equal(swap.state.fighters.left.elx.power.left,1);
+assert.ok(swap.state.fighters.left.elxPct>0);
+assert.equal(skip(swap.state).fighters.left.elx.power,undefined);
 assert.equal(swap.state.fighters.left.psrUsed,false);
 state = item(start(),'storm@1').state;
 swap = bonusAction(state);
-assert.equal(swap.state.fighters.left.magic,false);
-assert.equal(swap.state.fighters.left.stormMult,0);
+assert.equal(swap.state.fighters.left.magic,true);
+assert.ok(swap.state.fighters.left.stormMult>0);
+assert.equal(skip(swap.state).fighters.left.magic,false);
+assert.equal(skip(swap.state).fighters.left.stormMult,0);
 state = item(start(),'scrollvenom@1').state;
 assert.ok(state.fighters.left.stats.venom>first.fighters.left.stats.venom);
 for (let i=0;i<3;i++) state=skip(skip(state));

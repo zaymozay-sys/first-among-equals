@@ -20,17 +20,17 @@ function rebuildElixirStats(fighter) {
   fighter.elxPct = elixirs.activePct(fighter.elx);
 }
 
-function tick(fighter,clock) {
+function tick(fighter,clock,retained=false) {
   let changed = false;
   for (const [kind,effect] of Object.entries(fighter.elx)) {
-    if (RULES[kind]?.clock!==clock) continue;
+    if (RULES[kind]?.clock!==clock || (retained&&clock==='own'&&RULES[kind].turns===1)) continue;
     if (--effect.left>0) continue;
     delete fighter.elx[kind];
     changed = true;
   }
   if (changed) rebuildElixirStats(fighter);
   for (const [kind,effect] of Object.entries(fighter.psrScrolls||{})) {
-    if (RULES[kind].clock!==clock || --effect.left>0) continue;
+    if (RULES[kind].clock!==clock || (retained&&clock==='own'&&RULES[kind].turns===1) || --effect.left>0) continue;
     for (const [stat,[value,temp]] of Object.entries(scrollStats[kind]||{})) {
       fighter.stats[stat] -= effect[value];
       fighter[temp] -= effect[value];
@@ -83,7 +83,7 @@ function createArenaCombatRules(core) {
     for (const [kind,effect] of Object.entries(next.elx)) effect.left=before.elx[kind].left;
     const completed = out.events.some(e=>e.kind==='turn' || e.kind==='extra');
     if (completed) {
-      tick(next,'own');
+      tick(next,'own',out.state.turn===actor);
       tick(opponent,'opponent');
       next.psrUsed = false;
       next.itemsUsed = {};
