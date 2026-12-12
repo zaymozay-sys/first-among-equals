@@ -24,16 +24,16 @@ jobs:
       - run: npm run test:browser
       - run: npm run build:preview
       - run: npm run test:preview
-      # Keep the existing alpha at / and publish only the reviewed original-client candidate in a subdirectory.
+      # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: 198b17335a321f74e31e4b4b3392b2689cacbc08
+          ref: e5c8f2bee13bb90552a3cbda8020b01dd95a1153
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: zaymozay-sys/world-in-pieces
-          ref: 24c0eb1fbe553fc38f79877c79a930469daa269e
+          ref: 5d90b869731da67bfa0889d2c0a0f8f772b20537
           path: upstream-hm
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -45,12 +45,22 @@ jobs:
         working-directory: original-preview-source
       - run: node tests/hunt-armory-enhancements.cjs
         working-directory: original-preview-source
+      - run: node tests/hunt-296.cjs
+        working-directory: original-preview-source
       - run: node tests/pages-original-preview.cjs
         env:
           PREVIEW_ORIGINAL_DIR: original-preview-source/original-battle-dist
       - run: |
+          mv preview-dist legacy-dist
           mkdir -p preview-dist/preview-original
+          mv legacy-dist preview-dist/legacy
+          cp -a original-preview-source/original-battle-dist/. preview-dist/
+          sha256sum preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js | sed 's@preview-dist/@@' > live.sha256
           cp -a original-preview-source/original-battle-dist/. preview-dist/preview-original/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-checksums
+          path: live.sha256
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -69,3 +79,21 @@ jobs:
       - name: Deploy tested browser alpha
         id: deployment
         uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: live-checksums
+      - name: Verify published HTML and hunt scripts
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for i in {1..12}; do
+            ok=1
+            for file in index.html psr-battle-host.js psr-hunt-map.js; do
+              route="$file"
+              if [ "$file" = index.html ]; then route=""; fi
+              curl --fail --silent --show-error --location --max-time 15 "${URL%/}/$route?check=$GITHUB_SHA-$i" -o "$file" || ok=0
+            done
+            if [ "$ok" = 1 ] && sha256sum -c live.sha256; then exit 0; fi
+            sleep 10
+          done
+          exit 1
