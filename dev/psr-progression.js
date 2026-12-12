@@ -19,6 +19,10 @@ const HuntRules=(()=>{
   }
   return {progress:result,bonus};
  }
- return {xp,challenges};
+ // Input is the validated, unique list before the victory.
+ function lineBonus(levels=[],target,max){
+  return levels.length===max-1&&!levels.includes(target)?500:0;
+ }
+ return {xp,challenges,lineBonus};
 })();
 if(typeof module!=='undefined')module.exports=HuntRules;

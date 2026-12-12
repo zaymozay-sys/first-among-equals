@@ -140,9 +140,13 @@
    if(!dev)own(id);
    return {hero,ticket};},
   award(id,xpBefore,winsBefore,amount,max,battleId,item=null,loot=null,encounter=null){const v=readProgress();if(!v||(!dev&&v.activeBattle!==battleId)||v.id!==id||v.xp!==xpBefore||v.wins!==winsBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};if(!dev){const items=cleanHuntItems(v.items,v);if(item&&items.length<500&&item.uid==='hunt-'+battleId&&!items.some(i=>i.uid===item.uid)){const clean=cleanHuntItems([item],v)[0];if(clean)items.push(clean);}next.items=items;
+   next.lineBonus=0;
    if(encounter&&Object.hasOwn(Bestiary.MONSTERS,encounter.id)&&Number.isInteger(encounter.level)&&encounter.level>=1&&encounter.level<=Hero.MAX_LEVEL){
     const routes=cleanRouteWins(v.routeWins),levels=routes[encounter.id]||[];
-    if(loot&&!levels.includes(encounter.level))loot={...loot,coins:loot.coins+PSRFirstBonus(encounter.level)};
+    if(loot&&!levels.includes(encounter.level)){
+     next.lineBonus=HuntRules.lineBonus(levels,encounter.level,Hero.MAX_LEVEL);
+     loot={...loot,coins:loot.coins+PSRFirstBonus(encounter.level)+next.lineBonus};
+    }
     routes[encounter.id]=[...new Set([...levels,encounter.level])].sort((a,b)=>a-b);
     next.routeWins=routes;
     const entry=v.stats?.[encounter.id]||{};

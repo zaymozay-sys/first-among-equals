@@ -54,6 +54,26 @@ const {chromium}=require('playwright-core');
   await p.click('#psr-hunt-map-from-catalog');
   await p.getByRole('button',{name:'Ближайшая непройденная станция'}).click();
   assert.match(await p.textContent('.psr-route-map output'),/уровень 2 ·/);
+  // The final missing station can be anywhere, including below the elite levels.
+  const win=({start,end})=>{
+   const s=PSRProgressStore;
+   let result;
+   for(let level=start;level>=end;level--){
+    const target={id:'rat',level},t=s.issue('monster',target),h=s.claim(t).hero;
+    const before=s.materials().coins;
+    const award=()=>s.award(h.id,h.xp,h.wins,0,1000,t,null,{coins:1,resources:[]},target);
+    const r=award();
+    if(award()!==null)throw Error('Replayed ticket');
+    result=[r.lineBonus,s.materials().coins-before-r.challengeBonus,s.routeWins().rat.length];
+    if(level>2&&r.lineBonus)throw Error('Premature bonus');
+   }
+   return result;
+  };
+  await p.evaluate(win,{start:100,end:3});
+  assert.match(await p.evaluate(()=>PSRHuntPreview('rat',2,false)),/За всю линию/);
+  assert.deepEqual(await p.evaluate(win,{start:2,end:2}),[500,511,100]);
+  await p.reload();await p.waitForSelector('#arena-monster');
+  assert.deepEqual(await p.evaluate(win,{start:2,end:2}),[0,1,100]);
   assert.deepEqual(errors,[]);
   console.log('Backup, awards, rollover, records, search and nearest station passed');
  }finally{await browser.close();}

@@ -50,7 +50,8 @@ function PSRHuntPreview(id,level,won){
  const baseXp=Hero.xpReward(Bestiary.MONSTERS[id],Tiers.tierOfLevel(level),hero,level);
  const xp=HuntRules.xp(baseXp,hero,level,Hero.levelOf(profile?.xp||0).need);
  const difficulty=level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
- return (level%10===0?'★ Элита · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %'+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)));
+ const bonus=HuntRules.lineBonus(PSRProgressStore.routeWins()[id],level,Hero.MAX_LEVEL);
+ return (level%10===0?'★ Элита · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %'+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
 }
 function PSRNextFight(panel){
  const target=PSRProgressBattle?.nextTarget;
@@ -111,6 +112,7 @@ function PSRProgressReward(){
  if(it&&it.rarity!=='common')setTimeout(()=>Sound.rare(),900);
  const lines=[(PSRDev?'Зачётный бой: опыт +':'Путь охотника: опыт +')+gained];
  if(encounter&&!PSRDev&&next.challengeBonus)lines.push('Задания выполнены · +'+MonsterArt.moneyHtml(next.challengeBonus));
+ if(!PSRDev&&next.lineBonus)lines.push('Все уровни пройдены · '+monster.name+' · +'+MonsterArt.moneyHtml(next.lineBonus));
  if(first)lines.push('Первая победа: +'+MonsterArt.moneyHtml(PSRFirstBonus(right.lvl)));
  if(!PSRDev&&encounter&&right.lvl<Hero.MAX_LEVEL)b.nextTarget={id:monsterId,level:right.lvl+1};
  if(to>level)lines.push('<b class="lvlup">Новый уровень: '+to+'</b>');
