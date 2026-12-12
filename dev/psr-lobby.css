@@ -232,3 +232,20 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
 
 #psr-lobby .psr-route-filter input[type=checkbox]{appearance:auto;flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:#e5b967}
 #psr-lobby .psr-route-filter{width:auto;min-width:0;min-height:36px}
+
+#psr-lobby .psr-mobile-hall-art,#psr-lobby .psr-mobile-hall-title{display:none}
+#psr-lobby .psr-hunt-cover #psr-hunt-map-from-catalog{display:block;margin:0 0 10px}
+#psr-lobby .psr-hunt-feature{position:fixed;inset:auto;left:var(--encounter-x,50vw);top:var(--encounter-y,50dvh);transform:translate(-50%,-50%);margin:0;width:min(720px,calc(var(--encounter-width,100vw) - 24px));max-height:calc(var(--encounter-height,100dvh) - 24px)}
+@media (max-width:700px) and (orientation:portrait), (max-width:1100px) and (pointer:coarse) and (orientation:portrait){
+ #psr-lobby #psr-arena-hall:has(.psr-public-scene){padding:0;background:#211610}
+ #psr-lobby #psr-public-content .psr-public-scene{isolation:isolate;width:100%;max-width:none;min-height:100dvh;align-content:end;grid-template-columns:minmax(0,1fr);gap:8px;padding:clamp(280px,49dvh,520px) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ #psr-lobby .psr-public-scene .psr-mobile-hall-art{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;z-index:-2}
+ #psr-lobby .psr-public-scene::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 36%,#21161033 49%,#211610ec 80%)}
+ #psr-lobby .psr-public-scene .psr-mobile-hall-title{display:block;margin:0 0 8px;text-align:center;color:#fff0c8;font:700 clamp(23px,6.6vw,36px)/1.08 Georgia,serif;text-shadow:0 2px 6px #160c06,0 1px 18px #090503}
+ #psr-lobby .psr-public-scene .psr-scene-hit{min-height:47px!important;border:2px solid #d5ad66!important;background:linear-gradient(#785330,#301a12)!important}
+ #psr-lobby .psr-public-scene #arena-monster{background:linear-gradient(#405b69,#16242d)!important}
+ #psr-lobby .psr-public-scene .psr-hit-label{padding:10px 6px;background:none;color:#fff1cc;font:700 clamp(16px,4.7vw,22px)/1.15 Georgia,serif}
+ #psr-lobby .psr-public-scene.psr-mobile-art-failed .psr-mobile-hall-art{visibility:hidden}
+ #psr-lobby .psr-public-scene #psr-bottom-nav{gap:4px;padding:0}
+ #psr-lobby .psr-public-scene #psr-bottom-nav button{min-height:40px;padding:3px 1px}
+}

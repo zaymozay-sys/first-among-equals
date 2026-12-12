@@ -1,14 +1,14 @@
 {
   "repository": "zaymozay-sys/world-in-pieces",
-  "commit": "0fa804358003972b61193e509531a6ed139d83f3",
+  "commit": "24c0eb1fbe553fc38f79877c79a930469daa269e",
   "files": {
     "dev/original-hm/index.html": {
       "source": "index.html",
-      "blob": "92a05e0cd3b418c7a159da5ed81cdacfb1d2e160"
+      "blob": "4711a4853f26ea2cb7cb4b368172ee4d1a9dd07e"
     },
     "dev/original-hm/js/game.js": {
       "source": "js/game.js",
-      "blob": "f4c1cbb6ecf024b544b2f49cf5c43e1a2f511519"
+      "blob": "aaec5f10b2f28e89c7703e19c48500f3105ce6d7"
     },
     "dev/original-hm/js/settings.js": {
       "source": "js/settings.js",
@@ -32,7 +32,15 @@
     },
     "css/battle-dock.css": {
       "source": "css/battle-dock.css",
-      "blob": "8b15a485408bc572372762e3a347ce14c3c7bd35"
+      "blob": "df7f92003b26002d73f11af67224a0b6fff6c0b9"
+    },
+    "css/style.css": {
+      "source": "css/style.css",
+      "blob": "ab98f4a83b1e03a78b99d4f3013fd6c027895480"
+    },
+    "css/ui-theme.css": {
+      "source": "css/ui-theme.css",
+      "blob": "44601bfeb76727ee62d5d31e429df00d24a3e800"
     }
   },
   "purpose": "Read-only original battle client baseline; not deployed.",

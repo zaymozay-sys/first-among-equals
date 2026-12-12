@@ -223,17 +223,19 @@ function PSRPublicSelection(q){
  function home(){
   document.body.classList.add('psr-hall-view');head.hidden=true;content.classList.remove('psr-panel');content.replaceChildren();
   const hall=make('section',{id:'psr-arena-hall','aria-label':'Выбор противника'}),scene=make('div',{class:'psr-approved-scene psr-public-scene'}),art=make('img',{id:'psr-approved-art',src:'art/psr/approved-hall.webp',width:'1672',height:'941',alt:'Первый среди равных — выбор противника'});
-  const title=make('img',{class:'psr-mobile-title',src:'art/psr/approved-title.png',alt:'Первый среди равных'});
+  const mobileArt=make('img',{class:'psr-mobile-hall-art',src:'art/psr/mobile-hall.webp',alt:''});
+  mobileArt.addEventListener('error',()=>scene.classList.add('psr-mobile-art-failed'));
+  const mobileTitle=make('p',{class:'psr-mobile-hall-title'},'Первый среди равных');
   const hero=button('arena-hero','Арена героев',pvp),monster=button('arena-monster','Путь охотника',hunt);
-  for(const [b,part,name] of [[hero,'heroes','Арена героев'],[monster,'monsters','Путь охотника']]){
-   b.className='psr-scene-hit';b.setAttribute('aria-label',name);const crop=make('img',{class:'psr-mobile-panel',src:'art/psr/approved-'+part+'.png',alt:''});const fallback=()=>{b.classList.add('psr-crop-failed');};crop.addEventListener('error',fallback);if(crop.complete&&!crop.naturalWidth)fallback();b.replaceChildren(crop,make('span',{class:'psr-hit-label'},name));
+  for(const [b,name] of [[hero,'Арена героев'],[monster,'Путь охотника']]){
+   b.className='psr-scene-hit';b.setAttribute('aria-label',name);b.replaceChildren(make('span',{class:'psr-hit-label'},name));
   }
   const nav=make('nav',{id:'psr-bottom-nav',class:'psr-public-nav','aria-label':'Главное меню'});
   for(const [id,label,fn] of [['back','Назад',home],['hero','Герой',heroInfo],['gear','Снаряжение',equipment],['talents','Таланты',talents],['battle','Бой',home],['quests','Задания',()=>section('Задания','Задания пока не подключены.')],['rating','Рейтинг',()=>section('Рейтинг','Рейтинг живых игроков будет доступен после подключения сервера.')],['chronicle','Летопись',rewards],['settings','Настройки',settings]]){
    const b=button('psr-nav-'+id,label,fn);b.dataset.section=id;b.setAttribute('aria-label',label);nav.append(b);
   }
   art.addEventListener('error',()=>scene.classList.add('psr-art-failed'));
-  scene.append(art,title,hero,monster,nav);hall.append(scene);content.append(hall);
+  scene.append(art,mobileArt,mobileTitle,hero,monster,nav);hall.append(scene);content.append(hall);
  }
  function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home),make('p',{},desc));}
  function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?v.name+' · '+Factions.get(v.faction).name+' · уровень '+Hero.levelOf(v.xp).level:'Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));}
@@ -265,10 +267,19 @@ function PSRPublicSelection(q){
  function openArmory(){const v=PSRProgressStore.read(),state=PSRProgressStore.armory();if(!v||!state)return;Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data,state);PSRRestoreMaterials();PSRArmorySession={heroId:state.heroId,revision:state.revision};document.body.classList.add('psr-hunt-armory');Inventory.open('left',{armory:true});}
  function talents(){const v=PSRProgressStore.read();if(!v){section('Таланты','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}section('Таланты','Свободных очков: '+Talents.left(PSRProgressStore.armory().talents,Hero.levelOf(v.xp).level)+'. Одно очко каждые '+Talents.EVERY+' уровней. Сброс будет доступен после подключения экономики.');content.append(button('psr-open-talents','Открыть таланты героя',openArmory));}
  function rewards(){const v=PSRProgressStore.read();section('Награды',v?'Побед в Пути охотника: '+v.wins:'Пока нет побед.');}
- function settings(){section('Настройки','');const b=button('psr-sound-toggle',Sound.muted?'Включить звук':'Выключить звук',()=>{Sound.setMuted(!Sound.muted);b.textContent=Sound.muted?'Включить звук':'Выключить звук';});content.append(b,button('psr-hunt-map-open','Схема охоты',()=>{
+ function openHuntMap(back, label){
   leaveHall();
-  content.replaceChildren(button('psr-hunt-map-back','К настройкам',settings),PSRHuntMap(PSRHuntRoster,PSRProgressStore.routeWins()));
- }));}
+  content.replaceChildren(button('psr-hunt-map-back',label,back),PSRHuntMap(PSRHuntRoster,PSRProgressStore.routeWins()));
+ }
+ function mapFromHunt(){openHuntMap(hunt,'К выбору монстра');}
+ function settings(){
+  section('Настройки','');
+  const sound=button('psr-sound-toggle',Sound.muted?'Включить звук':'Выключить звук',()=>{
+   Sound.setMuted(!Sound.muted);
+   sound.textContent=Sound.muted?'Включить звук':'Выключить звук';
+  });
+  content.append(sound,button('psr-hunt-map-open','Схема охоты',()=>openHuntMap(settings,'К настройкам')));
+ }
  function pvp(){leaveHall();content.replaceChildren(make('h2',{},'Арена героев'),button('psr-public-back','Назад',home));const choices=make('div',{class:'psr-public-choices'});for(const [id,title,desc] of [['equal','Арена равных','Одинаковые характеристики и экипировка. Накопленный прогресс не даёт преимущества.'],['champion','Путь чемпиона','Своя экипировка и эликсиры, добываемые и расходуемые в боях. Прогресс не связан с охотой.']]){const c=make('section',{class:'psr-panel','data-mode':id});c.append(make('h3',{},title),make('p',{},desc),make('p',{class:'psr-section-status'},'Сетевой режим ещё не подключён. Ботов вместо живых соперников не подставляем.'));choices.append(c);}content.append(choices);}
  function hunt(){leaveHall();const toolbar=make('div',{class:'psr-hunt-header'});toolbar.append(button('psr-public-back','Назад',home),make('h2',{},'Путь охотника'));content.replaceChildren(toolbar);let v=PSRProgressStore.read();if(!v){const name=make('input',{id:'psr-hunt-name',maxlength:'32',placeholder:'Имя героя',value:'Герой'}),fac=make('select',{id:'psr-hunt-faction','aria-label':'Народ'}),gender=make('select',{id:'psr-hunt-gender','aria-label':'Пол'}),status=make('p',{role:'status'});for(const f of PSR_FACS)fac.append(make('option',{value:f},Factions.get(f).name));for(const [g,t] of [['m','Мужской'],['f','Женский']])gender.append(make('option',{value:g},t));content.append(make('p',{},'Создайте героя с первого уровня. Прогресс хранится отдельно от Арены героев.'),name,fac,gender,button('psr-hunt-create','Создать героя',()=>{if(PSRProgressStore.create({name:PSRName(name.value),faction:fac.value,gender:gender.value}))hunt();else status.textContent='Не удалось создать героя.';}),status);return;}
  const info=Hero.levelOf(v.xp);
@@ -298,6 +309,18 @@ function PSRPublicSelection(q){
  }
  const start=button('psr-encounter-start','Начать бой',()=>fight(picked,PSRLevel(level.value)));
  const close=button('psr-encounter-close','К списку',()=>feature.close());
+ const viewport=window.visualViewport;
+ function fitEncounter(){
+  if(!feature.open||!viewport)return;
+  feature.style.setProperty('--encounter-width',viewport.width+'px');
+  feature.style.setProperty('--encounter-height',viewport.height+'px');
+  feature.style.setProperty('--encounter-x',viewport.offsetLeft+viewport.width/2+'px');
+  feature.style.setProperty('--encounter-y',viewport.offsetTop+viewport.height/2+'px');
+ }
+ feature.addEventListener('close',()=>{
+  viewport?.removeEventListener('resize',fitEncounter);
+  viewport?.removeEventListener('scroll',fitEncounter);
+ });
  const search=make('input',{id:'psr-hunt-search',type:'search',placeholder:'Поиск по имени','aria-label':'Поиск монстра по имени'});
  const count=make('p',{class:'psr-hunt-count','aria-live':'polite'});
  const grid=make('div',{class:'psr-hunt-grid'});
@@ -330,7 +353,12 @@ function PSRPublicSelection(q){
     art.append(make('img',{src:Art.url('monsters/'+id),alt:'',loading:'lazy',decoding:'async'}));
    }
    card.append(art,make('strong',{},monster.name),make('small',{},'Совет: ур. '+suggested));
-   card.onclick=()=>{pick(id);feature.showModal();name.focus({preventScroll:true});};
+   card.onclick=()=>{
+    pick(id);feature.showModal();fitEncounter();
+    viewport?.addEventListener('resize',fitEncounter);
+    viewport?.addEventListener('scroll',fitEncounter);
+    name.focus({preventScroll:true});
+   };
    grid.append(card);
   }
  }
@@ -341,7 +369,7 @@ function PSRPublicSelection(q){
  encounter.append(portrait,detail);
  feature.append(close,encounter);
  const cover=make('header',{class:'psr-hunt-cover'});
- cover.append(title,search);
+ cover.append(title,button('psr-hunt-map-from-catalog','Схема охоты',mapFromHunt),search);
  gallery.append(cover,count,grid,feature);
  content.append(gallery);
  pick(picked);

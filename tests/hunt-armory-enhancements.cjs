@@ -155,6 +155,9 @@ const {chromium} = require('playwright-core');
       await ready();
       await page.locator('#arena-monster').click();
       await page.locator('#psr-hunt-create').click();
+      await page.locator('#psr-hunt-map-from-catalog').click();
+      await page.locator('.psr-route-canvas').waitFor();
+      await page.locator('#psr-hunt-map-back').click();
       for (const id of ['rat','wolf','bandit','goblin']) assert.ok(await page.locator('#psr-hunt-'+id).isEnabled());
       assert.equal(await page.locator('.psr-hunt-card').count(), await page.evaluate(()=>new Set(Bestiary.ORDER).size));
       const dragon=page.locator('#psr-hunt-dragon');
@@ -238,6 +241,20 @@ const {chromium} = require('playwright-core');
       await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
       const worn = await page.evaluate(uid => Object.values(fighters.left.gear).find(entry => entry?.uid === uid), loot.entry.uid);
       assert.equal(worn?.plus, 1);
+      const drop=await page.evaluate(async()=>{
+        stopTurnTimer();
+        const total=()=>Object.values(PSRProgressStore.stock()).flatMap(Object.values).reduce((a,b)=>a+b,0);
+        const before=total();
+        for(let r=0;r<6;r++)for(let c=0;c<6;c++){
+          const ti=r===0&&c<5?2:(r+c)%4;
+          grid[r][c]?.el.remove();
+          grid[r][c]=createTile({type:GEM_TYPES[ti],ti,value:1},r,c);
+        }
+        await resolveBoard('left');
+        return {delta:total()-before,hasDock:!!document.querySelector('#battle-dock .bagitem')};
+      });
+      assert.deepEqual(drop,{delta:1,hasDock:true});
+
       assert.deepEqual(errors, []);
       await page.close();
     }

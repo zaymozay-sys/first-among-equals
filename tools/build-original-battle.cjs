@@ -10,11 +10,12 @@ fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 for(const dir of ['js','css','art','fonts','icons'])fs.cpSync(path.join(upstream,dir),path.join(out,dir),{recursive:true});
 const src=fs.readFileSync(path.join(upstream,'index.html'),'utf8');
 function replaceOnce(text,from,to){assert.equal(text.split(from).length,2,from);return text.replace(from,to);}
-let html=replaceOnce(src,'<head>','<head>\n<script defer src="psr-isolation.js"></script>\n<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src \'none\'; object-src \'none\'; form-action \'none\'">');
+const viewportTag='<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
+let html=replaceOnce(replaceOnce(src,viewportTag,''),'<head>','<head>\n'+viewportTag+'\n<script defer src="psr-isolation.js"></script>\n<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src \'none\'; object-src \'none\'; form-action \'none\'">');
 html=html.replace(/<link rel="manifest"[^>]*>/,'').replace(/<script src="js\/(?:update|devjump)\.js[^"]*"><\/script>/g,'');
-html=replaceOnce(html,'<title>Хрупкий мир — три в ряд</title>','<title>Первый среди равных — оригинальный бой (тест)</title>');
+html=replaceOnce(html,'<title>Хрупкий мир — три в ряд</title>','<title>Первый среди равных</title>');
 html=replaceOnce(html,'<body class="mode-map">','<body class="mode-map psr-original-battle">\n'+fs.readFileSync(path.join(root,'dev/psr-loading.html'),'utf8')+'\n<script>'+fs.readFileSync(path.join(root,'dev/psr-loading.js'),'utf8')+'</script>');
-html=replaceOnce(html,'<head>','<head>\n<style>'+fs.readFileSync(path.join(root,'dev/psr-loading.css'),'utf8')+'</style>');
+html=replaceOnce(html,viewportTag,viewportTag+'\n<style>'+fs.readFileSync(path.join(root,'dev/psr-loading.css'),'utf8')+'</style>');
 html=html.replace('</head>','<link rel="stylesheet" href="psr-lobby.css"><link rel="stylesheet" href="psr-drop-fx.css"><style>body.psr-original-battle #map-view,body.psr-original-battle #splash{display:none!important}</style></head>');
 // Preserve all original combat UI, all original CSS and game.js. Only boot routing changes.
 let boot=fs.readFileSync(path.join(out,'js/boot.js'),'utf8');
@@ -41,6 +42,7 @@ fs.copyFileSync(path.join(root,'dev/psr-battle-host.js'),path.join(out,'psr-batt
 fs.copyFileSync(path.join(root,'dev/psr-lobby.css'),path.join(out,'psr-lobby.css'));
 for(const p of ['psr-match-rewards.js','psr-drop-fx.js','psr-drop-fx.css','psr-hunt-map.js'])fs.copyFileSync(path.join(root,'dev',p),path.join(out,p));
 require('./build-arena-art.cjs')(out);
+fs.copyFileSync(path.join(root,'dev/art-originals/mobile-hall.webp'),path.join(out,'art/psr/mobile-hall.webp'));
 for(const [file,r] of Object.entries(manifest.files))if(r.source!=='index.html')assert.equal(hash(fs.readFileSync(path.join(out,r.source))),r.blob,file);
 for(const [p,sha] of Object.entries(manifest.originalArt))assert.equal(hash(fs.readFileSync(path.join(out,p))),sha,p);
 // PSR-only legacy screen adaptation after verifying the original source hashes.
@@ -66,7 +68,6 @@ game=replaceOnce(game,' — этому учит Бобёр в Библиотек
 game=replaceOnce(game,'Загляните в посёлок: купите оружие и броню — и возвращайтесь.', 'Проверьте снаряжение или выберите монстра уровнем ниже.');
 game=replaceOnce(game,'а слабое существо рядом даст опыт.', 'а за опыт можно сразиться с более слабым монстром.');
 game=replaceOnce(game,"function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;","function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;\n  if (typeof PSRProgressBattle !== 'undefined' && PSRProgressBattle) return PSRProgressReward();");
-game=replaceOnce(game,"f.monsterId === 'dragon' ? Figures.avatar('dragon', f.gear)","f.monsterId === 'dragon' && Art.hasMonster('dragon') ? Art.monster('dragon', tierColor(f.tier)) : f.monsterId === 'dragon' ? Figures.avatar('dragon', f.gear)");
 game=replaceOnce(game,'  while (bon) {\n    step++;','  while (bon) {\n    step++;\n'+ "    // PSR: real maximal lines before the original wave is cleared. Never grant on monster turns.\n    if (!PSRDev && PSRProgressBattle && host.main && !PET && side === 'left') {\n      const loot=PSRConsumables.drops(typOf(),Hero.levelOf(PSRProgressBattle.hero.xp).level,()=>BattleRand.next());\n      for(const item of loot){\n        const elixir=Object.hasOwn(Elixirs.KINDS,item.kind),k=Gear.COLORED.includes(item.kind)?Gear.tierKey(item.kind,item.tier):item.kind;\n        if(!(elixir?Profile.addElixir(item.kind,item.tier):Profile.addConsumable(k))){note('Расходник не сохранён: проверьте хранилище или откройте новый бой.');continue;}\n        const name=elixir?Elixirs.KINDS[item.kind].name:Gear.CONSUMABLES[item.kind].name;\n        const rects=Array.from({length:item.length},(_,i)=>item.axis==='vertical'?grid[item.start+i][item.line].el.getBoundingClientRect():grid[item.line][item.start+i].el.getBoundingClientRect());\n        try{PSRDropFX.play(item,rects,bagEl,elixir?Elixirs.icon(item.kind,item.tier):itemIcon(k),name,step);}catch(e){console.warn('PSR reward presentation',e);}\n        logEvent('left','Получен расходник: '+name,'extra');\n      }\n      if(loot.length)renderBag();\n    }");
 game=game.split("Elixirs.describe(e.kind, e.tier)").join("psrElxDescribe(e.kind, e.tier)");
 game=game.split("Elixirs.describe(k, el[k].tier)").join("psrElxDescribe(k, el[k].tier)");
@@ -91,5 +92,5 @@ game=replaceOnce(game,"function elxTurnEnd() {","// PSR hunt only: duration cloc
 game=replaceOnce(game,"  const ef = Combat.useConsumable(f, key, MAGIC_TYPES);\n  if (!ef) return false;","  const persisted=psrTimed()&&side==='left';\n  if(persisted&&!PSRHuntStockChange('backpack',key,-1))return false;\n  const ef = Combat.useConsumable(f, key, MAGIC_TYPES);\n  if (!ef){if(persisted)PSRHuntStockChange('backpack',key,1);return false;}");
 game=replaceOnce(game,"  bag[key]--;\n  if (side === 'left') Profile.save();","  if(!persisted)bag[key]--;\n  if (side === 'left') Profile.save();");
 fs.writeFileSync(gamePath,game);
-fs.writeFileSync(path.join(out,'SOURCE.txt'),'Test only. Original HM source '+manifest.commit+'; original styles and artwork are unchanged. PSR-only boot, inventory/forge display and battle reward adapter, local XP progression. Local match-five consumables and original-icon reward animation; no persistent consumable economy or network progression yet.\n');
+fs.writeFileSync(path.join(out,'SOURCE.txt'),'Original HM source '+manifest.commit+'; original styles and artwork are unchanged. PSR-only boot, inventory/forge display and battle reward adapter, local XP progression. Match-five rewards persist in the local Hunt profile. Network progression is not enabled.\n');
 console.log('Original battle test build; source hashes verified before PSR-only adapters; CSS and art unchanged.');

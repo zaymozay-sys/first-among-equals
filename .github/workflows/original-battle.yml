@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: zaymozay-sys/world-in-pieces
-          ref: 0fa804358003972b61193e509531a6ed139d83f3
+          ref: 24c0eb1fbe553fc38f79877c79a930469daa269e
           path: upstream-hm
           persist-credentials: false
       - uses: actions/setup-node@v4
