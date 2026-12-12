@@ -123,7 +123,7 @@ function PSRHuntMap(roster, victories) {
   });
   zone.title=Tiers.get(i+1).name;zone.style.setProperty('--route-zone',zones[i]);legend.append(zone);
  }
- function point(event){const r=canvas.getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};}
+ function point(event){const r=canvas.getBoundingClientRect();return {x:event.clientX-r.left-canvas.clientLeft,y:event.clientY-r.top-canvas.clientTop};}
  function pair(){
   const [a,b]=pointers.values();
   return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}:null;
