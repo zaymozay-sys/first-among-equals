@@ -50,7 +50,7 @@ function PSRHuntPreview(id,level,won){
  const baseXp=Hero.xpReward(Bestiary.MONSTERS[id],Tiers.tierOfLevel(level),hero,level);
  const xp=HuntRules.xp(baseXp,hero,level,Hero.levelOf(profile?.xp||0).need);
  const difficulty=level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
- return (level%10===0?'★ Элита · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+' · Шанс предмета '+Math.round(Balance.rewards.itemChance*100)+' %'+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)));
+ return (level%10===0?'★ Элита · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %'+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)));
 }
 function PSRNextFight(panel){
  const target=PSRProgressBattle?.nextTarget;
@@ -67,9 +67,12 @@ function PSRNextFight(panel){
  panel.querySelector('.to-map').before(btn);
 }
 // HM's original probability and rarity weighting, restricted to PSR combat slots.
+function PSRGearChance(hero){
+ return hero?.wins===7&&!hero.items?.length?1:Balance.rewards.itemChance;
+}
 function PSRHuntGearRoll(hero,battleId,rand=Math.random){
  const level=Hero.levelOf(hero.xp).level,t=Hero.tierFor(level);
- if(rand()>=Balance.rewards.itemChance)return null;
+ if(rand()>=PSRGearChance(hero))return null;
  const pool=[];for(const it of Gear.itemsFor(hero.faction)){if(!PSRGearSlots.some(s=>Gear.fits(s,it.type)))continue;for(let n=0;n<({common:6,rare:3,epic:1}[it.rarity]||0);n++)pool.push(it);}
  if(!pool.length)return null;
  const pick=pool[Math.floor(rand()*pool.length)],tier=rand()<.3?Math.max(1,t-1):t;

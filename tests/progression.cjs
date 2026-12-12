@@ -21,6 +21,10 @@ const {chromium}=require('playwright-core');
   await p.addInitScript(()=>{window.testStorage=window.localStorage;});
   await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('original-battle-dist/index.html')).href);
   await p.click('#arena-monster');await p.click('#psr-hunt-create');
+  assert.deepEqual(await p.evaluate(()=>['human','dwarf','elf','lizard'].map(faction=>{
+   const roll=(wins,items)=>!!PSRHuntGearRoll({xp:0,faction,wins,items},'fixture',()=>.99);
+   return [roll(6,[]),roll(7,[]),roll(7,[{}]),roll(8,[])];
+  })),Array(4).fill([false,true,false,false]));
   const id=await p.evaluate(()=>{
    const s=PSRProgressStore;
    for(let i=0;i<3;i++){
