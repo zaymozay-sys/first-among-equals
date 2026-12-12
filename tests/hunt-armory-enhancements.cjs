@@ -153,6 +153,7 @@ const {chromium} = require('playwright-core');
       const ready = () => page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
       await ready();
+      if(width<700)await page.evaluate(()=>localStorage.setItem('wip-battle-dock','old'));
       await page.locator('#arena-monster').click();
       await page.locator('#psr-hunt-create').click();
       await page.locator('#psr-hunt-map-from-catalog').click();
@@ -170,6 +171,10 @@ const {chromium} = require('playwright-core');
       await page.locator('#psr-encounter-start').click();
       await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
       assert.deepEqual(await page.evaluate(()=>[Profile.level(),fighters.right.monsterId,fighters.right.lvl]),[1,'dragon',100]);
+      if(width<700){
+        assert.equal(await page.evaluate(()=>document.body.classList.contains('old-dock')),false);
+        assert.equal(await page.evaluate(()=>document.getElementById('dock-css').disabled),false);
+      }
       await page.evaluate(()=>{stopTurnTimer();showOverlay('Поражение',defeatAdvice());});
       const returnToHunt=page.locator('.battle-result .to-map');
       assert.equal(await returnToHunt.textContent(),'К выбору монстра');

@@ -62,6 +62,9 @@ inv=replaceOnce(inv,"    {\n      const gl = Stones.gemList(entry), maxH","    i
 inv=replaceOnce(inv,"    if (mine && Profile.canUndoGear(uid)) runeBlock","    if (mine && document.body.classList.contains('psr-hunt-armory')) runeBlock+=PSRHuntForgeControls(entry);\n    if (mine && Profile.canUndoGear(uid)) runeBlock");
 fs.writeFileSync(invPath,inv);fs.writeFileSync(screensPath,screens);
 const gamePath=path.join(out,'js/game.js');let game=fs.readFileSync(gamePath,'utf8');
+// The public mobile build always uses HM's current combined battle dock.
+game=replaceOnce(game,"const compact = compactDock(), old = dockOld() && !compact, css = $('dock-css'), mb = $('dock-menu');","const compact = compactDock(), old = new URLSearchParams(location.search).get('dev') === '1' && dockOld() && !compact, css = $('dock-css'), mb = $('dock-menu');");
+game=replaceOnce(game,'layoutBtn.disabled = compact;',"layoutBtn.disabled = compact || new URLSearchParams(location.search).get('dev') !== '1';");
 game=replaceOnce(game,'${_t("На карту")}',"${document.documentElement.dataset.psrMode==='monster'?'К выбору монстра':'В зал испытаний'}");
 game=replaceOnce(game,'Найдите противника по силам — кнопка «По силам» на карте.', 'В Пути охотника можно выбрать монстра уровнем ниже.');
 game=replaceOnce(game,' — этому учит Бобёр в Библиотеке.', '.');
