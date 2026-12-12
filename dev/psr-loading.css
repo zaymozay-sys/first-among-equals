@@ -7,3 +7,8 @@
 #psr-loading{opacity:1;transition:opacity .18s ease-out}
 #psr-loading[data-state=leaving]{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#psr-loading{transition:none}}
+
+#psr-loading{grid-template-columns:minmax(0,1fr);padding:clamp(12px,5vw,24px)}
+#psr-loading .psr-loading-inner{width:min(100%,420px);min-width:0;grid-template-columns:minmax(0,1fr)}
+#psr-loading :is(.psr-loading-brand,#psr-loading-message){max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#psr-loading .psr-loading-recovery{flex-wrap:wrap}

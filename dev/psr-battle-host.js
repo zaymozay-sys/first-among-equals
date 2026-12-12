@@ -266,7 +266,7 @@ function PSRPublicSelection(q){
  function rewards(){const v=PSRProgressStore.read();section('Награды',v?'Побед в Пути охотника: '+v.wins:'Пока нет побед.');}
  function settings(){section('Настройки','Настройки звука.');const b=button('psr-sound-toggle',SND.muted?'Включить звук':'Выключить звук',()=>{SND.setMuted(!SND.muted);b.textContent=SND.muted?'Включить звук':'Выключить звук';});content.append(b);}
  function pvp(){leaveHall();content.replaceChildren(make('h2',{},'Арена героев'),button('psr-public-back','Назад',home));const choices=make('div',{class:'psr-public-choices'});for(const [id,title,desc] of [['equal','Арена равных','Одинаковые характеристики и экипировка. Накопленный прогресс не даёт преимущества.'],['champion','Путь чемпиона','Своя экипировка и эликсиры, добываемые и расходуемые в боях. Прогресс не связан с охотой.']]){const c=make('section',{class:'psr-panel','data-mode':id});c.append(make('h3',{},title),make('p',{},desc),make('p',{class:'psr-section-status'},'Сетевой режим ещё не подключён. Ботов вместо живых соперников не подставляем.'));choices.append(c);}content.append(choices);}
- function hunt(){leaveHall();content.replaceChildren(make('h2',{},'Путь охотника'),button('psr-public-back','Назад',home));let v=PSRProgressStore.read();if(!v){const name=make('input',{id:'psr-hunt-name',maxlength:'32',placeholder:'Имя героя',value:'Герой'}),fac=make('select',{id:'psr-hunt-faction','aria-label':'Народ'}),gender=make('select',{id:'psr-hunt-gender','aria-label':'Пол'}),status=make('p',{role:'status'});for(const f of PSR_FACS)fac.append(make('option',{value:f},Factions.get(f).name));for(const [g,t] of [['m','Мужской'],['f','Женский']])gender.append(make('option',{value:g},t));content.append(make('p',{},'Создайте героя с первого уровня. Прогресс хранится отдельно от Арены героев.'),name,fac,gender,button('psr-hunt-create','Создать героя',()=>{if(PSRProgressStore.create({name:PSRName(name.value),faction:fac.value,gender:gender.value}))hunt();else status.textContent='Не удалось создать героя.';}),status);return;}
+ function hunt(){leaveHall();const toolbar=make('div',{class:'psr-hunt-header'});toolbar.append(button('psr-public-back','Назад',home),make('h2',{},'Путь охотника'));content.replaceChildren(toolbar);let v=PSRProgressStore.read();if(!v){const name=make('input',{id:'psr-hunt-name',maxlength:'32',placeholder:'Имя героя',value:'Герой'}),fac=make('select',{id:'psr-hunt-faction','aria-label':'Народ'}),gender=make('select',{id:'psr-hunt-gender','aria-label':'Пол'}),status=make('p',{role:'status'});for(const f of PSR_FACS)fac.append(make('option',{value:f},Factions.get(f).name));for(const [g,t] of [['m','Мужской'],['f','Женский']])gender.append(make('option',{value:g},t));content.append(make('p',{},'Создайте героя с первого уровня. Прогресс хранится отдельно от Арены героев.'),name,fac,gender,button('psr-hunt-create','Создать героя',()=>{if(PSRProgressStore.create({name:PSRName(name.value),faction:fac.value,gender:gender.value}))hunt();else status.textContent='Не удалось создать героя.';}),status);return;}
  const info=Hero.levelOf(v.xp);
  const stock=PSRProgressStore.stock();
  const actions=make('div',{class:'psr-hunt-tools','aria-label':'Развитие охотника'});
@@ -276,8 +276,8 @@ function PSRPublicSelection(q){
   make('p',{id:'psr-hunt-stock'},'Расходники в сумке: '+[...Object.values(stock.elixirs),...Object.values(stock.backpack)].reduce((a,n)=>a+n,0)),actions);
 
  const gallery=make('section',{class:'psr-hunt-gallery','aria-labelledby':'psr-gallery-title'});
- const title=make('h3',{id:'psr-gallery-title'},'Бестиарий');
- const feature=make('div',{class:'psr-hunt-feature'});
+ const title=make('h3',{id:'psr-gallery-title'},'Выбор монстра');
+ const feature=make('dialog',{class:'psr-hunt-feature','aria-labelledby':'psr-encounter-name'});
  const portrait=make('div',{class:'psr-hunt-hero-art','aria-hidden':'true'});
  const detail=make('div',{class:'psr-hunt-detail'});
  const name=make('h4',{id:'psr-encounter-name',tabindex:'-1'});
@@ -293,6 +293,7 @@ function PSRPublicSelection(q){
   else status.textContent='Не удалось начать бой.';
  }
  const start=button('psr-encounter-start','Начать бой',()=>fight(picked,PSRLevel(level.value)));
+ const close=button('psr-encounter-close','К списку',()=>feature.close());
  const search=make('input',{id:'psr-hunt-search',type:'search',placeholder:'Поиск по имени','aria-label':'Поиск монстра по имени'});
  const count=make('p',{class:'psr-hunt-count','aria-live':'polite'});
  const grid=make('div',{class:'psr-hunt-grid'});
@@ -324,16 +325,20 @@ function PSRPublicSelection(q){
    if(Art.hasMonster(id)){
     art.append(make('img',{src:Art.url('monsters/'+id),alt:'',loading:'lazy',decoding:'async'}));
    }
-   card.append(art,make('strong',{},monster.name),make('small',{},'Рекомендуемый ур. '+suggested));
-   card.onclick=()=>{pick(id);name.focus({preventScroll:true});feature.scrollIntoView({block:'nearest'});};
+   card.append(art,make('strong',{},monster.name),make('small',{},'Совет: ур. '+suggested));
+   card.onclick=()=>{pick(id);feature.showModal();name.focus({preventScroll:true});};
    grid.append(card);
   }
  }
  search.oninput=renderCards;
  level.onchange=updateLevel;
  detail.append(name,description,levelName,level,threat,start,status);
- feature.append(portrait,detail);
- gallery.append(title,feature,search,count,grid);
+ const encounter=make('div',{class:'psr-hunt-encounter'});
+ encounter.append(portrait,detail);
+ feature.append(close,encounter);
+ const cover=make('header',{class:'psr-hunt-cover'});
+ cover.append(title,search);
+ gallery.append(cover,count,grid,feature);
  content.append(gallery);
  pick(picked);
  renderCards();

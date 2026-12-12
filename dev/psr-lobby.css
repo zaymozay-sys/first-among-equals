@@ -69,7 +69,7 @@ body.psr-hall-view #psr-lobby{width:100%;max-width:none;margin:0;padding:0}
 .psr-mobile-title,.psr-mobile-panel{display:none}
 #psr-lobby .psr-hall-note{text-align:center;font-size:11px;color:#d8c6a7;margin:6px 10px;line-height:1.4}
 #psr-lobby #psr-prepare{margin:0 auto}
-@media(max-width:700px) and (orientation:portrait){
+@media (max-width:700px) and (orientation:portrait), (max-width:1100px) and (pointer:coarse) and (orientation:portrait){
  #psr-arena-hall{justify-content:flex-start;padding:8px 0 14px;background:radial-gradient(ellipse at top,#342a22,#100e10 70%)}
  .psr-approved-scene{width:min(95%,460px);aspect-ratio:auto;display:grid;gap:12px;padding:0 0 6px}
  #psr-approved-art{display:none}
@@ -155,47 +155,60 @@ body.psr-hall-view #psr-public-content{margin:0;padding:0;width:100%}
 #psr-lobby .psr-public-nav button:hover,#psr-lobby .psr-public-nav button:focus-visible{outline:2px solid #ffe3a5;box-shadow:inset 0 0 16px #e7bd6660}
 #psr-lobby .psr-public-scene.psr-art-failed #psr-approved-art{visibility:hidden}
 #psr-lobby .psr-public-scene.psr-art-failed .psr-hit-label,#psr-lobby .psr-art-failed .psr-public-nav button{color:#ffe3a5;background:#322820}
-@media(max-width:700px) and (orientation:portrait){
+@media (max-width:700px) and (orientation:portrait), (max-width:1100px) and (pointer:coarse) and (orientation:portrait){
  #psr-lobby #psr-public-content #psr-approved-art{display:none}
  #psr-lobby .psr-public-scene #arena-hero,#psr-lobby .psr-public-scene #arena-monster{position:relative;inset:auto;width:100%;height:auto;min-height:44px}
  #psr-lobby .psr-public-scene #psr-bottom-nav{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px}
  #psr-lobby .psr-public-scene .psr-public-nav button{position:static;inset:auto!important;width:auto!important;height:auto;min-height:42px;color:#ffe3a5;border:1px solid #927143;background:linear-gradient(#4e3928,#241c1d)}
 }
 
-@media(max-width:700px) and (orientation:portrait){#psr-lobby .psr-public-scene .psr-crop-failed{min-height:92px!important;background:linear-gradient(#45372c,#171d27);border:1px solid #b99a61}#psr-lobby .psr-crop-failed .psr-mobile-panel{visibility:hidden;height:92px}#psr-lobby .psr-crop-failed .psr-hit-label{position:absolute;inset:0;display:grid;place-items:center;color:#ffe3a5;font:600 22px Georgia,serif}}
+@media (max-width:700px) and (orientation:portrait), (max-width:1100px) and (pointer:coarse) and (orientation:portrait){#psr-lobby .psr-public-scene .psr-crop-failed{min-height:92px!important;background:linear-gradient(#45372c,#171d27);border:1px solid #b99a61}#psr-lobby .psr-crop-failed .psr-mobile-panel{visibility:hidden;height:92px}#psr-lobby .psr-crop-failed .psr-hit-label{position:absolute;inset:0;display:grid;place-items:center;color:#ffe3a5;font:600 22px Georgia,serif}}
 
 /* Original HM armory: hide only actions whose economy/progression is not wired in PSR. */
 body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[data-act=valor],[data-act=talreset],[data-spell],.icard-modal button[data-gem=undo]){display:none!important}
 
-/* The Hunt bestiary uses the original portraits as the focal point. */
-#psr-lobby .psr-hunt-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 24px}
-#psr-lobby .psr-hunt-gallery{color:#f4e7ca;display:grid;gap:12px}
-#psr-lobby .psr-hunt-gallery h3{margin:0;color:#ead2a1;font:700 clamp(25px,4vw,36px)/1.1 Georgia,serif}
-#psr-lobby .psr-hunt-feature{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(12px,4vw,42px);padding:clamp(14px,3vw,34px);border:1px solid #8a7147;border-radius:20px;background:radial-gradient(ellipse at 22% 45%,#344838 0%,#1e2b27 34%,#131c1c 70%);box-shadow:inset 0 0 0 4px #0e14145c,0 12px 28px #080c0b49}
-#psr-lobby .psr-hunt-hero-art{display:grid;place-items:center;aspect-ratio:1;max-width:340px;width:100%;margin:auto;border-radius:50%;background:radial-gradient(circle,#74846b64 0%,#35494035 59%,transparent 71%);border:1px solid #caaa6d72;box-shadow:inset 0 0 0 6px #101a1738}
-#psr-lobby .psr-hunt-hero-art :is(img,svg){display:block;width:94%;height:auto;max-height:100%;object-fit:contain}
-#psr-lobby .psr-hunt-detail{min-width:0;display:grid;justify-items:start;gap:8px}
-#psr-lobby .psr-hunt-detail h4{margin:0;color:#f8e6bf;font:700 clamp(25px,4vw,44px)/1.06 Georgia,serif}
-#psr-lobby .psr-hunt-detail p{margin:0;color:#e1d8c0}
-#psr-lobby .psr-hunt-detail p:empty{display:none}
-#psr-lobby .psr-hunt-detail label{margin-top:8px;color:#edcf98}
-#psr-lobby #psr-encounter-level{width:7ch;min-height:44px;background:#111a19;color:#fff4db;border:1px solid #a48d62;border-radius:7px;padding:4px 8px}
-#psr-lobby #psr-encounter-start{margin-top:6px;min-height:44px;background:#d0ad68;color:#23190b;border-color:#f8db97;font-weight:800}
-#psr-lobby #psr-hunt-search{width:min(100%,360px);min-height:44px;padding:8px 12px;border:1px solid #8e7854;border-radius:8px;background:#121b1a;color:#fff4db}
+/* Hunt catalog and encounter sheet share the original character artwork. */
+#psr-lobby .psr-hunt-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#psr-lobby .psr-hunt-header h2{margin:0;font:700 clamp(21px,5vw,29px)/1.1 Georgia,serif}
+#psr-lobby .psr-hunt-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+#psr-lobby .psr-hunt-gallery{color:#f4e7ca;display:grid;gap:12px;min-width:0}
+#psr-lobby .psr-hunt-cover{padding:clamp(14px,3vw,30px);border:3px double #b79456;background:linear-gradient(90deg,#171716fa,#1717168c),url('art/ui/hero-legend-landscape.webp') center/cover}
+#psr-lobby .psr-hunt-cover h3{margin:0;color:#ffdead;font:700 clamp(26px,4vw,40px)/1.1 Georgia,serif}
+#psr-lobby .psr-hunt-cover h3{margin-bottom:10px}
+#psr-lobby #psr-hunt-search{width:min(100%,360px);min-height:44px;padding:8px 12px;border:1px solid #aa8c60;border-radius:4px;background:#1a1715;color:#fff4db;font-size:16px}
 #psr-lobby .psr-hunt-count{margin:0;color:#d4c7ac}
-#psr-lobby .psr-hunt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:10px}
-#psr-lobby .psr-hunt-card{display:grid;justify-items:center;align-content:start;gap:5px;padding:9px 5px 12px;border:1px solid #68583e;border-radius:12px;background:radial-gradient(ellipse at 50% 34%,#37443a,#1a2420 67%);color:#f7eacf;text-align:center;cursor:pointer;min-width:0}
-#psr-lobby .psr-hunt-card:hover,#psr-lobby .psr-hunt-card[aria-pressed=true]{border-color:#e3c180;background:radial-gradient(ellipse at 50% 34%,#4c5844,#222b24 70%)}
-#psr-lobby .psr-hunt-card[aria-pressed=true]{box-shadow:inset 0 0 0 1px #e3c180}
+#psr-lobby .psr-hunt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+#psr-lobby .psr-hunt-card{display:grid;justify-items:center;align-content:start;gap:5px;padding:8px 5px 12px;border:3px double #94764d;border-radius:6px;background:radial-gradient(ellipse at 50% 30%,#71553861,transparent 70%),linear-gradient(160deg,#332820,#1c1818);color:#f7eacf;text-align:center;cursor:pointer;min-width:0}
+#psr-lobby .psr-hunt-card:is(:hover,[aria-pressed=true]){border-color:#e3c180;background-color:#3a261c;box-shadow:inset 0 0 16px #e3c18038}
 #psr-lobby .psr-hunt-card:focus-visible{outline:2px solid #fff0b8;outline-offset:3px}
-#psr-lobby .psr-hunt-card-art{display:block;width:min(100%,108px);aspect-ratio:1}
-#psr-lobby .psr-hunt-card-art :is(img,svg){display:block;width:100%;height:100%;object-fit:contain}
+#psr-lobby .psr-hunt-card-art{display:block;width:min(100%,125px);aspect-ratio:1}
+#psr-lobby .psr-hunt-card-art img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 5px #000b)}
 #psr-lobby .psr-hunt-card strong{overflow-wrap:anywhere;line-height:1.15}
 #psr-lobby .psr-hunt-card small{color:#dacbaa;font-size:12px}
+#psr-lobby .psr-hunt-feature{box-sizing:border-box;width:min(720px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:clamp(12px,3vw,24px);border:4px double #c5a065;border-radius:8px;background:radial-gradient(ellipse at 28% 25%,#503829,#211917 60%);color:#f4e7ca;box-shadow:0 12px 45px #000b;overflow:auto;overscroll-behavior:contain}
+#psr-lobby .psr-hunt-feature::backdrop{background:#090706c9}
+#psr-lobby .psr-hunt-encounter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:20px;margin-top:8px}
+#psr-lobby .psr-hunt-hero-art{display:grid;place-items:center;aspect-ratio:1;max-width:270px;width:100%;margin:auto}
+#psr-lobby .psr-hunt-hero-art svg{display:block;width:100%;height:auto}
+#psr-lobby .psr-hunt-detail{min-width:0;display:grid;justify-items:start;gap:8px}
+#psr-lobby .psr-hunt-detail h4{margin:0;color:#f8e6bf;font:700 clamp(24px,4vw,42px)/1.09 Georgia,serif;overflow-wrap:anywhere}
+#psr-lobby .psr-hunt-detail p{margin:0;color:#e1d8c0}
+#psr-lobby .psr-hunt-detail p:empty{display:none}
+#psr-lobby .psr-hunt-detail label{margin-top:5px;color:#edcf98}
+#psr-lobby #psr-encounter-level{width:7ch;min-height:44px;background:#171312;color:#fff4db;border:1px solid #a48d62;border-radius:5px;padding:4px 8px;font-size:16px}
+#psr-lobby #psr-encounter-start{margin-top:6px;min-height:46px;background:#d0ad68;color:#23190b;border-color:#f8db97;font-weight:800}
+#psr-lobby #psr-encounter-close{min-height:44px}
 #psr-lobby .psr-hunt-guards{margin-top:18px}
-@media(max-width:600px){
- #psr-lobby .psr-hunt-feature{grid-template-columns:minmax(0,1fr);gap:10px}
- #psr-lobby .psr-hunt-hero-art{max-width:178px}
+@media (max-width:600px){
  #psr-lobby .psr-hunt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #psr-lobby .psr-hunt-encounter{grid-template-columns:minmax(0,1fr);gap:8px}
+ #psr-lobby .psr-hunt-hero-art{max-width:min(162px,24dvh)}
  #psr-lobby #psr-encounter-start{width:100%}
+}
+@media (max-width:700px) and (orientation:portrait), (max-width:1100px) and (pointer:coarse) and (orientation:portrait){
+ #psr-lobby .psr-public-scene .psr-mobile-panel{width:100%;aspect-ratio:2.4;object-fit:cover;object-position:center 14%}
+ #psr-lobby .psr-public-scene .psr-hit-label{position:static;display:block;padding:11px 6px;color:#ffe3a5;background:linear-gradient(#543723,#281b18);font:700 clamp(16px,5vw,25px)/1.2 Georgia,serif}
+ body.psr-original-battle .overlay.battle-result>.result-panel{width:min(460px,calc(100% - 18px));max-width:none;max-height:calc(100dvh - 18px);overflow:auto}
+ body.psr-original-battle .battle-result .result-body{font-size:clamp(14px,3.8vw,18px);line-height:1.4}
+ body.psr-original-battle .battle-result .to-map{min-height:44px;font-size:clamp(15px,4vw,19px)}
 }

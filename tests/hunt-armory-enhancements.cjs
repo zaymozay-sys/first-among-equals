@@ -28,7 +28,7 @@ const {chromium} = require('playwright-core');
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
     for (const width of [1440, 390]) {
-      const page = await browser.newPage({viewport: {width, height: 900}});
+      const page = await browser.newPage({viewport: {width, height: 900},isMobile:width<700,hasTouch:width<700,locale:'ru-RU'});
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.addInitScript(() => {
@@ -147,7 +147,7 @@ const {chromium} = require('playwright-core');
       await page.close();
     }
     for (const width of [1440, 390]) {
-      const page = await browser.newPage({viewport: {width, height: 900}});
+      const page = await browser.newPage({viewport: {width, height: 900},isMobile:width<700,hasTouch:width<700,locale:'ru-RU'});
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       const ready = () => page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
@@ -167,7 +167,12 @@ const {chromium} = require('playwright-core');
       await page.locator('#psr-encounter-start').click();
       await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
       assert.deepEqual(await page.evaluate(()=>[Profile.level(),fighters.right.monsterId,fighters.right.lvl]),[1,'dragon',100]);
-      await page.evaluate(()=>PSRHome());
+      await page.evaluate(()=>{stopTurnTimer();showOverlay('Поражение',defeatAdvice());});
+      const returnToHunt=page.locator('.battle-result .to-map');
+      assert.equal(await returnToHunt.textContent(),'К выбору монстра');
+      assert.doesNotMatch(await page.locator('.battle-result').textContent(),/на карту|на карте/i);
+      assert.ok((await returnToHunt.boundingBox()).height>=40);
+      await returnToHunt.click();
       await page.locator('#psr-hunt-progress').waitFor();
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3));
       await page.locator('#psr-hunt-gear').click();
