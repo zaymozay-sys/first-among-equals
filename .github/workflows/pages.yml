@@ -27,7 +27,7 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: cfa6d6c99d7ed672d4cf7bacde639dce055cdc75
+          ref: d21c6b42f9f482fa9a3d631c16eab6843f449921
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -47,6 +47,8 @@ jobs:
         working-directory: original-preview-source
       - run: node tests/hunt-296.cjs
         working-directory: original-preview-source
+      - run: node tests/progression.cjs
+        working-directory: original-preview-source
       - run: node tests/pages-original-preview.cjs
         env:
           PREVIEW_ORIGINAL_DIR: original-preview-source/original-battle-dist
@@ -55,7 +57,7 @@ jobs:
           mkdir -p preview-dist/preview-original
           mv legacy-dist preview-dist/legacy
           cp -a original-preview-source/original-battle-dist/. preview-dist/
-          sha256sum preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js | sed 's@preview-dist/@@' > live.sha256
+          sha256sum preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js preview-dist/psr-progression.js preview-dist/psr-isolation.js | sed 's@preview-dist/@@' > live.sha256
           cp -a original-preview-source/original-battle-dist/. preview-dist/preview-original/
       - uses: actions/upload-artifact@v4
         with:
@@ -88,7 +90,7 @@ jobs:
         run: |
           for i in {1..12}; do
             ok=1
-            for file in index.html psr-battle-host.js psr-hunt-map.js; do
+            for file in index.html psr-battle-host.js psr-hunt-map.js psr-progression.js psr-isolation.js; do
               route="$file"
               if [ "$file" = index.html ]; then route=""; fi
               curl --fail --silent --show-error --location --max-time 15 "${URL%/}/$route?check=$GITHUB_SHA-$i" -o "$file" || ok=0

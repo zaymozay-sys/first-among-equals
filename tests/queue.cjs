@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),q=require('../src/queue.cjs').createQueue(n=>n-1);
+for(const id of ['a','b','b','c'])assert(q.join(id,0));
+const m=q.pair(10);
+assert.deepEqual(m.players,['a','c']);
+assert.equal(q.current('c'),m);
+assert(!q.join('a',100));
+assert(!q.pair(200));
+assert(q.cancel('b'));
+assert(q.finish(m));
+assert(!q.finish(m));
+assert(q.join('a',500));
+assert(q.join('d',60500));
+assert(!q.pair(60500));
+console.log('Queue, cancellation, expiry, duplicate entry and reconnect lookup passed');

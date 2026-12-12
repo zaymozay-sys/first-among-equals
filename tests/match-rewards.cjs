@@ -8,3 +8,9 @@ const a=R.start('equal',{'power:1':99}),other=R.start('equal');assert.deepEqual(
 for(const mode of ['hunt','champion'])assert.deepEqual(R.afterBattle(R.start(mode,{'health:1':3,'invalid:1':4})),{'health:1':3});
 assert.throws(()=>R.drops(Array(36).fill(3),1,()=>1));assert.equal(R.tierOf(10),1);assert.equal(R.tierOf(11),2);assert.equal(R.tierOf(100),10);
 console.log('PSR match rewards: 16 kinds, exact lines, tier, independent bags, duration clocks and extra turn checks passed.');
+for(const kind of ['power','fury','leech','cunning','storm','venom','scroll']){
+ const effect=R.use(R.grant(R.start('equal'),[{kind,tier:1}]),kind,1).state;
+ const retained=R.finish(effect,'own',true);
+ assert.equal(Object.keys(retained.active).length,kind==='scroll'?0:1);
+ assert.equal(Object.keys(R.finish(retained,'own').active).length,0);
+}
