@@ -25,7 +25,7 @@ function PSRHuntMap(roster, victories, startBattle) {
  canvas.setAttribute('aria-label','Круговая схема охоты. Стрелки перемещают схему, плюс и минус меняют масштаб. Линию и уровень можно выбрать над схемой.');
  const portrait=make('img','','psr-route-portrait');portrait.alt='';portrait.hidden=true;
  const info=make('output','','psr-route-info');info.setAttribute('aria-live','polite');
- const hint=make('p','● Пройдено   ○ Нет записи о победе');hint.className='psr-route-key';
+ const hint=make('p','Цветной портрет — победа. Чёрно-белый — победы пока нет.');hint.className='psr-route-key';
  const camera={x:0,y:0,scale:.72};
  const pointers=new Map(),portraits=new Map();
  let markers=[];
@@ -60,7 +60,7 @@ function PSRHuntMap(roster, victories, startBattle) {
   camera.y=clamp(camera.y,-limit,limit);
  }
  function zoom(scale,x=width/2,y=height/2){
-  const next=clamp(scale,overviewScale(),2),factor=next/camera.scale;
+  const next=clamp(scale,overviewScale(),5),factor=next/camera.scale;
   camera.x=(camera.x+x-width/2)*factor-x+width/2;
   camera.y=(camera.y+y-height/2)*factor-y+height/2;
   camera.scale=next;schedule();
@@ -77,6 +77,7 @@ function PSRHuntMap(roster, victories, startBattle) {
   species.value=selected.id;station.value=level;action.disabled=false;
   const image=portraitFor(route);
   portrait.hidden=!image;
+  portrait.classList.toggle('psr-route-unwon',!route.wins.has(level));
   if(image)portrait.src=image.src;
   else portrait.removeAttribute('src');
   info.textContent=selected.name+' · уровень '+level+' · '+(selected.wins.has(level)?'Пройдено':'Нет записи о победе')+' · '+selected.wins.size+' / '+max+' уровней';
@@ -148,6 +149,7 @@ function PSRHuntMap(roster, victories, startBattle) {
    if(image?.naturalWidth){
     const ratio=r*2/Math.max(image.naturalWidth,image.naturalHeight);
     const w=image.naturalWidth*ratio,h=image.naturalHeight*ratio;
+    ctx.filter=done?'none':'grayscale(100%)';
     ctx.drawImage(image,x-w/2,y-h/2,w,h);
    }
    ctx.restore();
@@ -164,12 +166,18 @@ function PSRHuntMap(roster, victories, startBattle) {
     if(index%stride===0&&route!==selected)portraitStation(route,65+(Math.floor(index/stride)%2)*15,12);
    });
   }
+  if(scale>=2.7){
+   for(const route of visible){
+    if(route===selected)continue;
+    for(let n=1;n<=max;n++)portraitStation(route,n,Math.min(20,radius(n)*scale*fullTurn/routes.length*.35));
+   }
+  }
   if(visible.includes(selected)){
    if(detailed){
-    const stride=scale>=1.55?2:scale>=1?3:5;
-    for(let n=1;n<=max;n++)if(n!==level&&(selected.wins.has(n)||(n-level)%stride===0))portraitStation(selected,n,11);
+    const stride=scale>=2.7?1:scale>=1.55?2:scale>=1?3:5;
+    for(let n=1;n<=max;n++)if(n!==level&&(selected.wins.has(n)||(n-level)%stride===0))portraitStation(selected,n,Math.min(22,Math.max(11,step*scale*.38)));
    }
-   portraitStation(selected,level,16);
+   portraitStation(selected,level,Math.min(24,Math.max(16,step*scale*.40)));
   }
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f6d69d';
   ctx.font=(overview?'11':'15')+'px Georgia';ctx.fillText('✦',cx,cy);
@@ -181,7 +189,7 @@ function PSRHuntMap(roster, victories, startBattle) {
   });
   zone.title=Tiers.get(i+1).name;zone.style.setProperty('--route-zone',zones[i]);legend.append(zone);
  }
- function point(event){const r=canvas.getBoundingClientRect();return {x:event.clientX-r.left-canvas.clientLeft,y:event.clientY-r.top-canvas.clientTop};}
+ function point(event){const r=canvas.getBoundingClientRect();return {x:(event.clientX-r.left)*canvas.offsetWidth/r.width-canvas.clientLeft,y:(event.clientY-r.top)*canvas.offsetHeight/r.height-canvas.clientTop};}
  function pair(){
   const [a,b]=pointers.values();
   return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}:null;

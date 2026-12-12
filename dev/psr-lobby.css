@@ -256,3 +256,17 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
  #psr-lobby .psr-route-encounter{grid-template-columns:48px minmax(0,1fr)}
  #psr-lobby .psr-route-encounter .psr-small-action{grid-column:1/-1}
 }
+
+#psr-lobby .psr-route-portrait.psr-route-unwon{filter:grayscale(100%)}
+#psr-lobby .psr-route-map{container-type:inline-size}
+@container(max-width:600px){
+ #psr-lobby .psr-route-legend{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #psr-lobby .psr-route-encounter{grid-template-columns:48px minmax(0,1fr)}
+ #psr-lobby .psr-route-encounter .psr-small-action{grid-column:1/-1}
+}
+/* Some embedded Android browsers expose a desktop layout viewport on a phone. */
+@media(orientation:portrait){
+ html.psr-wide-phone body.bt-gold.ui-columns.phone.mode-battle{
+  --board:max(156px,min(calc((var(--psr-fit-width) - 16px)/1.109),calc((var(--psr-fit-height) - var(--dock-top) - var(--dock-fighter) - var(--dock-pet-row) - 2*var(--dock-spell-h) - var(--dock-bag-rows,2)*var(--dock-bag-h) - var(--dock-actions) - 70px)/1.109)));
+ }
+}

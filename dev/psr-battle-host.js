@@ -319,10 +319,11 @@ function PSRPublicSelection(q){
  const viewport=window.visualViewport;
  function fitEncounter(){
   if(!feature.open||!viewport)return;
-  feature.style.setProperty('--encounter-width',viewport.width+'px');
-  feature.style.setProperty('--encounter-height',viewport.height+'px');
-  feature.style.setProperty('--encounter-x',viewport.offsetLeft+viewport.width/2+'px');
-  feature.style.setProperty('--encounter-y',viewport.offsetTop+viewport.height/2+'px');
+  const zoom=Number(document.documentElement.style.zoom)||1;
+  feature.style.setProperty('--encounter-width',viewport.width/zoom+'px');
+  feature.style.setProperty('--encounter-height',viewport.height/zoom+'px');
+  feature.style.setProperty('--encounter-x',(viewport.offsetLeft+viewport.width/2)/zoom+'px');
+  feature.style.setProperty('--encounter-y',(viewport.offsetTop+viewport.height/2)/zoom+'px');
  }
  feature.addEventListener('close',()=>{
   viewport?.removeEventListener('resize',fitEncounter);

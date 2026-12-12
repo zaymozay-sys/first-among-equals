@@ -11,7 +11,7 @@ for(const dir of ['js','css','art','fonts','icons'])fs.cpSync(path.join(upstream
 const src=fs.readFileSync(path.join(upstream,'index.html'),'utf8');
 function replaceOnce(text,from,to){assert.equal(text.split(from).length,2,from);return text.replace(from,to);}
 const viewportTag='<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
-let html=replaceOnce(replaceOnce(src,viewportTag,''),'<head>','<head>\n'+viewportTag+'\n<script defer src="psr-isolation.js"></script>\n<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src \'none\'; object-src \'none\'; form-action \'none\'">');
+let html=replaceOnce(replaceOnce(src,viewportTag,''),'<head>','<head>\n'+viewportTag+'\n<script>'+fs.readFileSync(path.join(root,'dev/psr-phone-viewport.js'),'utf8')+'</script>\n<script defer src="psr-isolation.js"></script>\n<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; worker-src \'none\'; object-src \'none\'; form-action \'none\'">');
 html=html.replace(/<link rel="manifest"[^>]*>/,'').replace(/<script src="js\/(?:update|devjump)\.js[^"]*"><\/script>/g,'');
 html=replaceOnce(html,'<title>Хрупкий мир — три в ряд</title>','<title>Первый среди равных</title>');
 html=replaceOnce(html,'<body class="mode-map">','<body class="mode-map psr-original-battle">\n'+fs.readFileSync(path.join(root,'dev/psr-loading.html'),'utf8')+'\n<script>'+fs.readFileSync(path.join(root,'dev/psr-loading.js'),'utf8')+'</script>');
@@ -29,7 +29,7 @@ const enhancementSource=fs.readFileSync(path.join(root,'src/hunt-enhancements.cj
 const enhancementScript=replaceOnce(enhancementSource,'module.exports = function applyHuntEnhancement','const PSRApplyHuntEnhancement = function applyHuntEnhancement');
 html=replaceOnce(html,'<script src="psr-battle-host.js">','<script src="psr-hunt-enhancements.js"></script>\n<script src="psr-battle-host.js">');
 fs.writeFileSync(path.join(out,'psr-hunt-enhancements.js'),enhancementScript);
-const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(enhancementScript).update(fs.readFileSync(path.join(root,'dev/psr-hunt-map.js'))).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
+const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(enhancementScript).update(fs.readFileSync(path.join(root,'dev/psr-phone-viewport.js'))).update(fs.readFileSync(path.join(root,'dev/psr-hunt-map.js'))).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
 html=html.replace(/((?:src|href)=")((?:js\/|css\/|psr-)[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,(_,prefix,url)=>prefix+url+(url.includes('?')?'&':'?')+'psr='+psrCache+'"');
 // First paint must not depend on HM's external CSS or parser-blocking scripts.
 let resourceCount=0;
@@ -67,7 +67,7 @@ fs.writeFileSync(invPath,inv);fs.writeFileSync(screensPath,screens);
 const gamePath=path.join(out,'js/game.js');let game=fs.readFileSync(gamePath,'utf8');
 // The public mobile build always uses HM's current combined battle dock.
 game=replaceOnce(game,"const compact = compactDock(), old = dockOld() && !compact, css = $('dock-css'), mb = $('dock-menu');","const compact = compactDock(), old = new URLSearchParams(location.search).get('dev') === '1' && dockOld() && !compact, css = $('dock-css'), mb = $('dock-menu');");
-game=replaceOnce(game,'const small = Math.min(window.innerWidth, window.innerHeight) <= 520','const small = (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 600) || Math.min(window.innerWidth, window.innerHeight) <= 520');
+game=replaceOnce(game,'const small = Math.min(window.innerWidth, window.innerHeight) <= 520','const small = document.documentElement.classList.contains("psr-wide-phone") || (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 600) || Math.min(window.innerWidth, window.innerHeight) <= 520');
 game=replaceOnce(game,'layoutBtn.disabled = compact;',"layoutBtn.disabled = compact || new URLSearchParams(location.search).get('dev') !== '1';");
 game=replaceOnce(game,'${_t("На карту")}',"${document.documentElement.dataset.psrMode==='monster'?'К выбору монстра':'В зал испытаний'}");
 game=replaceOnce(game,'Найдите противника по силам — кнопка «По силам» на карте.', 'В Пути охотника можно выбрать монстра уровнем ниже.');
