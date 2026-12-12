@@ -206,6 +206,23 @@ const {chromium} = require('playwright-core');
       }
       assert.ok(loot?.enough, 'The starting hero should earn the first tempering cost');
       await page.locator('#psr-public-back').click();
+      assert.deepEqual(await page.evaluate(()=>PSRProgressStore.routeWins()),{rat:[1]});
+      await page.locator('#psr-nav-settings').click();
+      await page.locator('#psr-hunt-map-open').click();
+      const map=page.locator('.psr-route-map');
+      await map.locator('canvas').waitFor();
+      assert.equal(await map.locator('.psr-route-legend button').count(),10);
+      assert.equal(await map.locator('select option').count(),89);
+      assert.match(await map.locator('output').textContent(),/Пройдено/);
+      await map.getByRole('button',{name:'Перейти в зону 91–100'}).click();
+      assert.match(await map.locator('output').textContent(),/уровень 91 · Нет записи/);
+      await map.getByRole('button',{name:'Увеличить масштаб'}).click();
+      await map.getByRole('button',{name:'Показать все зоны'}).click();
+      await map.getByLabel('Только линии с победами').check();
+      assert.equal(await map.locator('select option').count(),1);
+      await page.locator('#psr-hunt-map-back').click();
+      await page.locator('#psr-public-back').click();
+
       await page.locator('#psr-nav-gear').click();
       await page.locator('#psr-open-equipment').click();
       if (width < 700) await page.locator('.home-modal [data-itab=gear]').click();

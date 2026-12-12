@@ -212,3 +212,20 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
  body.psr-original-battle .battle-result .result-body{font-size:clamp(14px,3.8vw,18px);line-height:1.4}
  body.psr-original-battle .battle-result .to-map{min-height:44px;font-size:clamp(15px,4vw,19px)}
 }
+
+#psr-lobby .psr-route-map{margin-top:16px;min-width:0;padding:clamp(8px,2vw,18px);border:1px solid #625372;border-radius:12px;background:radial-gradient(ellipse at 75% 0%,#332741,#171823 55%);color:#f0e2d4}
+#psr-lobby .psr-route-map h2{margin:0;color:#ffe5b6;font:700 clamp(24px,5vw,36px)/1.1 Georgia,serif}
+#psr-lobby .psr-route-tools,#psr-lobby .psr-route-zoom{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+#psr-lobby .psr-route-tools :is(input[type=search],input[type=number],select){box-sizing:border-box;min-width:0;min-height:44px;background:#1f1b2b;color:#fff4db;border:1px solid #776888;border-radius:6px;padding:4px 8px;font-size:16px}
+#psr-lobby .psr-route-tools :is(input[type=search],select){flex:1 1 152px;width:100%}
+#psr-lobby .psr-route-tools input[type=number]{width:6ch}
+#psr-lobby .psr-route-filter{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+#psr-lobby .psr-route-legend{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+#psr-lobby .psr-route-legend button{min-width:0;min-height:43px;padding:3px;border:1px solid var(--route-zone);border-top-width:4px;background:#211e2c;color:#fff1df;font:700 12px system-ui}
+#psr-lobby .psr-route-zoom button{min-height:44px;min-width:44px}
+#psr-lobby .psr-route-canvas{display:block;width:100%;height:clamp(280px,56dvh,610px);border:1px solid #71657b;border-radius:8px;background:#111421;touch-action:none;cursor:grab}
+#psr-lobby .psr-route-canvas:active{cursor:grabbing}
+#psr-lobby .psr-route-canvas:focus-visible{outline:2px solid #ffe4ab;outline-offset:3px}
+#psr-lobby .psr-route-info{display:block;padding:9px 0;color:#ffe0a6;font-weight:700}
+#psr-lobby .psr-route-key{margin:0;color:#d9cce0;font-size:13px}
+@media (max-width:600px){#psr-lobby .psr-route-legend{grid-template-columns:repeat(5,minmax(0,1fr))}}

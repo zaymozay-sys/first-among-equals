@@ -22,13 +22,13 @@ boot=replaceOnce(boot,'buildSpellbar();','PSRPrepare();\nbuildSpellbar();');
 const begin=boot.indexOf('MapView.init();'),end=boot.indexOf("window.dispatchEvent(new Event('wip-game-ready'));",begin);
 assert.ok(begin>=0&&end>begin);boot=boot.slice(0,begin)+"PSRLoading.waitStyles().then(()=>{MapView.init();\nPSRStart();\nwindow.dispatchEvent(new Event('wip-game-ready'));}).catch(e=>console.error('PSR boot',e));\n"+boot.slice(end+"window.dispatchEvent(new Event('wip-game-ready'));".length);
 fs.writeFileSync(path.join(out,'js/boot.js'),boot);
-html=html.replace(/(<script src="js\/boot\.js[^"]*"><\/script>)/,'<script src="psr-match-rewards.js"></script>\n<script src="psr-drop-fx.js"></script>\n<script src="psr-battle-host.js"></script>\n$1');
+html=html.replace(/(<script src="js\/boot\.js[^"]*"><\/script>)/,'<script src="psr-match-rewards.js"></script>\n<script src="psr-drop-fx.js"></script>\n<script src="psr-hunt-map.js"></script>\n<script src="psr-battle-host.js"></script>\n$1');
 // PSR changes derived JS without changing HM's own version; prevent mixed cached builds.
 const enhancementSource=fs.readFileSync(path.join(root,'src/hunt-enhancements.cjs'),'utf8');
 const enhancementScript=replaceOnce(enhancementSource,'module.exports = function applyHuntEnhancement','const PSRApplyHuntEnhancement = function applyHuntEnhancement');
 html=replaceOnce(html,'<script src="psr-battle-host.js">','<script src="psr-hunt-enhancements.js"></script>\n<script src="psr-battle-host.js">');
 fs.writeFileSync(path.join(out,'psr-hunt-enhancements.js'),enhancementScript);
-const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(enhancementScript).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
+const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(enhancementScript).update(fs.readFileSync(path.join(root,'dev/psr-hunt-map.js'))).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
 html=html.replace(/((?:src|href)=")((?:js\/|css\/|psr-)[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,(_,prefix,url)=>prefix+url+(url.includes('?')?'&':'?')+'psr='+psrCache+'"');
 // First paint must not depend on HM's external CSS or parser-blocking scripts.
 let resourceCount=0;
@@ -39,7 +39,7 @@ fs.writeFileSync(path.join(out,'index.html'),html);
 fs.copyFileSync(path.join(root,'dev/psr-isolation.js'),path.join(out,'psr-isolation.js'));
 fs.copyFileSync(path.join(root,'dev/psr-battle-host.js'),path.join(out,'psr-battle-host.js'));
 fs.copyFileSync(path.join(root,'dev/psr-lobby.css'),path.join(out,'psr-lobby.css'));
-for(const p of ['psr-match-rewards.js','psr-drop-fx.js','psr-drop-fx.css'])fs.copyFileSync(path.join(root,'dev',p),path.join(out,p));
+for(const p of ['psr-match-rewards.js','psr-drop-fx.js','psr-drop-fx.css','psr-hunt-map.js'])fs.copyFileSync(path.join(root,'dev',p),path.join(out,p));
 require('./build-arena-art.cjs')(out);
 for(const [file,r] of Object.entries(manifest.files))if(r.source!=='index.html')assert.equal(hash(fs.readFileSync(path.join(out,r.source))),r.blob,file);
 for(const [p,sha] of Object.entries(manifest.originalArt))assert.equal(hash(fs.readFileSync(path.join(out,p))),sha,p);

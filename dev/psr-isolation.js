@@ -51,6 +51,15 @@
   const level=Hero.levelOf(hero.xp).level,talents=Talents.clean(raw?.talents,level);if(strict){const old=Talents.clean(hero.armory?.talents,level),wanted=raw?.talents??old;if(typeof wanted!=='object'||!wanted||Array.isArray(wanted)||Object.keys(wanted).some(k=>!Talents.IDS.includes(k)||!Number.isInteger(wanted[k])||wanted[k]<0||wanted[k]>Talents.RANK_MAX)||Talents.spent(wanted)>Talents.pointsFor(level)||Talents.IDS.some(k=>(wanted[k]||0)<(old[k]||0))||Talents.spent(wanted)-Talents.spent(old)>1)return null;return {loadout,equipmentPresets,favoriteItems,stash,talents:Talents.clean(wanted,level)};}return {loadout,equipmentPresets,favoriteItems,stash,talents};
  }
  const armoryRevision=v=>Number.isSafeInteger(v.armoryRevision)&&v.armoryRevision>=0?v.armoryRevision:0;
+ function cleanRouteWins(raw){
+  const wins={};
+  for(const id of Bestiary.ORDER){
+   if(!Array.isArray(raw?.[id]))continue;
+   const levels=[...new Set(raw[id].filter(level=>Number.isInteger(level)&&level>=1&&level<=Hero.MAX_LEVEL))].sort((a,b)=>a-b);
+   if(levels.length)wins[id]=levels;
+  }
+  return wins;
+ }
  window.PSRProgressStore=Object.freeze({
   armory(){const v=readProgress();if(!v||dev)return null;const items=cleanHuntItems(v.items,v);return {heroId:v.id,revision:armoryRevision(v),items,...huntArmory(v.armory,v,items)};},
   saveArmory(heroId,revision,raw){const v=readProgress();if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return null;const items=cleanHuntItems(v.items,v),armory=huntArmory(raw,v,items,true);if(!armory)return null;const next={...v,armory,armoryRevision:revision+1,activeBattle:null};if(!writeProgress(next))return null;return {heroId,revision:revision+1,items,...armory};},
@@ -84,10 +93,16 @@
   changeStock(heroId,battleId,type,k,delta){if(dev||!stockKey(type,k)||!Number.isSafeInteger(delta)||delta===0)return null;const v=readProgress();if(!v||v.id!==heroId||v.activeBattle!==battleId)return null;const stock=cleanStock(v.stock),n=(stock[type][k]||0)+delta;if(n<0||n>9999)return null;if(n)stock[type][k]=n;else delete stock[type][k];return writeProgress({...v,stock})?stock:null;},
   closeStockBattle(heroId,battleId){if(dev)return false;const v=readProgress();return !!(v&&v.id===heroId&&v.activeBattle===battleId&&writeProgress({...v,activeBattle:null}));},
   read:readProgress,
+  routeWins(){return cleanRouteWins(readProgress()?.routeWins);},
   create(hero){if(readProgress())return false;return writeProgress({version:1,id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),name:hero.name,faction:hero.faction,gender:hero.gender,xp:0,wins:0,ticket:null});},
   issue(mode,opponent){const v=readProgress();if(!v||!(dev?['hero','monster']:['monster']).includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket,activeBattle:null})?ticket.id:null;},
   claim(id){const v=readProgress();if(!v||!v.ticket||v.ticket.id!==id)return null;const ticket=v.ticket;return writeProgress({...v,ticket:null,activeBattle:ticket.id})?{hero:{...v,ticket:null,activeBattle:ticket.id},ticket}:null;},
-  award(id,xpBefore,winsBefore,amount,max,battleId,item=null,loot=null){const v=readProgress();if(!v||(!dev&&v.activeBattle!==battleId)||v.id!==id||v.xp!==xpBefore||v.wins!==winsBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};if(!dev){const items=cleanHuntItems(v.items,v);if(item&&items.length<500&&item.uid==='hunt-'+battleId&&!items.some(i=>i.uid===item.uid)){const clean=cleanHuntItems([item],v)[0];if(clean)items.push(clean);}next.items=items;
+  award(id,xpBefore,winsBefore,amount,max,battleId,item=null,loot=null,encounter=null){const v=readProgress();if(!v||(!dev&&v.activeBattle!==battleId)||v.id!==id||v.xp!==xpBefore||v.wins!==winsBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};if(!dev){const items=cleanHuntItems(v.items,v);if(item&&items.length<500&&item.uid==='hunt-'+battleId&&!items.some(i=>i.uid===item.uid)){const clean=cleanHuntItems([item],v)[0];if(clean)items.push(clean);}next.items=items;
+   if(encounter&&Object.hasOwn(Bestiary.MONSTERS,encounter.id)&&Number.isInteger(encounter.level)&&encounter.level>=1&&encounter.level<=Hero.MAX_LEVEL){
+    const routes=cleanRouteWins(v.routeWins),levels=routes[encounter.id]||[];
+    routes[encounter.id]=[...new Set([...levels,encounter.level])].sort((a,b)=>a-b);
+    next.routeWins=routes;
+   }
    if(loot){
     const materials=cleanMaterials(v.materials);
     materials.coins+=loot.coins;
