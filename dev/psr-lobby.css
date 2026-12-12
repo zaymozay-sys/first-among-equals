@@ -166,3 +166,36 @@ body.psr-hall-view #psr-public-content{margin:0;padding:0;width:100%}
 
 /* Original HM armory: hide only actions whose economy/progression is not wired in PSR. */
 body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[data-act=valor],[data-act=talreset],[data-spell],.icard-modal button[data-gem=undo]){display:none!important}
+
+/* The Hunt bestiary uses the original portraits as the focal point. */
+#psr-lobby .psr-hunt-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 24px}
+#psr-lobby .psr-hunt-gallery{color:#f4e7ca;display:grid;gap:12px}
+#psr-lobby .psr-hunt-gallery h3{margin:0;color:#ead2a1;font:700 clamp(25px,4vw,36px)/1.1 Georgia,serif}
+#psr-lobby .psr-hunt-feature{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(12px,4vw,42px);padding:clamp(14px,3vw,34px);border:1px solid #8a7147;border-radius:20px;background:radial-gradient(ellipse at 22% 45%,#344838 0%,#1e2b27 34%,#131c1c 70%);box-shadow:inset 0 0 0 4px #0e14145c,0 12px 28px #080c0b49}
+#psr-lobby .psr-hunt-hero-art{display:grid;place-items:center;aspect-ratio:1;max-width:340px;width:100%;margin:auto;border-radius:50%;background:radial-gradient(circle,#74846b64 0%,#35494035 59%,transparent 71%);border:1px solid #caaa6d72;box-shadow:inset 0 0 0 6px #101a1738}
+#psr-lobby .psr-hunt-hero-art :is(img,svg){display:block;width:94%;height:auto;max-height:100%;object-fit:contain}
+#psr-lobby .psr-hunt-detail{min-width:0;display:grid;justify-items:start;gap:8px}
+#psr-lobby .psr-hunt-detail h4{margin:0;color:#f8e6bf;font:700 clamp(25px,4vw,44px)/1.06 Georgia,serif}
+#psr-lobby .psr-hunt-detail p{margin:0;color:#e1d8c0}
+#psr-lobby .psr-hunt-detail p:empty{display:none}
+#psr-lobby .psr-hunt-detail label{margin-top:8px;color:#edcf98}
+#psr-lobby #psr-encounter-level{width:7ch;min-height:44px;background:#111a19;color:#fff4db;border:1px solid #a48d62;border-radius:7px;padding:4px 8px}
+#psr-lobby #psr-encounter-start{margin-top:6px;min-height:44px;background:#d0ad68;color:#23190b;border-color:#f8db97;font-weight:800}
+#psr-lobby #psr-hunt-search{width:min(100%,360px);min-height:44px;padding:8px 12px;border:1px solid #8e7854;border-radius:8px;background:#121b1a;color:#fff4db}
+#psr-lobby .psr-hunt-count{margin:0;color:#d4c7ac}
+#psr-lobby .psr-hunt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:10px}
+#psr-lobby .psr-hunt-card{display:grid;justify-items:center;align-content:start;gap:5px;padding:9px 5px 12px;border:1px solid #68583e;border-radius:12px;background:radial-gradient(ellipse at 50% 34%,#37443a,#1a2420 67%);color:#f7eacf;text-align:center;cursor:pointer;min-width:0}
+#psr-lobby .psr-hunt-card:hover,#psr-lobby .psr-hunt-card[aria-pressed=true]{border-color:#e3c180;background:radial-gradient(ellipse at 50% 34%,#4c5844,#222b24 70%)}
+#psr-lobby .psr-hunt-card[aria-pressed=true]{box-shadow:inset 0 0 0 1px #e3c180}
+#psr-lobby .psr-hunt-card:focus-visible{outline:2px solid #fff0b8;outline-offset:3px}
+#psr-lobby .psr-hunt-card-art{display:block;width:min(100%,108px);aspect-ratio:1}
+#psr-lobby .psr-hunt-card-art :is(img,svg){display:block;width:100%;height:100%;object-fit:contain}
+#psr-lobby .psr-hunt-card strong{overflow-wrap:anywhere;line-height:1.15}
+#psr-lobby .psr-hunt-card small{color:#dacbaa;font-size:12px}
+#psr-lobby .psr-hunt-guards{margin-top:18px}
+@media(max-width:600px){
+ #psr-lobby .psr-hunt-feature{grid-template-columns:minmax(0,1fr);gap:10px}
+ #psr-lobby .psr-hunt-hero-art{max-width:178px}
+ #psr-lobby .psr-hunt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #psr-lobby #psr-encounter-start{width:100%}
+}
