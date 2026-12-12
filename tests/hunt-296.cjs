@@ -30,7 +30,8 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
    return reward;
   });
   assert.match(await win(),/Первая победа/);
-  await page.click('#psr-next-fight');
+  const previous=new URL(page.url()).searchParams.get('ticket');
+  await Promise.all([page.waitForURL(u=>u.searchParams.has('ticket')&&u.searchParams.get('ticket')!==previous),page.click('#psr-next-fight')]);
   await ready();
   assert.deepEqual(await page.evaluate(()=>[fighters.right.lvl,fighters.right.elite]),[11,false]);
   await page.goto(url);

@@ -38,7 +38,7 @@ function PSRHuntMap(roster, victories, startBattle) {
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw);};
  const action=button('Начать бой','Начать бой с выбранным монстром',()=>{
   action.disabled=true;
-  if(!startBattle(selected.id,level)){info.textContent='Не удалось начать бой. Попробуйте ещё раз.';action.disabled=false;}
+  if(!startBattle(selected.id,level)){info.textContent=PSRProgressStore.busy()?'Завершите бой в другой вкладке.':'Не удалось начать бой. Попробуйте ещё раз.';action.disabled=false;}
  });
  const encounter=make('div','','psr-route-encounter');
  encounter.append(portrait,info,action);

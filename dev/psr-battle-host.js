@@ -313,7 +313,6 @@ function PSRPublicSelection(q){
   leaveHall();
   content.replaceChildren(button('psr-hunt-map-back',label,back),PSRHuntMap(PSRHuntRoster,PSRProgressStore.routeWins(),(id,level)=>{
    if(!PSRProgressStore.read()){hunt();document.getElementById('psr-hunt-name')?.focus();return true;}
-   if(PSRProgressStore.busy()){content.querySelector('output').textContent='Завершите бой в другой вкладке.';return false;}
    return startHuntBattle(id,level);
   }));
  }
