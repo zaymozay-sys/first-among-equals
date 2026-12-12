@@ -1,6 +1,6 @@
 'use strict';
 
-function PSRHuntMap(roster, victories) {
+function PSRHuntMap(roster, victories, startBattle) {
  const zones=['#f36569','#ff9851','#f5cd5b','#68d68a','#54cfea','#658eff','#be83ff','#c6d3e2','#f8b650','#a694bd'];
  const routes=roster.map(id=>({id,name:Bestiary.MONSTERS[id].name,wins:new Set(victories[id]||[])}));
  const max=Hero.MAX_LEVEL,step=14,hub=100,outer=hub+max*step,fullTurn=2*Math.PI;
@@ -23,16 +23,35 @@ function PSRHuntMap(roster, victories) {
  const legend=make('div','','psr-route-legend');legend.setAttribute('aria-label','Зоны уровней');
  const canvas=make('canvas','','psr-route-canvas');canvas.tabIndex=0;
  canvas.setAttribute('aria-label','Круговая схема охоты. Стрелки перемещают схему, плюс и минус меняют масштаб. Линию и уровень можно выбрать над схемой.');
+ const portrait=make('img','','psr-route-portrait');portrait.alt='';portrait.hidden=true;
  const info=make('output','','psr-route-info');info.setAttribute('aria-live','polite');
  const hint=make('p','● Пройдено   ○ Нет записи о победе');hint.className='psr-route-key';
  const camera={x:0,y:0,scale:.72};
- const pointers=new Map();
+ const pointers=new Map(),portraits=new Map();
+ let markers=[];
  let visible=routes,selected=routes[0],level=1,width=0,height=0,frame=0,gesture=null,moved=false;
  const bar=make('div','','psr-route-zoom');
  const button=(text,aria,action)=>{
   const b=make('button',text,'psr-small-action');b.type='button';b.setAttribute('aria-label',aria);b.onclick=action;return b;
  };
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw);};
+ const action=button('Начать бой','Начать бой с выбранным монстром',()=>{
+  action.disabled=true;
+  if(!startBattle(selected.id,level)){info.textContent='Не удалось начать бой. Попробуйте ещё раз.';action.disabled=false;}
+ });
+ const encounter=make('div','','psr-route-encounter');
+ encounter.append(portrait,info,action);
+ function portraitFor(route){
+  if(!Art.hasMonster(route.id))return null;
+  if(!portraits.has(route.id)){
+   const image=new Image();
+   image.addEventListener('load',()=>{if(root.isConnected)schedule();},{once:true});
+   image.src=Art.url('monsters/'+route.id);
+   portraits.set(route.id,image);
+  }
+  return portraits.get(route.id);
+ }
+
  const clamp=(n,min,maxValue)=>Math.max(min,Math.min(maxValue,n));
  const overviewScale=()=>Math.min(width||360,height||360)/(2*(outer+100));
  function bounds(){
@@ -55,7 +74,11 @@ function PSRHuntMap(roster, victories) {
  function select(route,n,center=false){
   if(!route)return;
   selected=route;level=clamp(Math.round(Number(n)||1),1,max);
-  species.value=selected.id;station.value=level;
+  species.value=selected.id;station.value=level;action.disabled=false;
+  const image=portraitFor(route);
+  portrait.hidden=!image;
+  if(image)portrait.src=image.src;
+  else portrait.removeAttribute('src');
   info.textContent=selected.name+' · уровень '+level+' · '+(selected.wins.has(level)?'Пройдено':'Нет записи о победе')+' · '+selected.wins.size+' / '+max+' уровней';
   if(center)reveal();
   schedule();
@@ -64,8 +87,8 @@ function PSRHuntMap(roster, victories) {
   const query=search.value.trim().toLocaleLowerCase();
   visible=routes.filter(route=>(!query||route.name.toLocaleLowerCase().includes(query))&&(!winsOnly.checked||route.wins.size));
   species.replaceChildren(...visible.map(route=>{const option=make('option',route.name);option.value=route.id;return option;}));
-  species.disabled=station.disabled=!visible.length;
-  if(!visible.length){info.textContent='Подходящие линии не найдены';schedule();return;}
+  species.disabled=station.disabled=action.disabled=!visible.length;
+  if(!visible.length){portrait.hidden=true;info.textContent='Подходящие линии не найдены';schedule();return;}
   if(query||winsOnly.checked)camera.scale=Math.max(camera.scale,.5);
   select(visible.includes(selected)?selected:visible[0],level,Boolean(query||winsOnly.checked));
  }
@@ -113,6 +136,41 @@ function PSRHuntMap(roster, victories) {
     ctx.fillText(route.name,x,y,145);
    }
   }
+  markers=[];
+  const keep=(route,n,x,y,r)=>markers.push({route,n,x,y,r});
+  function portraitStation(route,n,r){
+   const [x,y]=pointAt(radius(n),angle(route));
+   if(x<-r||y<-r||x>width+r||y>height+r)return;
+   const active=route===selected&&n===level,done=route.wins.has(n);
+   const color=zones[Math.floor((n-1)/10)],image=portraitFor(route);
+   ctx.beginPath();ctx.arc(x,y,r,0,fullTurn);ctx.fillStyle='#242030';ctx.fill();
+   ctx.save();ctx.clip();
+   if(image?.naturalWidth){
+    const ratio=r*2/Math.max(image.naturalWidth,image.naturalHeight);
+    const w=image.naturalWidth*ratio,h=image.naturalHeight*ratio;
+    ctx.drawImage(image,x-w/2,y-h/2,w,h);
+   }
+   ctx.restore();
+   ctx.strokeStyle=active||done?'#ffe9b6':color;ctx.lineWidth=active?2:1.3;ctx.stroke();
+   const text=String(n),badgeWidth=n===100?25:n>9?20:16,badgeY=y+r*.75;
+   ctx.fillStyle='#161421';ctx.fillRect(x-badgeWidth/2,badgeY-5,badgeWidth,13);
+   ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillStyle=done?'#ffe9b6':'#fff';ctx.fillText(text,x,badgeY+1);
+   keep(route,n,x,y,r+5);
+  }
+  if(overview&&visible.length){
+   const stride=Math.ceil(visible.length/10);
+   visible.forEach((route,index)=>{
+    if(index%stride===0&&route!==selected)portraitStation(route,65+(Math.floor(index/stride)%2)*15,12);
+   });
+  }
+  if(visible.includes(selected)){
+   if(detailed){
+    const stride=scale>=1.55?2:scale>=1?3:5;
+    for(let n=1;n<=max;n++)if(n!==level&&(selected.wins.has(n)||(n-level)%stride===0))portraitStation(selected,n,11);
+   }
+   portraitStation(selected,level,16);
+  }
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f6d69d';
   ctx.font=(overview?'11':'15')+'px Georgia';ctx.fillText('✦',cx,cy);
  }
@@ -146,7 +204,10 @@ function PSRHuntMap(roster, victories) {
   if(!pointers.has(event.pointerId))return;
   pointers.delete(event.pointerId);gesture=pair();
   if(!activate||moved||pointers.size)return;
-  const pointOnCanvas=point(event),x=pointOnCanvas.x-width/2+camera.x,y=pointOnCanvas.y-height/2+camera.y;
+  const pointOnCanvas=point(event);
+  const marker=markers.slice().reverse().find(m=>Math.hypot(m.x-pointOnCanvas.x,m.y-pointOnCanvas.y)<=m.r);
+  if(marker){select(marker.route,marker.n);return;}
+  const x=pointOnCanvas.x-width/2+camera.x,y=pointOnCanvas.y-height/2+camera.y;
   const distance=Math.hypot(x,y)/camera.scale;
   if(distance<hub||distance>outer+step)return;
   const tappedAngle=Math.atan2(y,x);
@@ -172,7 +233,7 @@ function PSRHuntMap(roster, victories) {
  search.oninput=filter;winsOnly.onchange=filter;
  species.onchange=()=>{camera.scale=Math.max(camera.scale,.5);select(visible.find(route=>route.id===species.value),level,true);};
  station.onchange=()=>select(selected,station.value,true);
- tools.append(search,species,label,wins);root.append(title,summary,tools,legend,bar,canvas,info,hint);
+ tools.append(search,species,label,wins);root.append(title,summary,tools,legend,bar,canvas,encounter,hint);
  filter();
  requestAnimationFrame(()=>{
   if(!root.isConnected)return;

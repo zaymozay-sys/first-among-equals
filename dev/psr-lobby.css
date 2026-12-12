@@ -249,3 +249,10 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
  #psr-lobby .psr-public-scene #psr-bottom-nav{gap:4px;padding:0}
  #psr-lobby .psr-public-scene #psr-bottom-nav button{min-height:40px;padding:3px 1px}
 }
+#psr-lobby .psr-route-encounter{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:8px;margin:10px 0;padding:8px;background:#1f1b2b;border:1px solid #776888;border-radius:8px}
+#psr-lobby .psr-route-portrait{display:block;width:52px;height:52px;object-fit:contain}
+#psr-lobby .psr-route-encounter .psr-small-action{min-height:44px;background:linear-gradient(#785330,#301a12)}
+@media(max-width:600px){
+ #psr-lobby .psr-route-encounter{grid-template-columns:48px minmax(0,1fr)}
+ #psr-lobby .psr-route-encounter .psr-small-action{grid-column:1/-1}
+}

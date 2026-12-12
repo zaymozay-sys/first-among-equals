@@ -35,7 +35,12 @@
  if(settled===null||settled.some(v=>v.status==='rejected')){document.documentElement.dataset.psrImageWarning='true';console.warn('PSR: image decode incomplete; interface is usable.');}
  if(version!==epoch||failed)return;set(100,'Готово');el.dataset.state='complete';await frame();await new Promise(r=>setTimeout(r,Math.max(200,650-(performance.now()-started))));if(version!==epoch||failed)return;clearTimeout(timer);el.dataset.state='leaving';await new Promise(r=>setTimeout(r,window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:180));if(version!==epoch||failed)return;el.hidden=true;el.dataset.state='hidden';window.dispatchEvent(new Event('resize'));
  }
- function navigate(search,label){begin(label);const version=epoch;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(version===epoch&&!failed)location.search=search;}));}
+ function navigate(search,label){
+  const next=new URLSearchParams(search),revision=new URLSearchParams(location.search).get('v');
+  if(revision)next.set('v',revision);
+  begin(label);const version=epoch;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(version===epoch&&!failed)location.search=next.toString();}));
+ }
  document.getElementById('psr-loading-retry').onclick=()=>location.reload();
  document.getElementById('psr-loading-home').onclick=()=>{if(location.search)location.search='';else location.reload();};
  window.PSRLoading={set,navigate,waitStyles,countResources};const q=new URLSearchParams(location.search);begin(q.has('mode')||q.has('ticket')?'Подготовка арены…':'Загрузка игры…');

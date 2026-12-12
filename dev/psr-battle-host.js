@@ -267,9 +267,18 @@ function PSRPublicSelection(q){
  function openArmory(){const v=PSRProgressStore.read(),state=PSRProgressStore.armory();if(!v||!state)return;Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data,state);PSRRestoreMaterials();PSRArmorySession={heroId:state.heroId,revision:state.revision};document.body.classList.add('psr-hunt-armory');Inventory.open('left',{armory:true});}
  function talents(){const v=PSRProgressStore.read();if(!v){section('Таланты','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}section('Таланты','Свободных очков: '+Talents.left(PSRProgressStore.armory().talents,Hero.levelOf(v.xp).level)+'. Одно очко каждые '+Talents.EVERY+' уровней. Сброс будет доступен после подключения экономики.');content.append(button('psr-open-talents','Открыть таланты героя',openArmory));}
  function rewards(){const v=PSRProgressStore.read();section('Награды',v?'Побед в Пути охотника: '+v.wins:'Пока нет побед.');}
+ function startHuntBattle(id, level){
+  const ticket=PSRProgressStore.issue('monster',{id,level});
+  if(!ticket)return false;
+  window.PSRLoading.navigate(new URLSearchParams({ticket}).toString(),'Подготовка боя…');
+  return true;
+ }
  function openHuntMap(back, label){
   leaveHall();
-  content.replaceChildren(button('psr-hunt-map-back',label,back),PSRHuntMap(PSRHuntRoster,PSRProgressStore.routeWins()));
+  content.replaceChildren(button('psr-hunt-map-back',label,back),PSRHuntMap(PSRHuntRoster,PSRProgressStore.routeWins(),(id,level)=>{
+   if(!PSRProgressStore.read()){hunt();document.getElementById('psr-hunt-name')?.focus();return true;}
+   return startHuntBattle(id,level);
+  }));
  }
  function mapFromHunt(){openHuntMap(hunt,'К выбору монстра');}
  function settings(){
@@ -303,9 +312,7 @@ function PSRPublicSelection(q){
  const status=make('p',{role:'status'});
  let picked=PSRHuntRoster[0];
  function fight(id,monsterLevel){
-  const ticket=PSRProgressStore.issue('monster',{id,level:monsterLevel});
-  if(ticket)window.PSRLoading.navigate(new URLSearchParams({ticket}).toString(),'Подготовка боя…');
-  else status.textContent='Не удалось начать бой.';
+  if(!startHuntBattle(id,monsterLevel))status.textContent='Не удалось начать бой.';
  }
  const start=button('psr-encounter-start','Начать бой',()=>fight(picked,PSRLevel(level.value)));
  const close=button('psr-encounter-close','К списку',()=>feature.close());

@@ -34,7 +34,10 @@ html=html.replace(/((?:src|href)=")((?:js\/|css\/|psr-)[^"]+\.(?:js|css)(?:\?[^"
 // First paint must not depend on HM's external CSS or parser-blocking scripts.
 let resourceCount=0;
 html=html.replace(/<script(?: defer)? src="([^"]+)"([^>]*)><\/script>/g,(_,url,attrs)=>{resourceCount++;return '<script defer data-psr-resource src="'+url+'"'+attrs+'></script>';});
-html=html.replace(/<link rel="stylesheet"([^>]+)>/g,(_,attrs)=>'<link rel="stylesheet" media="print" data-psr-style onload="this.dataset.psrStyleResult=\'loaded\'" onerror="this.dataset.psrStyleResult=\'error\'"'+attrs+'>');
+html=html.replace(/<link rel="stylesheet"([^>]+)>/g,(tag,attrs)=>{
+ if(/href="css\/battle-dock\.css(?:\?|")/.test(attrs))return tag;
+ return '<link rel="stylesheet" media="print" data-psr-style onload="this.dataset.psrStyleResult=\'loaded\'" onerror="this.dataset.psrStyleResult=\'error\'"'+attrs+'>';
+});
 html=replaceOnce(html,'</body>','<script>PSRLoading.countResources('+resourceCount+');</script></body>');
 fs.writeFileSync(path.join(out,'index.html'),html);
 fs.copyFileSync(path.join(root,'dev/psr-isolation.js'),path.join(out,'psr-isolation.js'));
@@ -64,6 +67,7 @@ fs.writeFileSync(invPath,inv);fs.writeFileSync(screensPath,screens);
 const gamePath=path.join(out,'js/game.js');let game=fs.readFileSync(gamePath,'utf8');
 // The public mobile build always uses HM's current combined battle dock.
 game=replaceOnce(game,"const compact = compactDock(), old = dockOld() && !compact, css = $('dock-css'), mb = $('dock-menu');","const compact = compactDock(), old = new URLSearchParams(location.search).get('dev') === '1' && dockOld() && !compact, css = $('dock-css'), mb = $('dock-menu');");
+game=replaceOnce(game,'const small = Math.min(window.innerWidth, window.innerHeight) <= 520','const small = (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 600) || Math.min(window.innerWidth, window.innerHeight) <= 520');
 game=replaceOnce(game,'layoutBtn.disabled = compact;',"layoutBtn.disabled = compact || new URLSearchParams(location.search).get('dev') !== '1';");
 game=replaceOnce(game,'${_t("На карту")}',"${document.documentElement.dataset.psrMode==='monster'?'К выбору монстра':'В зал испытаний'}");
 game=replaceOnce(game,'Найдите противника по силам — кнопка «По силам» на карте.', 'В Пути охотника можно выбрать монстра уровнем ниже.');
