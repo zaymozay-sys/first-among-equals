@@ -27,6 +27,19 @@ const server=http.createServer((req,res)=>{
    release();await slow.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached',timeout:30000});assert.equal(await slow.locator('#psr-loading-percent').textContent(),'100%');await slow.locator('#arena-monster').click();await slow.locator('#psr-hunt-name').waitFor();
   }finally{release();await slow.close();}
  }
+ // Android WebView can expose a desktop-width CSS viewport on a narrow touch screen.
+ const widePhone=await browser.newPage({viewport:{width:980,height:1800},screen:{width:393,height:800},hasTouch:true});
+ try {
+  await widePhone.goto(origin+sub+'?dev=1&mode=monster&monster=rat');
+  await widePhone.locator('#psr-loading[data-state=hidden]').waitFor({state:'attached'});
+  const metrics=await widePhone.evaluate(()=>{
+   const root=document.documentElement;
+   return {adapted:root.classList.contains('psr-wide-phone'),phone:document.body.classList.contains('phone'),
+    height:document.querySelector('#fighter-left').getBoundingClientRect().height/Number(root.style.zoom),
+    overflow:root.scrollWidth>innerWidth,dock:!document.querySelector('#dock-css').disabled};
+  });
+  assert.ok(metrics.adapted&&metrics.phone&&metrics.dock&&!metrics.overflow&&metrics.height>=82,JSON.stringify(metrics));
+ } finally {await widePhone.close();}
   for(const width of [1440,390]){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[],external=[];
   await page.goto(origin+prefix);await page.evaluate(()=>localStorage.setItem('psr-preview-isolation-probe','original'));await page.evaluate(()=>localStorage.setItem('wip-board-scale','80'));
