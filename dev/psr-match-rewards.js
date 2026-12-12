@@ -58,7 +58,7 @@ const PSRConsumables=(()=>{
   if(rule.turns)active[rule.group]={kind,tier,clock:rule.clock,left:rule.turns};
   return {state:{...state,bag,active,used:true},effect:{kind,tier,...rule}};
  }
- function finish(state,clock){if(!['own','opponent'].includes(clock))throw new RangeError('Invalid clock');const active={};for(const [k,v] of Object.entries(state.active)){const left=v.left-(v.clock===clock?1:0);if(left>0)active[k]={...v,left};}return {...state,active,used:clock==='own'?false:state.used};}
+ function finish(state,clock,retained=false){if(!['own','opponent'].includes(clock))throw new RangeError('Invalid clock');const active={};for(const [k,v] of Object.entries(state.active)){const left=v.left-(v.clock===clock&&!(retained&&clock==='own'&&RULES[v.kind].turns===1&&v.kind!=='scroll')?1:0);if(left>0)active[k]={...v,left};}return {...state,active,used:clock==='own'?false:state.used};}
  function extraTurn(state,natural){return !!natural||!!state.active.haste;}
  function afterBattle(state){return state.mode==='equal'?{}:{...state.bag};}
  return Object.freeze({COLORS,POOLS,RULES,tierOf,lines,drops,start,grant,use,finish,extraTurn,afterBattle});

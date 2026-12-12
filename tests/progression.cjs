@@ -1,0 +1,56 @@
+'use strict';
+const assert=require('node:assert/strict'),rules=require('../dev/psr-progression.js');
+let progress;
+for(let i=1;i<=16;i++){
+ const r=rules.challenges(progress,Date.UTC(2026,11,13,20),true);
+ assert.equal(r.bonus,(i===3?20:0)+(i===15?100:0));
+ progress=r.progress;
+}
+const reset=rules.challenges(progress,Date.UTC(2026,11,13,21)).progress;
+assert.deepEqual([reset.day.count,reset.week.count],[0,0]);
+assert.equal(rules.xp(6,1,1,50),25);
+assert.equal(rules.xp(6,5,1,150),6);
+assert.equal(rules.xp(6,10,10,500),100);
+const {chromium}=require('playwright-core');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
+ try{
+  const p=await browser.newPage({viewport:{width:320,height:780}});
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(()=>{window.testStorage=window.localStorage;});
+  await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('original-battle-dist/index.html')).href);
+  await p.click('#arena-monster');await p.click('#psr-hunt-create');
+  const id=await p.evaluate(()=>{
+   const s=PSRProgressStore;
+   for(let i=0;i<3;i++){
+    const t=s.issue('monster',{id:'rat',level:1}),h=s.claim(t).hero;
+    const r=s.award(h.id,h.xp,h.wins,10,1000,t,null,{coins:1,resources:[]},{id:'rat',level:1,moves:5-i});
+    if(!r)throw Error('Award failed');
+   }
+   const id=s.read().id;
+   window.testStorage.setItem('first-among-equals:preview-original:hunt:v1','{');
+   return id;
+  });
+  await p.reload();await p.waitForSelector('#arena-monster');
+  assert.deepEqual(await p.evaluate(()=>{const s=PSRProgressStore,v=s.read();return [v.id,v.wins,v.stats.rat.best,s.materials().coins];}),[id,3,3,33]);
+  await p.click('#psr-nav-hero');
+  assert.match(await p.textContent('#psr-summary'),/Броня/);
+  await p.click('#psr-public-back');await p.click('#psr-nav-settings');
+  await p.click('#psr-speed');assert.match(await p.textContent('#psr-speed'),/быстрые/);
+  await p.click('#psr-public-back');
+  await p.click('#psr-nav-quests');
+  assert.match(await p.textContent('.hunt-record'),/Получено/);
+  await p.click('#psr-public-back');await p.click('#psr-nav-chronicle');await p.click('#psr-book');
+  assert.equal(await p.locator('.hunt-record').count(),89);
+  await p.fill('#psr-public-content input[type=search]','крыса');
+  assert.ok(await p.locator('.hunt-record').count()>0);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=320));
+  await p.click('#psr-public-back');await p.click('#arena-monster');
+  await p.click('#psr-hunt-map-from-catalog');
+  await p.getByRole('button',{name:'Ближайшая непройденная станция'}).click();
+  assert.match(await p.textContent('.psr-route-map output'),/уровень 2 ·/);
+  assert.deepEqual(errors,[]);
+  console.log('Backup, awards, rollover, records, search and nearest station passed');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

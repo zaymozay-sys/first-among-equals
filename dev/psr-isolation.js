@@ -12,8 +12,19 @@
  // Progression is a distinct record: never copy training XP or gear.
  const dev=new URLSearchParams(location.search).get('dev')==='1';const progressKey=dev?'first-among-equals:preview-original:progress:v1':'first-among-equals:preview-original:hunt:v1';
  const validProgress=v=>valid({...v,level:1})&&Number.isSafeInteger(v.xp)&&v.xp>=0&&Number.isSafeInteger(v.wins)&&v.wins>=0&&typeof v.id==='string'&&v.id.length<=100;
- const readProgress=()=>{try{const v=JSON.parse(native.getItem(progressKey));return validProgress(v)?v:null;}catch{return null;}};
- const writeProgress=v=>{try{if(!validProgress(v))return false;native.setItem(progressKey,JSON.stringify(v));return true;}catch{return false;}};
+ const backupKey=progressKey+':backup';
+ function readRecord(key){
+  try{const v=JSON.parse(native.getItem(key));return validProgress(v)?v:null;}catch{return null;}
+ }
+ const readProgress=()=>readRecord(progressKey)||(!dev&&readRecord(backupKey))||null;
+ function writeProgress(v){
+  if(!validProgress(v))return false;
+  try{native.setItem(progressKey,JSON.stringify(v));}catch{return false;}
+  if(!dev)try{
+   native.setItem(backupKey,JSON.stringify({...v,activeBattle:null,ticket:null,busyUntil:0}));
+  }catch{/* The primary write already succeeded. */}
+  return true;
+ }
  // Canonical original HM keys; never persist active effects, ammunition or unrelated HM inventory.
  const elixirKey=/^(?:block|ricochet|stones|venom|cunning|health|leech|swap|power|fury|defense):(?:[1-9]|10)$/;
  const consKey=/^(?:scroll|(?:storm|scrollvenom|scrollregen|stoneskin)@(?:[1-9]|10))$/;
@@ -80,6 +91,14 @@
  }
  if(!dev)window.addEventListener('pagehide',release);
  window.PSRProgressStore=Object.freeze({
+  backupStatus(){return !dev&&readRecord(backupKey)?(readRecord(progressKey)?'Есть локальная копия':'Используется резервная копия'):'Резервная копия отсутствует';},
+  lose(battleId,id){
+   const v=readProgress();
+   if(dev||!v||v.activeBattle!==battleId||!Object.hasOwn(Bestiary.MONSTERS,id))return false;
+   const stats={...v.stats},entry=stats[id]||{};
+   stats[id]={...entry,losses:(entry.losses||0)+1};
+   return writeProgress({...v,stats,activeBattle:null,busyUntil:0});
+  },
   busy(){return busy(readProgress());},
   armory(){const v=readProgress();if(!v||dev)return null;const items=cleanHuntItems(v.items,v);return {heroId:v.id,revision:armoryRevision(v),items,...huntArmory(v.armory,v,items)};},
   saveArmory(heroId,revision,raw){const v=readProgress();if(dev||!v||v.id!==heroId||busy(v)||armoryRevision(v)!==revision)return null;const items=cleanHuntItems(v.items,v),armory=huntArmory(raw,v,items,true);if(!armory)return null;const next={...v,armory,armoryRevision:revision+1,activeBattle:null};if(!writeProgress(next))return null;return {heroId,revision:revision+1,items,...armory};},
@@ -126,6 +145,15 @@
     if(loot&&!levels.includes(encounter.level))loot={...loot,coins:loot.coins+PSRFirstBonus(encounter.level)};
     routes[encounter.id]=[...new Set([...levels,encounter.level])].sort((a,b)=>a-b);
     next.routeWins=routes;
+    const entry=v.stats?.[encounter.id]||{};
+    const best=encounter.moves>0?Math.min(entry.best||Infinity,encounter.moves):entry.best;
+    next.stats={...v.stats,[encounter.id]:{...entry,wins:(entry.wins??levels.length)+1,best}};
+    if(loot){
+     const result=HuntRules.challenges(v.challenges,Date.now(),true);
+     next.challenges=result.progress;
+     next.challengeBonus=result.bonus;
+     loot={...loot,coins:loot.coins+result.bonus};
+    }
    }
    if(loot){
     const materials=cleanMaterials(v.materials);

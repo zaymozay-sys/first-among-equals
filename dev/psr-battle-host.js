@@ -36,12 +36,19 @@ function PSRHuntGuard(id,level){
  return level>=PSRUnlock.sockets&&color<=Hero.tierFor(level)?color:0;
 }
 let PSRProgressBattle=null;
+function PSRRecordLoss(){
+ const b=PSRProgressBattle;
+ if(!PSRDev&&b&&!b.settled&&b.ticket.opponent?.id===fighters.right.monsterId){
+  b.settled=PSRProgressStore.lose(b.ticket.id,fighters.right.monsterId);
+ }
+}
 function PSRFirstBonus(level){return Hero.tierFor(level)*(level%10===0?50:10);}
 function PSRHuntPreview(id,level,won){
  const profile=PSRProgressStore.read(),hero=Hero.levelOf(profile?.xp||0).level;
  const base=Bestiary.coinsAt(id,Tiers.tierOfLevel(level),level);
  const coins=factor=>Tiers.moneyText(Math.round(Math.round(base*factor)*Factions.perk(profile?.faction||'human','coins')));
- const xp=Hero.xpReward(Bestiary.MONSTERS[id],Tiers.tierOfLevel(level),hero,level);
+ const baseXp=Hero.xpReward(Bestiary.MONSTERS[id],Tiers.tierOfLevel(level),hero,level);
+ const xp=HuntRules.xp(baseXp,hero,level,Hero.levelOf(profile?.xp||0).need);
  const difficulty=level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
  return (level%10===0?'★ Элита · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+' · Шанс предмета '+Math.round(Balance.rewards.itemChance*100)+' %'+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)));
 }
@@ -77,7 +84,8 @@ function PSRProgressReward(){
  const level=Hero.levelOf(b.hero.xp).level,heroTier=Hero.tierFor(level);
  const monsterId=Object.hasOwn(Bestiary.MONSTERS,right.monsterId)?right.monsterId:'rat';
  const monster=Bestiary.MONSTERS[monsterId];
- const amount=Hero.xpReward(PSRDev?{xp:1}:monster,right.tier,level,right.lvl);
+ const baseXp=Hero.xpReward(PSRDev?{xp:1}:monster,right.tier,level,right.lvl);
+ const amount=PSRDev||b.ticket.opponent?.id!==monsterId?baseXp:HuntRules.xp(baseXp,level,right.lvl,Hero.levelOf(b.hero.xp).need);
  let materials=null,item=null;
  if(!PSRDev){
   item=PSRHuntGearRoll(b.hero,b.ticket.id);
@@ -88,7 +96,7 @@ function PSRProgressReward(){
   const gemCount=guard?Stones.dropCount(Math.random()):gem?1:0;
   materials={coins:Math.round(drops.coins*Factions.perk(b.hero.faction,'coins')),resources:drops.resources,gem,gemCount};
  }
- const encounter=b.ticket.mode==='monster'&&b.ticket.opponent?.id===monsterId?{id:monsterId,level:right.lvl}:null;
+ const encounter=b.ticket.mode==='monster'&&b.ticket.opponent?.id===monsterId?{id:monsterId,level:right.lvl,moves}:null;
  const first=!PSRDev&&encounter&&!PSRProgressStore.routeWins()[monsterId]?.includes(right.lvl);
  const next=PSRProgressStore.award(b.hero.id,b.hero.xp,b.hero.wins,amount,Hero.totalFor(Hero.MAX_LEVEL),b.ticket.id,item,materials,encounter);
  if(!next)return 'Награда не сохранена: профиль изменился или хранилище недоступно.';
@@ -99,6 +107,7 @@ function PSRProgressReward(){
  if(loot&&!Profile.data.items.some(i=>i.uid===loot.uid))Profile.data.items.push(loot);
  if(it&&it.rarity!=='common')setTimeout(()=>Sound.rare(),900);
  const lines=[(PSRDev?'Зачётный бой: опыт +':'Путь охотника: опыт +')+gained];
+ if(encounter&&!PSRDev&&next.challengeBonus)lines.push('Задания выполнены · +'+MonsterArt.moneyHtml(next.challengeBonus));
  if(first)lines.push('Первая победа: +'+MonsterArt.moneyHtml(PSRFirstBonus(right.lvl)));
  if(!PSRDev&&encounter&&right.lvl<Hero.MAX_LEVEL)b.nextTarget={id:monsterId,level:right.lvl+1};
  if(to>level)lines.push('<b class="lvlup">Новый уровень: '+to+'</b>');
@@ -243,7 +252,7 @@ function PSRStart(){
 function PSRPublicSelection(q){
  document.body.classList.add('psr-lobby');document.body.classList.remove('mode-battle');document.body.classList.add('mode-map');
  const make=(tag,attrs={},content='')=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);n.textContent=content;return n;};
- const root=make('main',{id:'psr-lobby'}),head=make('header',{class:'psr-heading'});head.append(make('h1',{},'Хрупкий мир: Первый среди равных'));root.append(head);document.body.append(root);
+ const root=make('main',{id:'psr-lobby'}),head=make('header',{class:'psr-heading'});head.append(make('h1',{},'Первый среди равных'));root.append(head);document.body.append(root);
  function button(id,label,fn){const b=make('button',{type:'button',id,class:'psr-small-action'},label);b.onclick=fn;return b;}
  const content=make('section',{id:'psr-public-content',class:'psr-panel'});root.append(content);
  function leaveHall(){document.body.classList.remove('psr-hall-view');head.hidden=false;content.classList.add('psr-panel');}
@@ -265,7 +274,21 @@ function PSRPublicSelection(q){
   scene.append(art,mobileArt,mobileTitle,hero,monster,nav);hall.append(scene);content.append(hall);
  }
  function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home),make('p',{},desc));}
- function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?v.name+' · '+Factions.get(v.faction).name+' · уровень '+Hero.levelOf(v.xp).level:'Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));}
+ function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?v.name+' · '+Factions.get(v.faction).name+' · уровень '+Hero.levelOf(v.xp).level:'Создайте героя в Пути охотника.');
+  if(v){
+   const state=PSRProgressStore.armory(),info=Hero.levelOf(v.xp),hero={...v,level:info.level};
+   const gear=Object.fromEntries(Object.entries(state.loadout).map(([slot,uid])=>[slot,state.items.find(i=>i.uid===uid)||null]));
+   const bare=PSRPreview(hero,{},{}),worn=PSRPreview(hero,gear,{}),full=PSRPreview(hero,gear,state.talents);
+   const panel=make('article',{id:'psr-summary',class:'hunt-record'});
+   panel.append(make('strong',{},info.level===Hero.MAX_LEVEL?'Максимальный уровень':'До уровня '+(info.level+1)+' · '+(info.need-info.into)+' опыта'));
+   panel.append(make('span',{},'Основа с учётом народа → со снаряжением → с талантами'));
+   for(const [label,get] of [['Здоровье',p=>p.max],['Сила',p=>Combat.basePower(p)],['Броня',p=>Combat.armorOf(p)],['Блок',p=>p.stats.block],['Рикошет',p=>p.stats.ricochet]]){
+    panel.append(make('span',{},label+' · '+[bare,worn,full].map(p=>Number(get(p)||0).toLocaleString('ru',{maximumFractionDigits:2})).join(' → ')));
+   }
+   panel.append(make('span',{},'Предметы '+state.items.length+' / 500 · Комплекты '+state.equipmentPresets.length+' / 5'),button('psr-hero-gear','Снаряжение',equipment));
+   content.append(panel);
+  }
+  content.append(button('psr-open-hunt','Путь охотника',hunt));}
  function equipment(){const v=PSRProgressStore.read();if(!v){section('Снаряжение','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data);section('Снаряжение','Добыто предметов: '+Profile.data.items.length+'. Менять снаряжение можно между боями.');content.append(button('psr-open-equipment','Открыть оружейную',openArmory));if(Hero.levelOf(v.xp).level>=PSRUnlock.runes)content.append(button('psr-open-workshop','Мастерская художника',()=>workshop()));}
  function workshop(message=''){
   const hero=PSRProgressStore.read(),state=PSRProgressStore.armory();
@@ -298,10 +321,42 @@ function PSRPublicSelection(q){
   const levels=species.flatMap(id=>routes[id]);
   const goals=[['Следопыт',levels.length,1],['Знаток зверей',species.length,10],['Гроза элиты',levels.filter(n=>n%10===0).length,10],['Мастер охоты',levels.length,100]];
   section(tasks===true?'Задания':'Летопись','Побед в Пути охотника: '+(PSRProgressStore.read()?.wins||0)+' · Открыто видов: '+species.length+' / '+PSRHuntRoster.length);
+  const profile=PSRProgressStore.read();
+  if(tasks===true){
+   const {day,week}=HuntRules.challenges(profile?.challenges,Date.now()).progress;
+   for(const [label,m] of [['Сегодня',day],['На этой неделе',week]]){
+    const row=make('article',{class:'hunt-record'});
+    row.append(make('strong',{},label+' · победы над монстрами '+m.count+' / '+m.goal),make('progress',{value:m.count,max:m.goal}),make('span',{},(m.count===m.goal?'Получено · ':'Награда · ')+Tiers.moneyText(m.coins)));
+    content.append(row);
+   }
+   content.append(make('p',{},'Награды зачисляются автоматически. Новый день начинается в полночь по Москве, неделя — в понедельник.'));
+  }
   const labels=['Первая станция','Разные виды','Элитные станции','Разные станции'];
   goals.forEach(([title,n,goal],i)=>content.append(make('p',{},(n>=goal?'✓ ':'')+title+' · '+labels[i]+' '+Math.min(n,goal)+' / '+goal)));
-  if(tasks!==true&&species.length)content.append(make('p',{},species.map(id=>Bestiary.MONSTERS[id].name+' ('+routes[id].length+')').join(' · ')));
+  if(tasks!==true)content.append(button('psr-book','Книга монстров',book));
   content.append(button('psr-chronicle-hunt','Путь охотника',hunt));
+ }
+ function book(){
+  section('Книга монстров','Статистика новых боёв и все пройденные уровни');
+  const profile=PSRProgressStore.read(),routes=PSRProgressStore.routeWins();
+  const search=make('input',{type:'search',placeholder:'Имя или ресурс','aria-label':'Поиск по книге'});
+  const list=make('div',{class:'hunt-book'});
+  function render(){
+   list.replaceChildren();
+   for(const id of PSRHuntRoster){
+    const m=Bestiary.MONSTERS[id],won=routes[id]||[],record=profile?.stats?.[id]||{};
+    const loot=m.drops.map(([kind])=>Bestiary.RESOURCES[kind].name).join(', ');
+    if(!(m.name+' '+loot).toLowerCase().includes(search.value.trim().toLowerCase()))continue;
+    const row=make('article',{class:'hunt-record'});
+    if(Art.hasMonster(id))row.append(make('img',{src:Art.url('monsters/'+id),loading:'lazy',alt:'',class:won.length?'':'psr-route-unwon'}));
+    row.append(make('strong',{},m.name+' · '+won.length+' %'),make('progress',{value:won.length,max:100}),
+     make('span',{},m.desc||''),make('span',{},'Приём · '+(Bestiary.ABILITIES[m.ability]?.name||'Обычная атака')),
+     make('span',{},'Ресурсы · '+(loot||'нет')),make('span',{},'Победы ≥ '+(record.wins??won.length)+' · Поражения '+(record.losses||0)+' · Макс. уровень '+Math.max(0,...won)+' · Рекорд ходов '+(record.best||'—')));
+    list.append(row);
+   }
+   if(!list.children.length)list.textContent='Совпадений нет';
+  }
+  search.oninput=render;content.append(search,list);render();
  }
  function startHuntBattle(id, level){
   const ticket=PSRProgressStore.issue('monster',{id,level});
@@ -323,13 +378,22 @@ function PSRPublicSelection(q){
    Sound.setMuted(!Sound.muted);
    sound.textContent=Sound.muted?'Включить звук':'Выключить звук';
   });
-  content.append(sound,button('psr-hunt-map-open','Схема охоты',()=>openHuntMap(settings,'К настройкам')));
+  const speed=button('psr-speed',AnimSpeed.label(),()=>{AnimSpeed.cycle();speed.textContent=AnimSpeed.label();});
+  const size=button('psr-text',TextSize.label(),()=>{TextSize.toggle();size.textContent=TextSize.label();});
+  content.append(make('p',{},PSRProgressStore.backupStatus()),speed,size,sound,button('psr-hunt-map-open','Схема охоты',()=>openHuntMap(settings,'К настройкам')));
  }
  function pvp(){leaveHall();content.replaceChildren(make('h2',{},'Арена героев'),button('psr-public-back','Назад',home));const choices=make('div',{class:'psr-public-choices'});for(const [id,title,desc] of [['equal','Арена равных','Одинаковые характеристики и экипировка. Накопленный прогресс не даёт преимущества.'],['champion','Путь чемпиона','Своя экипировка и эликсиры, добываемые и расходуемые в боях. Прогресс не связан с охотой.']]){const c=make('section',{class:'psr-panel','data-mode':id});c.append(make('h3',{},title),make('p',{},desc),make('p',{class:'psr-section-status'},'Сетевой режим ещё не подключён. Ботов вместо живых соперников не подставляем.'));choices.append(c);}content.append(choices);}
  function hunt(){leaveHall();const toolbar=make('div',{class:'psr-hunt-header'});toolbar.append(button('psr-public-back','Назад',home),make('h2',{},'Путь охотника'),button('psr-hunt-map-from-catalog','Схема охоты',mapFromHunt));content.replaceChildren(toolbar);let v=PSRProgressStore.read();if(!v){const name=make('input',{id:'psr-hunt-name',maxlength:'32',placeholder:'Имя героя',value:'Герой'}),fac=make('select',{id:'psr-hunt-faction','aria-label':'Народ'}),gender=make('select',{id:'psr-hunt-gender','aria-label':'Пол'}),status=make('p',{role:'status'});for(const f of PSR_FACS)fac.append(make('option',{value:f},Factions.get(f).name));for(const [g,t] of [['m','Мужской'],['f','Женский']])gender.append(make('option',{value:g},t));content.append(make('p',{},'Создайте героя с первого уровня. Прогресс хранится отдельно от Арены героев.'),name,fac,gender,button('psr-hunt-create','Создать героя',()=>{if(PSRProgressStore.create({name:PSRName(name.value),faction:fac.value,gender:gender.value}))hunt();else status.textContent='Не удалось создать героя.';}),status);return;}
  const info=Hero.levelOf(v.xp);
  const stock=PSRProgressStore.stock();
  const actions=make('div',{class:'psr-hunt-tools','aria-label':'Развитие охотника'});
+ actions.append(button('psr-hunt-book','Книга монстров',book));
+ if(PSRHuntRoster.includes(v.lastTarget?.id)){
+  const {id,level}=v.lastTarget;
+  actions.append(button('psr-retry','Повторить · '+Bestiary.MONSTERS[id].name+' · ур. '+level,()=>{
+   if(!startHuntBattle(id,level))document.getElementById('psr-retry').textContent='Бой недоступен. Проверьте другие вкладки.';
+  }));
+ }
  actions.append(button('psr-hunt-gear','Снаряжение',equipment),button('psr-hunt-talents','Таланты',talents));
  if(info.level>=PSRUnlock.runes)actions.append(button('psr-hunt-workshop','Мастерская художника',()=>workshop()));
  content.append(make('p',{id:'psr-hunt-progress'},v.name+' · уровень '+info.level+' · опыт '+(info.level>=Hero.MAX_LEVEL?'максимум':info.into+' / '+info.need)+' · победы '+v.wins),
@@ -387,7 +451,12 @@ function PSRPublicSelection(q){
  }
  function renderCards(){
   const query=search.value.trim().toLocaleLowerCase('ru');
-  const matches=PSRHuntRoster.filter(id=>Bestiary.MONSTERS[id].name.toLocaleLowerCase('ru').includes(query));
+  const routes=PSRProgressStore.routeWins();
+  const matches=PSRHuntRoster.filter(id=>{
+   const m=Bestiary.MONSTERS[id],suggested=PSRHuntSuggestedLevel(id);
+   return (m.name+' '+m.drops.map(([k])=>Bestiary.RESOURCES[k].name).join(' ')).toLocaleLowerCase('ru').includes(query)
+    &&(filter.value!=='fresh'||!routes[id]?.length)&&(filter.value!=='near'||Math.abs(suggested-info.level)<=2);
+  });
   count.textContent=matches.length?'Найдено: '+matches.length+' из '+PSRHuntRoster.length:'Монстры не найдены';
   grid.replaceChildren();
   for(const id of matches){
@@ -415,7 +484,11 @@ function PSRPublicSelection(q){
  encounter.append(portrait,detail);
  feature.append(close,encounter);
  const cover=make('header',{class:'psr-hunt-cover'});
- cover.append(title,search);
+ const filter=make('select',{'aria-label':'Фильтр монстров'});
+ for(const [value,title] of [['all','Все монстры'],['fresh','Без побед'],['near','По силам']])filter.append(make('option',{value},title));
+ filter.onchange=renderCards;
+ search.placeholder='Имя или ресурс';
+ cover.append(title,search,filter);
  gallery.append(cover,count,grid,feature);
  content.append(gallery);
  pick(picked);

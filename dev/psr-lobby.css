@@ -271,3 +271,12 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
  }
 }
 #psr-lobby .psr-hunt-card.psr-suggested small{color:#a7e8ba} #psr-next-fight{cursor:pointer;background:#214739;color:#ffefbd;border:1px solid #d5b66e;border-radius:8px;padding:9px 14px;margin:4px;max-width:100%}
+#psr-lobby .hunt-book{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;width:100%;margin-top:14px}
+#psr-lobby .hunt-record{display:flex;flex-direction:column;align-items:center;gap:7px;background:linear-gradient(150deg,#30233a,#151523);border:1px solid #977545;border-radius:12px;padding:14px;color:#e4d9c7;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#psr-lobby .hunt-record img{width:88px;height:88px;object-fit:contain}
+#psr-lobby .hunt-record strong{color:#ffdc91;font-size:17px}
+#psr-lobby .hunt-record progress{accent-color:#66cfad;width:90%}
+#psr-lobby .psr-hunt-cover{flex-wrap:wrap}
+#psr-lobby .psr-hunt-cover select{max-width:100%;background:#241c2a;color:#ffdc91;padding:6px;border-radius:6px}
+#psr-lobby .psr-route-encounter button:last-child{grid-column:1/-1}
+#psr-lobby .hunt-record img.psr-route-unwon{filter:grayscale(1)}

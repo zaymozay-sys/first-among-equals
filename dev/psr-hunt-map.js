@@ -41,7 +41,16 @@ function PSRHuntMap(roster, victories, startBattle) {
   if(!startBattle(selected.id,level)){info.textContent=PSRProgressStore.busy()?'Завершите бой в другой вкладке.':'Не удалось начать бой. Попробуйте ещё раз.';action.disabled=false;}
  });
  const encounter=make('div','','psr-route-encounter');
- encounter.append(portrait,info,action);
+ const next=button('Новая цель','Ближайшая непройденная станция',()=>{
+  let found=null,distance=Infinity;
+  for(const route of [selected,...visible.filter(r=>r!==selected)]){
+   for(let n=1;n<=max;n++)if(!route.wins.has(n)&&Math.abs(n-level)<distance){found={route,n};distance=Math.abs(n-level);}
+   if(found)break;
+  }
+  if(!found){info.textContent='Все видимые линии пройдены';return;}
+  camera.scale=Math.max(3.2,camera.scale);select(found.route,found.n,true);
+ });
+ encounter.append(portrait,info,action,next);
  function portraitFor(route){
   if(!Art.hasMonster(route.id))return null;
   if(!portraits.has(route.id)){
@@ -89,7 +98,7 @@ function PSRHuntMap(roster, victories, startBattle) {
   const query=search.value.trim().toLocaleLowerCase();
   visible=routes.filter(route=>(!query||route.name.toLocaleLowerCase().includes(query))&&(!winsOnly.checked||route.wins.size));
   species.replaceChildren(...visible.map(route=>{const option=make('option',route.name);option.value=route.id;return option;}));
-  species.disabled=station.disabled=action.disabled=!visible.length;
+  species.disabled=station.disabled=action.disabled=next.disabled=!visible.length;
   if(!visible.length){portrait.hidden=true;info.textContent='Подходящие линии не найдены';schedule();return;}
   if(query||winsOnly.checked)camera.scale=Math.max(camera.scale,.5);
   select(visible.includes(selected)?selected:visible[0],level,Boolean(query||winsOnly.checked));
