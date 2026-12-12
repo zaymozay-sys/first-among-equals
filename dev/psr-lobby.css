@@ -234,7 +234,7 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
 #psr-lobby .psr-route-filter{width:auto;min-width:0;min-height:36px}
 
 #psr-lobby .psr-mobile-hall-art,#psr-lobby .psr-mobile-hall-title{display:none}
-#psr-lobby .psr-hunt-cover #psr-hunt-map-from-catalog{display:block;margin:0 0 10px}
+#psr-lobby #psr-hunt-map-from-catalog{min-height:44px;margin-left:auto}
 #psr-lobby .psr-hunt-feature{position:fixed;inset:auto;left:var(--encounter-x,50vw);top:var(--encounter-y,50dvh);transform:translate(-50%,-50%);margin:0;width:min(720px,calc(var(--encounter-width,100vw) - 24px));max-height:calc(var(--encounter-height,100dvh) - 24px)}
 @media (max-width:700px) and (orientation:portrait), (max-width:1100px) and (pointer:coarse) and (orientation:portrait){
  #psr-lobby #psr-arena-hall:has(.psr-public-scene){padding:0;background:#211610}
