@@ -27,13 +27,13 @@ jobs:
       # Keep the existing alpha at / and publish only the reviewed original-client candidate in a subdirectory.
       - uses: actions/checkout@v4
         with:
-          ref: 77d71e83febb75444dc34318c4663c760104057b
+          ref: f99ad8a24b0fc5a59a70306c5fb6d5c2e02d6d26
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: zaymozay-sys/world-in-pieces
-          ref: 0fa804358003972b61193e509531a6ed139d83f3
+          ref: 24c0eb1fbe553fc38f79877c79a930469daa269e
           path: upstream-hm
           persist-credentials: false
       - uses: actions/setup-python@v5
