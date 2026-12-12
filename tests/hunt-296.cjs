@@ -1,0 +1,47 @@
+'use strict';
+const assert=require('node:assert/strict'),{chromium}=require('playwright-core');
+const url=require('node:url').pathToFileURL(require('node:path').resolve('original-battle-dist/index.html')).href;
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
+ try{
+  const ctx=await browser.newContext({locale:'en-US',viewport:{width:390,height:850}});
+  const page=await ctx.newPage(),other=await ctx.newPage(),errors=[];
+  for(const p of [page,other]){
+   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+   await p.goto(url);
+   await p.waitForSelector('#arena-monster');
+  }
+  await page.click('#arena-monster');
+  await page.click('#psr-hunt-create');
+  assert.equal(await page.locator('.psr-hunt-card').count(),89);
+  assert.match(await page.textContent('#psr-hunt-rat strong'),/[А-Яа-я]/);
+  await page.click('#psr-hunt-rat');
+  await page.fill('#psr-encounter-level','10');
+  await page.click('#psr-encounter-start');
+  const ready=()=>page.waitForSelector('html[data-psr-mode=monster][data-psr-original=ready]');
+  await ready();
+  assert.ok(await page.evaluate(()=>fighters.right.elite&&fighters.right.affixes.length===1));
+  assert.ok((await page.locator('#board').boundingBox()).width>150);
+  assert.equal(await other.evaluate(()=>PSRProgressStore.issue('monster',{id:'rat',level:1})),null);
+  const win=()=>page.evaluate(()=>{
+   moves=100;
+   const reward=grantRewardsBase();
+   showOverlay('Победа!',reward);
+   return reward;
+  });
+  assert.match(await win(),/Первая победа/);
+  await page.click('#psr-next-fight');
+  await ready();
+  assert.deepEqual(await page.evaluate(()=>[fighters.right.lvl,fighters.right.elite]),[11,false]);
+  await page.goto(url);
+  await page.click('#arena-monster');
+  await page.click('#psr-hunt-rat');
+  await page.fill('#psr-encounter-level','10');
+  await page.click('#psr-encounter-start');
+  await ready();
+  assert.doesNotMatch(await win(),/Первая победа/);
+  assert.deepEqual(await page.evaluate(()=>PSRProgressStore.routeWins()),{rat:[10]});
+  assert.deepEqual(errors,[]);
+  console.log('RU, board, shared profile lock, elite, first win, next fight and replay passed.');
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

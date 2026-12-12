@@ -12,7 +12,8 @@ function PSRHuntMap(roster, victories, startBattle) {
  };
  const root=make('section','','psr-route-map');
  const title=make('h2','Схема охоты');
- const summary=make('p',routes.reduce((total,route)=>total+route.wins.size,0)+' / '+routes.length*max+' станций пройдено');
+ const total=routes.reduce((sum,route)=>sum+route.wins.size,0);
+ const summary=make('p',total+' / '+routes.length*max+' станций пройдено · '+(100*total/(routes.length*max)).toLocaleString('ru',{maximumFractionDigits:2})+' %');
  const tools=make('div','','psr-route-tools');
  const search=make('input');search.type='search';search.placeholder='Найти монстра';search.setAttribute('aria-label','Найти монстра на схеме');
  const species=make('select');species.setAttribute('aria-label','Выбрать линию');
@@ -80,7 +81,7 @@ function PSRHuntMap(roster, victories, startBattle) {
   portrait.classList.toggle('psr-route-unwon',!route.wins.has(level));
   if(image)portrait.src=image.src;
   else portrait.removeAttribute('src');
-  info.textContent=selected.name+' · уровень '+level+' · '+(selected.wins.has(level)?'Пройдено':'Нет записи о победе')+' · '+selected.wins.size+' / '+max+' уровней';
+  info.textContent=selected.name+' · уровень '+level+' · '+(selected.wins.has(level)?'Пройдено':'Нет записи о победе')+' · '+selected.wins.size+' / '+max+' уровней · '+PSRHuntPreview(selected.id,level,selected.wins.has(level));
   if(center)reveal();
   schedule();
  }
@@ -185,7 +186,7 @@ function PSRHuntMap(roster, victories, startBattle) {
  bar.append(button('−','Уменьшить масштаб',()=>zoom(camera.scale/1.35)),button('Обзор','Показать все зоны',()=>{camera.scale=overviewScale();camera.x=0;camera.y=0;schedule();}),button('+','Увеличить масштаб',()=>zoom(camera.scale*1.35)));
  for(let i=0;i<zoneCount;i++){
   const zone=button((i*10+1)+'–'+Math.min(max,i*10+10),'Перейти в зону '+(i*10+1)+'–'+Math.min(max,i*10+10),()=>{
-   camera.scale=Math.max(camera.scale,.65);select(visible.includes(selected)?selected:visible[0],i*10+1,true);
+   camera.scale=.65;select(visible.includes(selected)?selected:visible[0],i*10+1,true);
   });
   zone.title=Tiers.get(i+1).name;zone.style.setProperty('--route-zone',zones[i]);legend.append(zone);
  }
@@ -243,9 +244,12 @@ function PSRHuntMap(roster, victories, startBattle) {
  station.onchange=()=>select(selected,station.value,true);
  tools.append(search,species,label,wins);root.append(title,summary,tools,legend,bar,canvas,encounter,hint);
  filter();
+ const last=PSRProgressStore.read()?.lastTarget;
+ const route=routes.find(r=>r.id===last?.id);
+ if(route)select(route,last.level);
  requestAnimationFrame(()=>{
   if(!root.isConnected)return;
-  const resize=new ResizeObserver(([entry])=>{const first=!width;width=entry.contentRect.width;height=entry.contentRect.height;camera.scale=first?overviewScale():Math.max(camera.scale,overviewScale());if(first)camera.x=camera.y=0;schedule();});
+  const resize=new ResizeObserver(([entry])=>{const first=!width;width=entry.contentRect.width;height=entry.contentRect.height;camera.scale=first?3.2:Math.max(camera.scale,overviewScale());if(first)reveal();schedule();});
   resize.observe(canvas);
   const cleanup=new MutationObserver(()=>{if(!root.isConnected){resize.disconnect();cleanup.disconnect();cancelAnimationFrame(frame);}});
   cleanup.observe(root.parentNode,{childList:true});

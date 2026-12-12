@@ -60,13 +60,33 @@
   }
   return wins;
  }
+ // A pending ticket bridges navigation. Only its claimant can renew the battle.
+ const busy=v=>!dev && !!v && !!(v.ticket||v.activeBattle) && v.busyUntil>Date.now();
+ let ownId=null,heartbeat=null;
+ function release(){
+  clearInterval(heartbeat);
+  const v=readProgress();
+  if(ownId && v?.activeBattle===ownId)writeProgress({...v,activeBattle:null,busyUntil:0});
+  ownId=null;
+ }
+ function own(id){
+  ownId=id;
+  clearInterval(heartbeat);
+  heartbeat=setInterval(()=>{
+   const v=readProgress();
+   if(v?.activeBattle!==id){clearInterval(heartbeat);return;}
+   writeProgress({...v,busyUntil:Date.now()+180000});
+  },30000);
+ }
+ if(!dev)window.addEventListener('pagehide',release);
  window.PSRProgressStore=Object.freeze({
+  busy(){return busy(readProgress());},
   armory(){const v=readProgress();if(!v||dev)return null;const items=cleanHuntItems(v.items,v);return {heroId:v.id,revision:armoryRevision(v),items,...huntArmory(v.armory,v,items)};},
-  saveArmory(heroId,revision,raw){const v=readProgress();if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return null;const items=cleanHuntItems(v.items,v),armory=huntArmory(raw,v,items,true);if(!armory)return null;const next={...v,armory,armoryRevision:revision+1,activeBattle:null};if(!writeProgress(next))return null;return {heroId,revision:revision+1,items,...armory};},
+  saveArmory(heroId,revision,raw){const v=readProgress();if(dev||!v||v.id!==heroId||busy(v)||armoryRevision(v)!==revision)return null;const items=cleanHuntItems(v.items,v),armory=huntArmory(raw,v,items,true);if(!armory)return null;const next={...v,armory,armoryRevision:revision+1,activeBattle:null};if(!writeProgress(next))return null;return {heroId,revision:revision+1,items,...armory};},
   materials(){return cleanMaterials(dev?null:readProgress()?.materials);},
   buyWorkshop(heroId,revision,id){
    const v=readProgress();
-   if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return false;
+   if(dev||!v||v.id!==heroId||busy(v)||armoryRevision(v)!==revision)return false;
    const price=PSRHuntWorkshopPrice(id,Hero.levelOf(v.xp).level,v.faction),materials=cleanMaterials(v.materials);
    if(!Number.isSafeInteger(price)||price<=0||materials.coins<price)return false;
    const count=(id==='punch'?materials.punch:materials.runes[id]||0)+1;
@@ -78,7 +98,7 @@
   },
   enhance(heroId,revision,uid,action){
    const v=readProgress();
-   if(dev||!v||v.id!==heroId||v.ticket||armoryRevision(v)!==revision)return {ok:false,reason:'stale'};
+   if(dev||!v||v.id!==heroId||busy(v)||armoryRevision(v)!==revision)return {ok:false,reason:'stale'};
    const level=Hero.levelOf(v.xp).level,items=cleanHuntItems(v.items,v);
    const index=items.findIndex(e=>e.uid===uid);
    const result=PSRApplyHuntEnhancement({entry:items[index],hero:{faction:v.faction,level},stock:cleanMaterials(v.materials),action,unlock:PSRUnlock});
@@ -95,11 +115,15 @@
   read:readProgress,
   routeWins(){return cleanRouteWins(readProgress()?.routeWins);},
   create(hero){if(readProgress())return false;return writeProgress({version:1,id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),name:hero.name,faction:hero.faction,gender:hero.gender,xp:0,wins:0,ticket:null});},
-  issue(mode,opponent){const v=readProgress();if(!v||!(dev?['hero','monster']:['monster']).includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket,activeBattle:null})?ticket.id:null;},
-  claim(id){const v=readProgress();if(!v||!v.ticket||v.ticket.id!==id)return null;const ticket=v.ticket;return writeProgress({...v,ticket:null,activeBattle:ticket.id})?{hero:{...v,ticket:null,activeBattle:ticket.id},ticket}:null;},
+  issue(mode,opponent){const v=readProgress();if(!v||busy(v)||!(dev?['hero','monster']:['monster']).includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket,lastTarget:opponent,activeBattle:null,busyUntil:Date.now()+60000})?ticket.id:null;},
+  claim(id){const v=readProgress();if(!v||!v.ticket||v.ticket.id!==id)return null;const ticket=v.ticket;const hero={...v,ticket:null,activeBattle:ticket.id,busyUntil:Date.now()+180000};
+   if(!writeProgress(hero))return null;
+   if(!dev)own(id);
+   return {hero,ticket};},
   award(id,xpBefore,winsBefore,amount,max,battleId,item=null,loot=null,encounter=null){const v=readProgress();if(!v||(!dev&&v.activeBattle!==battleId)||v.id!==id||v.xp!==xpBefore||v.wins!==winsBefore||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(max)||max<0)return null;const next={...v,xp:Math.min(max,v.xp+amount),wins:v.wins+1};if(!dev){const items=cleanHuntItems(v.items,v);if(item&&items.length<500&&item.uid==='hunt-'+battleId&&!items.some(i=>i.uid===item.uid)){const clean=cleanHuntItems([item],v)[0];if(clean)items.push(clean);}next.items=items;
    if(encounter&&Object.hasOwn(Bestiary.MONSTERS,encounter.id)&&Number.isInteger(encounter.level)&&encounter.level>=1&&encounter.level<=Hero.MAX_LEVEL){
     const routes=cleanRouteWins(v.routeWins),levels=routes[encounter.id]||[];
+    if(loot&&!levels.includes(encounter.level))loot={...loot,coins:loot.coins+PSRFirstBonus(encounter.level)};
     routes[encounter.id]=[...new Set([...levels,encounter.level])].sort((a,b)=>a-b);
     next.routeWins=routes;
    }
@@ -115,6 +139,8 @@
     if(checked.coins!==materials.coins||Object.keys(checked.gems).length!==Object.keys(materials.gems).length||Object.keys(checked.resources).length!==Object.keys(materials.resources).length)return null;
     next.materials=checked;
    }
+   next.activeBattle=null;
+   next.busyUntil=0;
   }return writeProgress(next)?next:null;}
  });
  const memory=()=>{const data=new Map();return {get length(){return data.size;},key(i){return [...data.keys()][i]??null;},getItem(k){return data.has(String(k))?data.get(String(k)):null;},setItem(k,v){data.set(String(k),String(v));},removeItem(k){data.delete(String(k));},clear(){data.clear();}};};

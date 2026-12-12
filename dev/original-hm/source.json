@@ -1,14 +1,14 @@
 {
   "repository": "zaymozay-sys/world-in-pieces",
-  "commit": "24c0eb1fbe553fc38f79877c79a930469daa269e",
+  "commit": "5d90b869731da67bfa0889d2c0a0f8f772b20537",
   "files": {
     "dev/original-hm/index.html": {
       "source": "index.html",
-      "blob": "4711a4853f26ea2cb7cb4b368172ee4d1a9dd07e"
+      "blob": "c90cbbb4f91b36ced407afa9007fc7d3aee46957"
     },
     "dev/original-hm/js/game.js": {
       "source": "js/game.js",
-      "blob": "aaec5f10b2f28e89c7703e19c48500f3105ce6d7"
+      "blob": "ccc466f7031d32b5fe9a94b403fe2567d7bbd0e2"
     },
     "dev/original-hm/js/settings.js": {
       "source": "js/settings.js",
@@ -28,7 +28,7 @@
     },
     "tests/fixtures/hm-board-reference.css": {
       "source": "css/style.css",
-      "blob": "ab98f4a83b1e03a78b99d4f3013fd6c027895480"
+      "blob": "d5b047617bd67ad2152a98a4ad57e059d0643c09"
     },
     "css/battle-dock.css": {
       "source": "css/battle-dock.css",
@@ -36,7 +36,7 @@
     },
     "css/style.css": {
       "source": "css/style.css",
-      "blob": "ab98f4a83b1e03a78b99d4f3013fd6c027895480"
+      "blob": "d5b047617bd67ad2152a98a4ad57e059d0643c09"
     },
     "css/ui-theme.css": {
       "source": "css/ui-theme.css",

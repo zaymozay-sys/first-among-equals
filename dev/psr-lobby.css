@@ -270,3 +270,4 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
   --board:max(156px,min(calc((var(--psr-fit-width) - 16px)/1.109),calc((var(--psr-fit-height) - var(--dock-top) - var(--dock-fighter) - var(--dock-pet-row) - 2*var(--dock-spell-h) - var(--dock-bag-rows,2)*var(--dock-bag-h) - var(--dock-actions) - 70px)/1.109)));
  }
 }
+#psr-lobby .psr-hunt-card.psr-suggested small{color:#a7e8ba} #psr-next-fight{cursor:pointer;background:#214739;color:#ffefbd;border:1px solid #d5b66e;border-radius:8px;padding:9px 14px;margin:4px;max-width:100%}

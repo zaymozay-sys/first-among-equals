@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: zaymozay-sys/world-in-pieces
-          ref: 24c0eb1fbe553fc38f79877c79a930469daa269e
+          ref: 5d90b869731da67bfa0889d2c0a0f8f772b20537
           path: upstream-hm
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -31,3 +31,4 @@ jobs:
       - run: node tools/build-original-battle.cjs upstream-hm
       - run: node tests/original-battle-browser.cjs
       - run: node tests/hunt-armory-enhancements.cjs
+      - run: node tests/hunt-296.cjs
