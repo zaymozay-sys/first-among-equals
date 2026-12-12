@@ -27,7 +27,7 @@ jobs:
       # Keep the existing alpha at / and publish only the reviewed original-client candidate in a subdirectory.
       - uses: actions/checkout@v4
         with:
-          ref: 6875556216316c89ca950c52d1176ba4868df21c
+          ref: 373906233f5cddc76840da580448751be56558ac
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
