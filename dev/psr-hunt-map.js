@@ -31,23 +31,24 @@ function PSRHuntMap(roster, victories) {
   const b=make('button',text,'psr-small-action');b.type='button';b.setAttribute('aria-label',aria);b.onclick=action;return b;
  };
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw);};
+ const verticalScale=(scale=camera.scale)=>Math.max(.32,scale);
  const clamp=(n,min,maxValue)=>Math.max(min,Math.min(maxValue,n));
  const overviewScale=()=>Math.min(.8,Math.max(.06,(width-gutter)/(max*step)));
  function bounds(){
   camera.x=clamp(camera.x,0,Math.max(0,max*step*camera.scale-(width-gutter)));
-  camera.y=clamp(camera.y,0,Math.max(0,visible.length*row*camera.scale-(height-header)));
+  camera.y=clamp(camera.y,0,Math.max(0,visible.length*row*verticalScale()-(height-header)));
  }
  function zoom(scale,x=(width+gutter)/2,y=(height+header)/2){
   const next=clamp(scale,overviewScale(),1.7),factor=next/camera.scale;
   camera.x=(camera.x+x-gutter)*factor-x+gutter;
-  camera.y=(camera.y+y-header)*factor-y+header;
+  camera.y=(camera.y+y-header)*verticalScale(next)/verticalScale()-y+header;
   camera.scale=next;schedule();
  }
  function reveal(){
   const index=visible.indexOf(selected);
   if(index<0)return;
   camera.x=(level-.5)*step*camera.scale-Math.max(0,(width-gutter)/2);
-  camera.y=(index+.5)*row*camera.scale-Math.max(0,(height-header)/2);
+  camera.y=(index+.5)*row*verticalScale()-Math.max(0,(height-header)/2);
  }
  function select(route,n,center=false){
   if(!route)return;
@@ -76,7 +77,7 @@ function PSRHuntMap(roster, victories) {
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#111421';ctx.fillRect(0,0,width,height);
   const x=n=>gutter+n*step*camera.scale-camera.x;
-  const y=n=>header+(n+.5)*row*camera.scale-camera.y;
+  const y=n=>header+(n+.5)*row*verticalScale()-camera.y;
   ctx.save();ctx.beginPath();ctx.rect(gutter,0,Math.max(0,width-gutter),height);ctx.clip();
   ctx.font='600 11px system-ui';ctx.textBaseline='middle';
   for(let i=0;i<zoneCount;i++){
@@ -87,11 +88,11 @@ function PSRHuntMap(roster, victories) {
    if(w>=38)ctx.fillText((i*10+1)+'–'+Math.min(max,i*10+10),left+6,21);
   }
   ctx.beginPath();ctx.rect(gutter,header,Math.max(0,width-gutter),height-header);ctx.clip();
-  const low=Math.max(0,Math.floor(camera.y/(row*camera.scale)));
-  const high=Math.min(visible.length,Math.ceil((camera.y+height-header)/(row*camera.scale)));
+  const low=Math.max(0,Math.floor(camera.y/(row*verticalScale())));
+  const high=Math.min(visible.length,Math.ceil((camera.y+height-header)/(row*verticalScale())));
   for(let i=low;i<high;i++){
    const route=visible[i],py=y(i);
-   if(route===selected){ctx.fillStyle='#ffffff18';ctx.fillRect(gutter,py-row*camera.scale/2,width,row*camera.scale);}
+   if(route===selected){ctx.fillStyle='#ffffff18';ctx.fillRect(gutter,py-row*verticalScale()/2,width,row*verticalScale());}
    for(let z=0;z<zoneCount;z++){
     ctx.strokeStyle=zones[z]+'b0';ctx.lineWidth=route===selected?3:2;
     ctx.beginPath();ctx.moveTo(x(z*10),py);ctx.lineTo(x(Math.min(max,(z+1)*10)),py);ctx.stroke();
@@ -111,7 +112,7 @@ function PSRHuntMap(roster, victories) {
   ctx.save();ctx.beginPath();ctx.rect(0,header,gutter-2,height-header);ctx.clip();
   for(let i=low;i<high;i++){
    const route=visible[i],py=y(i);
-   if(row*camera.scale<13&&route!==selected&&i%Math.ceil(13/(row*camera.scale)))continue;
+   if(row*verticalScale()<13&&route!==selected&&i%Math.ceil(13/(row*verticalScale())))continue;
    ctx.fillStyle=route===selected?'#2d2738':'#1d1b2b';ctx.fillRect(0,py-6,gutter-2,12);
    ctx.font=(route===selected?'700 ':'400 ')+'11px system-ui';ctx.fillStyle=route===selected?'#ffe5ae':'#ddd6e7';
    ctx.fillText(route.name,9,py,gutter-15);
@@ -149,7 +150,7 @@ function PSRHuntMap(roster, victories) {
   pointers.delete(event.pointerId);gesture=pair();
   if(!activate||moved||pointers.size)return;
   const {x,y}=point(event);if(y<header)return;
-  const route=visible[Math.floor((y-header+camera.y)/(row*camera.scale))];
+  const route=visible[Math.floor((y-header+camera.y)/(row*verticalScale()))];
   if(route)select(route,x<gutter?level:Math.floor((x-gutter+camera.x)/(step*camera.scale))+1);
  }
  canvas.onpointerup=event=>end(event,true);

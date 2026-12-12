@@ -73,7 +73,7 @@ function PSRProgressReward(){
  if(materials)PSRRestoreMaterials();
  const loot=next.items?.find(i=>i.uid==='hunt-'+b.ticket.id),it=loot&&Gear.item(loot);
  if(loot&&!Profile.data.items.some(i=>i.uid===loot.uid))Profile.data.items.push(loot);
- if(it&&it.rarity!=='common')setTimeout(()=>SND.rare(),900);
+ if(it&&it.rarity!=='common')setTimeout(()=>Sound.rare(),900);
  const lines=[(PSRDev?'Зачётный бой: опыт +':'Путь охотника: опыт +')+gained];
  if(to>level)lines.push('<b class="lvlup">Новый уровень: '+to+'</b>');
  lines.push('Зачётных побед: '+next.wins);
@@ -265,7 +265,7 @@ function PSRPublicSelection(q){
  function openArmory(){const v=PSRProgressStore.read(),state=PSRProgressStore.armory();if(!v||!state)return;Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data,state);PSRRestoreMaterials();PSRArmorySession={heroId:state.heroId,revision:state.revision};document.body.classList.add('psr-hunt-armory');Inventory.open('left',{armory:true});}
  function talents(){const v=PSRProgressStore.read();if(!v){section('Таланты','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}section('Таланты','Свободных очков: '+Talents.left(PSRProgressStore.armory().talents,Hero.levelOf(v.xp).level)+'. Одно очко каждые '+Talents.EVERY+' уровней. Сброс будет доступен после подключения экономики.');content.append(button('psr-open-talents','Открыть таланты героя',openArmory));}
  function rewards(){const v=PSRProgressStore.read();section('Награды',v?'Побед в Пути охотника: '+v.wins:'Пока нет побед.');}
- function settings(){section('Настройки','');const b=button('psr-sound-toggle',SND.muted?'Включить звук':'Выключить звук',()=>{SND.setMuted(!SND.muted);b.textContent=SND.muted?'Включить звук':'Выключить звук';});content.append(b,button('psr-hunt-map-open','Схема охоты',()=>{
+ function settings(){section('Настройки','');const b=button('psr-sound-toggle',Sound.muted?'Включить звук':'Выключить звук',()=>{Sound.setMuted(!Sound.muted);b.textContent=Sound.muted?'Включить звук':'Выключить звук';});content.append(b,button('psr-hunt-map-open','Схема охоты',()=>{
   leaveHall();
   content.replaceChildren(button('psr-hunt-map-back','К настройкам',settings),PSRHuntMap(PSRHuntRoster,PSRProgressStore.routeWins()));
  }));}
