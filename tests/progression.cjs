@@ -11,15 +11,33 @@ assert.deepEqual([reset.day.count,reset.week.count],[0,0]);
 assert.equal(rules.xp(6,1,1,50),25);
 assert.equal(rules.xp(6,5,1,150),6);
 assert.equal(rules.xp(6,10,10,500),100);
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const path = require('node:path');
 const {chromium}=require('playwright-core');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  const root = path.resolve('original-battle-dist');
+  const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css'};
+  const server = http.createServer(async (req, res) => {
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const file = path.resolve(root, '.' + pathname);
+    try {
+      if (!file.startsWith(root + path.sep)) throw new Error('Invalid path');
+      const data = await fs.readFile(file);
+      res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'});
+      res.end(data);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
  try{
   const p=await browser.newPage({viewport:{width:320,height:780}});
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{window.testStorage=window.localStorage;});
-  await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('original-battle-dist/index.html')).href);
+  await p.goto('http://127.0.0.1:'+server.address().port+'/index.html');
   await p.click('#arena-monster');await p.click('#psr-hunt-create');
   assert.deepEqual(await p.evaluate(()=>['human','dwarf','elf','lizard'].map(faction=>{
    const roll=(wins,items)=>!!PSRHuntGearRoll({xp:0,faction,wins,items},'fixture',()=>.99);
@@ -33,7 +51,11 @@ const {chromium}=require('playwright-core');
     if(!r)throw Error('Award failed');
    }
    const id=s.read().id;
-   window.testStorage.setItem('first-among-equals:preview-original:hunt:v1','{');
+   const key='first-among-equals:preview-original:hunt:v1';
+   const backup=JSON.parse(window.testStorage.getItem(key+':backup'));
+   if(backup?.id!==id||backup.wins!==3)throw Error('Missing backup before reload');
+   window.testStorage.setItem(key,'{');
+   if(s.read()?.id!==id)throw Error('Backup unreadable before reload');
    return id;
   });
   await p.reload();await p.waitForSelector('#arena-monster');
@@ -103,5 +125,5 @@ const {chromium}=require('playwright-core');
   assert.deepEqual(await p.evaluate(()=>[PSRProgressStore.materials().coins,Talents.spent(PSRProgressStore.armory().talents)]),[17,0]);
   assert.deepEqual(errors,[]);
   console.log('Backup, awards, rollover, records, search and nearest station passed');
- }finally{await browser.close();}
+ }finally{server.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
