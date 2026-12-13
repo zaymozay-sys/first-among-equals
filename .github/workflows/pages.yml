@@ -111,6 +111,8 @@ jobs:
       - name: Deploy tested browser alpha
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          timeout: 1800000
       - uses: actions/download-artifact@v4
         with:
           name: live-checksums
