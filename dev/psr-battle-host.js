@@ -316,6 +316,17 @@ function PSRStart(){
  document.documentElement.dataset.psrMode=mode;
  document.documentElement.dataset.psrOriginal='ready';
 }
+function PSRScreenLabel(){
+ const on=!!(document.fullscreenElement||document.webkitFullscreenElement||document.documentElement.classList.contains('pseudo-fs'));
+ for(const b of document.querySelectorAll('#psr-fullscreen,#more-menu [data-do="fullscreen"]')){
+  b.textContent=on?'⛶ Свернуть':'⛶ Полный экран';
+  b.setAttribute('aria-pressed',String(on));
+ }
+}
+const psrScreenItem=document.querySelector('#more-menu [data-do="fullscreen"]');
+if(psrScreenItem)psrScreenItem.parentElement.prepend(psrScreenItem);
+for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,PSRScreenLabel);
+PSRScreenLabel();
 function PSRPublicSelection(q){
  document.body.classList.add('psr-lobby');document.body.classList.remove('mode-battle');document.body.classList.add('mode-map');
  const make=(tag,attrs={},content='')=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);n.textContent=content;return n;};
@@ -350,7 +361,8 @@ function PSRPublicSelection(q){
   }
   art.addEventListener('error',()=>scene.classList.add('psr-art-failed'));
   const crest=make('div',{class:'psr-hall-crest'});crest.append(mobileArt);
-  scene.append(art,crest,mobileTitle,hero,monster,nav);hall.append(scene);content.append(hall);
+  const screenButton=button('psr-fullscreen','⛶ Полный экран',async()=>{await toggleFullscreen();PSRScreenLabel();});
+  scene.append(art,crest,mobileTitle,hero,monster,nav,screenButton);hall.append(scene);content.append(hall);PSRScreenLabel();
  }
  function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home));if(desc)content.append(make('p',{},desc));}
  function portrait(faction,gender){
@@ -416,7 +428,9 @@ function PSRPublicSelection(q){
     make('small',{},max?'Максимальный уровень':'До уровня '+(info.level+1)+' · '+(info.need-info.into)+' опыта'));
    identity.append(portrait(v.faction,v.gender),infoBox);
    const titlesBox=make('div',{class:'hunter-title'});
-   titlesBox.append(make('label',{for:select.id},'Звание героя'),select,message);
+   const titleText=make('strong',{class:'hunter-current-title'},select.value);
+   select.addEventListener('change',()=>{titleText.textContent=select.value;});
+   titlesBox.append(make('label',{for:select.id},'Звание героя'),select,titleText,message);
    const modes=make('div',{class:'hunter-switch',role:'group','aria-label':'Расчёт характеристик'});
    const grid=make('div',{class:'hunter-values','aria-live':'polite'});
    const names=['Основа','С вещами','Итог'];
@@ -454,7 +468,10 @@ function PSRPublicSelection(q){
   const filter=make('select',{'aria-label':'Показать вещи'}),sort=make('select',{'aria-label':'Сортировка вещей'});
   for(const [key,name] of [['all','Все вещи'],['fav','Избранное'],['worn','Надето'],['free','В сумке'],['saved','В комплектах']])filter.append(make('option',{value:key},name));
   for(const [key,name] of [['new','Сначала новые'],['tier','По цвету'],['plus','По закалке'],['name','По названию']])sort.append(make('option',{value:key},name));
-  controls.append(query,filter,sort);
+  const reset=button('psr-bag-reset','Сбросить фильтры',()=>{
+   query.value='';filter.value='all';sort.value='new';render();query.focus();
+  });
+  controls.append(query,filter,sort,reset);
   const list=make('div',{class:'hunter-items'}),count=make('p',{role:'status'});
   const rows=state.items.map((entry,i)=>({entry,i,it:Gear.item(entry)}));
   const dialog=make('dialog',{class:'hunter-fit','aria-label':'Примерка снаряжения'});
@@ -484,7 +501,8 @@ function PSRPublicSelection(q){
    const matches=rows.filter(({entry:e,it})=>it.name.toLocaleLowerCase('ru').includes(term)&&
     ({all:true,fav:fav.has(e.uid),worn:worn.has(e.uid),free:!worn.has(e.uid),saved:saved.has(e.uid)})[filter.value]);
    matches.sort((a,b)=>(sort.value==='name'?a.it.name.localeCompare(b.it.name,'ru'):sort.value==='tier'?b.entry.tier-a.entry.tier:sort.value==='plus'?(b.entry.plus||0)-(a.entry.plus||0):0)||b.i-a.i);
-   count.textContent='Найдено '+matches.length+' из '+rows.length+' · Комплекты '+state.equipmentPresets.length+'/5';
+   reset.hidden=!query.value&&filter.value==='all'&&sort.value==='new';
+   count.textContent=matches.length?'Найдено '+matches.length+' из '+rows.length+' · Комплекты '+state.equipmentPresets.length+'/5':'Вещи не найдены. Измените запрос или сбросьте фильтры.';
    list.replaceChildren();
    for(const {entry:e,it} of matches){
     const card=make('article',{'data-gear':e.uid});

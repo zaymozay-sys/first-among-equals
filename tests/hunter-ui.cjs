@@ -13,6 +13,10 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
    await p.addInitScript(()=>{window.fixtureStorage=localStorage;});
    await p.goto(url);
    const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
+   await p.click('#psr-fullscreen');
+   await p.waitForSelector('#psr-fullscreen[aria-pressed=true]');
+   await p.click('#psr-fullscreen');
+   await p.waitForSelector('#psr-fullscreen[aria-pressed=false]');
    await p.click('#arena-monster');await fits();
    await p.click('#hunter-elf');await p.selectOption('#psr-hunt-gender','f');
    assert.equal(await p.inputValue('#psr-hunt-faction'),'elf');
@@ -32,6 +36,10 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
    }
    await p.click('#psr-hero-gear');await fits();
    assert.ok(await p.locator('.hunter-fields select').evaluateAll(nodes=>nodes.length===2&&nodes.every(n=>n.clientWidth>=170)));
+   await p.fill('.hunter-fields input[type=search]','zzz');
+   assert.equal(await p.locator('[data-gear]').count(),0);
+   await p.click('#psr-bag-reset');
+   assert.equal(await p.locator('[data-gear]').count(),2);
    await p.selectOption('.hunter-fields select[aria-label="Сортировка вещей"]','tier');
    assert.equal(await p.locator('[data-gear]').first().getAttribute('data-gear'),'hunt-helmet');
    await p.selectOption('.hunter-fields select[aria-label="Показать вещи"]','fav');

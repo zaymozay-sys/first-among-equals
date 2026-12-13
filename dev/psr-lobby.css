@@ -755,3 +755,22 @@ body.psr-original-battle #overlay.battle-result>.result-panel:has(.psr-result-sc
 @media (orientation:landscape) and (max-height:520px){
  #overlay .psr-result-footer:has(#psr-next-fight){grid-template-columns:1.2fr 1fr}
 }
+
+/* 1.0.7. Полный экран доступен без перехода к настройкам. */
+#psr-lobby .psr-public-scene #psr-fullscreen{
+ position:absolute;z-index:6;inset:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) auto auto;
+ width:auto;height:auto;min-height:44px;padding:6px 10px;background:#17130eed;color:#ffe5af;
+ border:1px solid #c49755;border-radius:9px;font:600 14px/1.2 system-ui;cursor:pointer
+}
+#psr-lobby #psr-bag-reset[hidden],#psr-lobby .hunter-current-title:empty{display:none}
+#psr-lobby #psr-summary .hunter-heading strong{font-size:clamp(16px,5.6cqw,26px);line-height:1.16;text-wrap:balance;overflow-wrap:break-word}
+#psr-summary .hunter-current-title{color:#ffdc91;white-space:normal;overflow-wrap:normal}
+#psr-lobby .hunter-items article{padding:10px;gap:6px 10px}
+#psr-lobby .hunter-items article strong{line-height:1.25;color:#ffe3ab;text-wrap:pretty}
+#psr-lobby .hunter-items article small{font-size:13px;line-height:1.35;color:#d0dbe7}
+#psr-lobby .hunter-items button,#psr-lobby #psr-bag-reset{min-height:44px}
+#psr-lobby .hunter-fit{box-sizing:border-box;width:min(420px,calc(var(--psr-fit-width) - 20px));max-height:calc(var(--psr-fit-height) - 24px)}
+@container (max-width:380px){
+ #psr-lobby #psr-summary .hunter-actions{grid-template-columns:1fr}
+ #psr-lobby #psr-summary .hunter-actions button{min-height:44px}
+}
