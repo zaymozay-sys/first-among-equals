@@ -520,3 +520,19 @@ body.psr-lobby.psr-hall-view{min-height:var(--psr-fit-height);-webkit-text-size-
  body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#fighter-left,#fighter-right) .counter{padding-inline:1px}
 }
 #psr-lobby #psr-public-content.psr-panel:has(#psr-summary){padding:clamp(10px,calc(var(--psr-fit-width)*.035),24px)}
+
+/* Size controls by the width of the panel, including scaled WebViews. */
+#psr-lobby #psr-public-content>.hunter-fields{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px
+}
+#psr-lobby #psr-public-content>.hunter-fields>*{grid-column:auto}
+#psr-lobby .psr-public-choices:has(.hunter-supply){grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+#psr-lobby .hunter-items article{grid-template-columns:50px minmax(0,1fr)}
+#psr-lobby :is(.hunter-items article,.hunter-goals article,.hunter-supply,.hunt-record:not(#psr-summary)){
+ overflow-wrap:normal;word-break:normal;text-wrap:pretty;min-width:0
+}
+#psr-lobby .hunter-goals article{grid-template-columns:minmax(0,1fr);align-content:start}
+#psr-lobby :is(.hunt-record,.hunter-goals) progress{max-width:100%}
+.hunter-points{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:12px 0}
+.hunter-points>div{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:#111b29;border:1px solid #827053;border-radius:6px}
+.hunter-points strong{font:700 20px Georgia,serif;color:#ffdc91}

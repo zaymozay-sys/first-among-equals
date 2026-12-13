@@ -31,6 +31,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
     assert.match(await p.textContent('[data-stat=defense] b'),/^\d/);
    }
    await p.click('#psr-hero-gear');await fits();
+   assert.ok(await p.locator('.hunter-fields select').evaluateAll(nodes=>nodes.length===2&&nodes.every(n=>n.clientWidth>=170)));
    await p.selectOption('.hunter-fields select[aria-label="Сортировка вещей"]','tier');
    assert.equal(await p.locator('[data-gear]').first().getAttribute('data-gear'),'hunt-helmet');
    await p.selectOption('.hunter-fields select[aria-label="Показать вещи"]','fav');

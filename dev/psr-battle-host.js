@@ -504,7 +504,12 @@ function PSRPublicSelection(q){
   if(!v){section('Таланты','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}
   const state=PSRProgressStore.armory(),level=Hero.levelOf(v.xp).level;
   const spent=Talents.spent(state.talents),cost=Talents.respecCost(level),coins=PSRProgressStore.materials().coins;
-  section('Таланты','Свободных очков: '+Talents.left(state.talents,level)+' · Вложено: '+spent+' · Одно очко каждые '+Talents.EVERY+' ур.');
+  section('Таланты','Одно очко каждые '+Talents.EVERY+' ур.');
+  const points=make('div',{class:'hunter-points'});
+  for(const [label,value] of [['Свободно',Talents.left(state.talents,level)],['Вложено',spent]]){
+   const line=make('div');line.append(make('span',{},label),make('strong',{},String(value)));points.append(line);
+  }
+  content.append(points);
   const status=make('p',{role:'status'},typeof message==='string'?message:'');
   content.append(button('psr-open-talents','Открыть таланты героя',openArmory),status);
   if(!spent)return;
@@ -529,7 +534,7 @@ function PSRPublicSelection(q){
    const {day,week}=HuntRules.challenges(profile?.challenges,Date.now()).progress;
    for(const [label,m] of [['Сегодня',day],['На этой неделе',week]]){
     const row=make('article',{class:'hunt-record'});
-    row.append(make('strong',{},label+' · победы над монстрами '+m.count+' / '+m.goal),make('progress',{value:m.count,max:m.goal}),make('span',{},(m.count===m.goal?'Получено · ':'Награда · ')+Tiers.moneyText(m.coins)));
+    row.append(make('strong',{},label),make('span',{},'Победы над монстрами · '+m.count+' / '+m.goal),make('progress',{value:m.count,max:m.goal}),make('span',{},(m.count===m.goal?'Получено · ':'Награда · ')+Tiers.moneyText(m.coins)));
     content.append(row);
    }
    content.append(make('p',{},'Награды зачисляются автоматически. Новый день начинается в полночь по Москве, неделя — в понедельник.'));
@@ -537,7 +542,7 @@ function PSRPublicSelection(q){
   const progress=make('div',{class:'hunter-goals'});
   for(const [title,n,goal,label] of goals){
    const row=make('article',{'data-earned':String(n>=goal)});
-   row.append(make('strong',{},(n>=goal?'✓ ':'')+title),make('small',{},label+' · '+Math.min(n,goal)+' / '+goal),
+   row.append(make('strong',{},(n>=goal?'✓ ':'')+title),make('small',{},label+' · '+Math.min(n,goal)+' / '+goal),
     make('progress',{'aria-label':title,value:Math.min(n,goal),max:goal}));
    progress.append(row);
   }
@@ -582,7 +587,7 @@ function PSRPublicSelection(q){
  }
  function mapFromHunt(){openHuntMap(hunt,'К выбору монстра');}
  function settings(){
-  section('Настройки','');
+  section('Настройки','Первый среди равных · Версия '+GAME_VERSION+' · '+GAME_UPDATED);
   const sound=button('psr-sound-toggle',Sound.muted?'Включить звук':'Выключить звук',()=>{
    Sound.setMuted(!Sound.muted);
    sound.textContent=Sound.muted?'Включить звук':'Выключить звук';

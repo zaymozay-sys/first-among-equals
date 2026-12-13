@@ -29,12 +29,15 @@ const begin=boot.indexOf('MapView.init();'),end=boot.indexOf("window.dispatchEve
 assert.ok(begin>=0&&end>begin);boot=boot.slice(0,begin)+"PSRLoading.waitStyles().then(()=>{MapView.init();\nPSRStart();\nwindow.dispatchEvent(new Event('wip-game-ready'));}).catch(e=>console.error('PSR boot',e));\n"+boot.slice(end+"window.dispatchEvent(new Event('wip-game-ready'));".length);
 fs.writeFileSync(path.join(out,'js/boot.js'),boot);
 html=html.replace(/(<script src="js\/boot\.js[^"]*"><\/script>)/,'<script src="psr-progression.js"></script><script src="psr-match-rewards.js"></script>\n<script src="psr-drop-fx.js"></script>\n<script src="psr-hunt-map.js"></script>\n<script src="psr-battle-host.js"></script>\n$1');
-// PSR changes derived JS without changing HM's own version; prevent mixed cached builds.
+// Version only the derived client, after checking the upstream files.
+const {version,releaseDate}=require('../package.json');
+assert.match(version,/^\d[.]\d[.]\d$/);
+assert.match(releaseDate,/^\d{2}[.]\d{2}[.]\d{4}$/);
 const enhancementSource=fs.readFileSync(path.join(root,'src/hunt-enhancements.cjs'),'utf8');
 const enhancementScript=replaceOnce(enhancementSource,'module.exports = function applyHuntEnhancement','const PSRApplyHuntEnhancement = function applyHuntEnhancement');
 html=replaceOnce(html,'<script src="psr-battle-host.js">','<script src="psr-hunt-enhancements.js"></script>\n<script src="psr-battle-host.js">');
 fs.writeFileSync(path.join(out,'psr-hunt-enhancements.js'),enhancementScript);
-const psrCache=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(enhancementScript).update(fs.readFileSync(path.join(root,'dev/psr-progression.js'))).update(fs.readFileSync(path.join(root,'dev/psr-match-rewards.js'))).update(fs.readFileSync(path.join(root,'dev/psr-phone-viewport.js'))).update(fs.readFileSync(path.join(root,'dev/psr-hunt-map.js'))).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
+const psrCache=crypto.createHash('sha256').update(version+releaseDate).update(fs.readFileSync(__filename)).update(enhancementScript).update(fs.readFileSync(path.join(root,'dev/psr-progression.js'))).update(fs.readFileSync(path.join(root,'dev/psr-match-rewards.js'))).update(fs.readFileSync(path.join(root,'dev/psr-phone-viewport.js'))).update(fs.readFileSync(path.join(root,'dev/psr-hunt-map.js'))).update(fs.readFileSync(path.join(root,'dev/psr-battle-host.js'))).update(fs.readFileSync(path.join(root,'dev/psr-lobby.css'))).update(fs.readFileSync(path.join(root,'dev/psr-loading.js'))).update(fs.readFileSync(path.join(root,'dev/psr-isolation.js'))).digest('hex').slice(0,16);
 html=html.replace(/((?:src|href)=")((?:js\/|css\/|psr-)[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,(_,prefix,url)=>prefix+url+(url.includes('?')?'&':'?')+'psr='+psrCache+'"');
 // First paint must not depend on HM's external CSS or parser-blocking scripts.
 let resourceCount=0;
@@ -53,7 +56,9 @@ require('./build-arena-art.cjs')(out);
 fs.copyFileSync(path.join(root,'dev/art-originals/mobile-hall.webp'),path.join(out,'art/psr/mobile-hall.webp'));
 for(const [file,r] of Object.entries(manifest.files))if(r.source!=='index.html')assert.equal(hash(fs.readFileSync(path.join(out,r.source))),r.blob,file);
 for(const [p,sha] of Object.entries(manifest.originalArt))assert.equal(hash(fs.readFileSync(path.join(out,p))),sha,p);
-// PSR-only legacy screen adaptation after verifying the original source hashes.
+fs.writeFileSync(path.join(out,'js/version.js'),`const GAME_VERSION = '${version}';\nconst GAME_UPDATED = '${releaseDate}';\n`);
+fs.writeFileSync(path.join(out,'version.json'),JSON.stringify({v:version,date:releaseDate}));
+ // PSR-only legacy screen adaptation after verifying the original source hashes.
 const invPath=path.join(out,'js/inventory.js'),screensPath=path.join(out,'js/screens.js');
 let inv=fs.readFileSync(invPath,'utf8'),screens=fs.readFileSync(screensPath,'utf8');
 inv=replaceOnce(inv,",['repair',_t(\"Нужен ремонт\")]",'');

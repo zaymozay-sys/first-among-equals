@@ -41,6 +41,18 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
      },battle);
      console.log(battle?'battle':'hall',JSON.stringify(m));
      if(!m.ok)failures.push(m);
+     if(!battle&&width===980&&height===1628){
+      for(const id of ['settings','talents','quests','chronicle','gear']){
+       await p.click('#psr-nav-'+id);
+       if(id==='settings')assert.ok((await p.textContent('#psr-public-content')).includes('Версия '+require('../package.json').version));
+       if(id==='talents')assert.equal(await p.locator('.hunter-points strong').count(),2);
+       if(id==='quests')assert.equal(await p.locator('.hunt-record progress').count(),2);
+       if(id==='chronicle')assert.equal(await p.locator('.hunter-goals progress').count(),7);
+       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&
+        [...document.querySelectorAll('.hunter-goals article,.hunter-points>div,.hunt-record')].every(n=>n.scrollWidth<=n.clientWidth+1)),id);
+       await p.click('#psr-public-back');
+      }
+     }
      if(!battle){
       await p.click('#psr-nav-hero');
       await p.waitForSelector('#psr-summary');
