@@ -2,10 +2,10 @@
 // Trusted local development adapter. No login, persistent economy or live PvP transport.
 const {createDevelopmentRules}=require('./development-rules.cjs');
 const {createBattleRng}=require('../vendor/game-core/src/rng.cjs');
-function createSession({mode='pve',seed=1,level=1,faction='human',monsterId='rat',monsterLevel=level,swarmSize,opponentFaction='dwarf',nowMs=1000}={}){
+function createSession({mode='pve',seed=1,level=1,faction='human',monsterId='rat',monsterLevel=level,loadout,swarmSize,opponentFaction='dwarf',nowMs=1000}={}){
   if(!['pve','pvp'].includes(mode))throw new TypeError('Invalid mode');
   const D=createDevelopmentRules(),rules=D[mode],protocol=D[mode+'Protocol'];
-  const left=D.hero({level,faction}),right=mode==='pve'?D.target({id:monsterId,level:monsterLevel,seed:(seed+991)>>>0,swarmSize}):D.hero({level,faction:opponentFaction});
+  const left=D.hero({level,faction,loadout}),right=mode==='pve'?D.target({id:monsterId,level:monsterLevel,seed:(seed+991)>>>0,swarmSize}):D.hero({level,faction:opponentFaction});
   let record=protocol.createMatch({matchId:'local-'+seed,leftId:'local-left',rightId:'local-right',state:rules.createBattle({left,right,seed,first:'left',nowMs})});
   const opponent=mode==='pve'?{...D.bestiary.preview(monsterId,monsterLevel,right.swarmSize),hp:right.max}:null;
   let serial=0;
