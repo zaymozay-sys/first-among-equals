@@ -59,6 +59,8 @@ const {chromium} = require('playwright-core');
       await page.locator('#psr-loading[data-state=hidden]').waitFor({state: 'attached'});
       await page.locator('#psr-nav-gear').click();
       await page.locator('#psr-open-workshop').click();
+      assert.equal(await page.locator('.hunter-supply:has(#psr-buy-rune-vitality) .hunter-effect').textContent(),
+        await page.evaluate(()=>Runes.descAt('rune-vitality',Hero.tierFor(31))));
       const before = await page.evaluate(() => {
         const state=PSRProgressStore.armory();
         return {state, total: PSRHuntWorkshopPrice('rune-vitality',31,'dwarf')+PSRHuntWorkshopPrice('punch',31,'dwarf')};

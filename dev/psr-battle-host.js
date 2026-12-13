@@ -477,7 +477,7 @@ function PSRPublicSelection(q){
    card.classList.add('hunter-supply');
    const title=make('h3',{},name);
    if(id!=='punch')title.insertAdjacentHTML('afterbegin',Runes.icon(id));
-   const hint=id==='punch'?'Открывает гнездо для самоцвета':Runes.CATALOG[id].desc;
+   const hint=id==='punch'?'Открывает гнездо для самоцвета':Runes.descAt(id,Hero.tierFor(level))+(id==='rune-might'?' · Одноручное оружие':'');
    card.append(title,make('p',{class:'hunter-effect'},hint),make('small',{},'В запасе · '+count),buy);
    if(buy.disabled)card.append(make('small',{class:'hunter-short'},'Не хватает '+Tiers.moneyText(price-stock.coins)));
    grid.append(card);
