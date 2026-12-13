@@ -103,6 +103,15 @@
   armory(){const v=readProgress();if(!v||dev)return null;const items=cleanHuntItems(v.items,v);return {heroId:v.id,revision:armoryRevision(v),items,...huntArmory(v.armory,v,items)};},
   saveArmory(heroId,revision,raw){const v=readProgress();if(dev||!v||v.id!==heroId||busy(v)||armoryRevision(v)!==revision)return null;const items=cleanHuntItems(v.items,v),armory=huntArmory(raw,v,items,true);if(!armory)return null;const next={...v,armory,armoryRevision:revision+1,activeBattle:null};if(!writeProgress(next))return null;return {heroId,revision:revision+1,items,...armory};},
   materials(){return cleanMaterials(dev?null:readProgress()?.materials);},
+  resetTalents(heroId,revision,price){
+   const v=readProgress();
+   if(dev||!v||v.id!==heroId||v.activeBattle||v.ticket||armoryRevision(v)!==revision)return false;
+   const level=Hero.levelOf(v.xp).level,materials=cleanMaterials(v.materials);
+   if(!Number.isSafeInteger(price)||price<=0||price!==Talents.respecCost(level)||materials.coins<price)return false;
+   if(!Talents.spent(Talents.clean(v.armory?.talents,level)))return false;
+   materials.coins-=price;
+   return writeProgress({...v,materials,armory:{...v.armory,talents:{}},armoryRevision:revision+1});
+  },
   buyWorkshop(heroId,revision,id){
    const v=readProgress();
    if(dev||!v||v.id!==heroId||busy(v)||armoryRevision(v)!==revision)return false;

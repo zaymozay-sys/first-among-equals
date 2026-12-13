@@ -280,7 +280,7 @@ function PSRPublicSelection(q){
    b.className='psr-scene-hit';b.setAttribute('aria-label',name);b.replaceChildren(make('span',{class:'psr-hit-label'},name));
   }
   const nav=make('nav',{id:'psr-bottom-nav',class:'psr-public-nav','aria-label':'Главное меню'});
-  for(const [id,label,fn] of [['back','Назад',home],['hero','Герой',heroInfo],['gear','Снаряжение',equipment],['talents','Таланты',talents],['battle','Бой',home],['quests','Задания',()=>rewards(true)],['rating','Рейтинг',()=>section('Рейтинг','Рейтинг живых игроков будет доступен после подключения сервера.')],['chronicle','Летопись',rewards],['settings','Настройки',settings]]){
+  for(const [id,label,fn] of [['back','Назад',startMenu],['hero','Герой',heroInfo],['gear','Снаряжение',equipment],['talents','Таланты',talents],['battle','Бой',battleMenu],['quests','Задания',()=>rewards(true)],['rating','Рейтинг',rating],['chronicle','Летопись',rewards],['settings','Настройки',settings]]){
    const b=button('psr-nav-'+id,label,fn);b.dataset.section=id;b.setAttribute('aria-label',label);nav.append(b);
   }
   art.addEventListener('error',()=>scene.classList.add('psr-art-failed'));
@@ -339,7 +339,27 @@ function PSRPublicSelection(q){
   content.append(button('psr-workshop-gear','К снаряжению',equipment),status,grid);
  }
  function openArmory(){const v=PSRProgressStore.read(),state=PSRProgressStore.armory();if(!v||!state)return;Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data,state);PSRRestoreMaterials();PSRArmorySession={heroId:state.heroId,revision:state.revision};document.body.classList.add('psr-hunt-armory');Inventory.open('left',{armory:true});}
- function talents(){const v=PSRProgressStore.read();if(!v){section('Таланты','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}section('Таланты','Свободных очков: '+Talents.left(PSRProgressStore.armory().talents,Hero.levelOf(v.xp).level)+'. Одно очко каждые '+Talents.EVERY+' уровней. Сброс будет доступен после подключения экономики.');content.append(button('psr-open-talents','Открыть таланты героя',openArmory));}
+ function talents(message=''){
+  const v=PSRProgressStore.read();
+  if(!v){section('Таланты','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}
+  const state=PSRProgressStore.armory(),level=Hero.levelOf(v.xp).level;
+  const spent=Talents.spent(state.talents),cost=Talents.respecCost(level),coins=PSRProgressStore.materials().coins;
+  section('Таланты','Свободных очков: '+Talents.left(state.talents,level)+' · Вложено: '+spent+' · Одно очко каждые '+Talents.EVERY+' ур.');
+  const status=make('p',{role:'status'},typeof message==='string'?message:'');
+  content.append(button('psr-open-talents','Открыть таланты героя',openArmory),status);
+  if(!spent)return;
+  content.append(make('p',{},'Баланс · '+Tiers.moneyText(coins)+' · Стоимость сброса · '+Tiers.moneyText(cost)));
+  if(coins<cost){content.append(make('p',{},'Для сброса не хватает '+Tiers.moneyText(cost)),button('psr-earn','Путь охотника',hunt));return;}
+  const reset=button('psr-reset-talents','Сбросить таланты',()=>{
+   reset.remove();
+   status.textContent='Вернуть все вложенные очки и списать '+Tiers.moneyText(cost)+'?';
+   content.append(button('psr-reset-confirm','Подтвердить списание',()=>{
+    const ok=PSRProgressStore.resetTalents(v.id,state.revision,cost);
+    talents(ok?'Очки возвращены. Списано '+Tiers.moneyText(cost):'Сброс отклонён. Проверьте баланс и активные бои.');
+   }),button('psr-reset-cancel','Отмена',()=>talents()));
+  });
+  content.append(reset);
+ }
  function rewards(tasks=false){
   const routes=PSRProgressStore.routeWins(),species=PSRHuntRoster.filter(id=>routes[id]?.length);
   const goals=HuntRules.achievements(routes);
@@ -404,7 +424,60 @@ function PSRPublicSelection(q){
   const size=button('psr-text',TextSize.label(),()=>{TextSize.toggle();size.textContent=TextSize.label();});
   content.append(make('p',{},PSRProgressStore.backupStatus()),speed,size,sound,button('psr-hunt-map-open','Схема охоты',()=>openHuntMap(settings,'К настройкам')));
  }
- function pvp(){leaveHall();content.replaceChildren(make('h2',{},'Арена героев'),button('psr-public-back','Назад',home));const choices=make('div',{class:'psr-public-choices'});for(const [id,title,desc] of [['equal','Арена равных','Одинаковые характеристики и экипировка. Накопленный прогресс не даёт преимущества.'],['champion','Путь чемпиона','Своя экипировка и эликсиры, добываемые и расходуемые в боях. Прогресс не связан с охотой.']]){const c=make('section',{class:'psr-panel','data-mode':id});c.append(make('h3',{},title),make('p',{},desc),make('p',{class:'psr-section-status'},'Сетевой режим ещё не подключён. Ботов вместо живых соперников не подставляем.'));choices.append(c);}content.append(choices);}
+ function startMenu(){
+  section('Главное меню','Первый среди равных');
+  const menu=make('div',{class:'psr-public-choices'});
+  menu.append(button('psr-continue','Выбор противника',home),button('psr-start-hero','Герой',heroInfo),
+   button('psr-start-settings','Настройки',settings),button('psr-start-book','Книга монстров',book));
+  content.append(menu);
+ }
+ function battleMenu(){
+  section('Выбор боя','Выберите режим или найдите противника на схеме.');
+  const menu=make('div',{class:'psr-public-choices'});
+  menu.append(button('psr-fight-hunt','Путь охотника',hunt),
+   button('psr-fight-map','Схема охоты',()=>openHuntMap(battleMenu,'К выбору боя')),
+   button('psr-fight-pvp','Арена героев',pvp));
+  const last=PSRProgressStore.read()?.lastTarget;
+  if(PSRHuntRoster.includes(last?.id)){
+   const retry=button('psr-fight-last','Повторить · '+Bestiary.MONSTERS[last.id].name+' · ур. '+last.level,()=>{
+    if(!startHuntBattle(last.id,last.level))retry.textContent='Не удалось начать бой. Проверьте другие вкладки.';
+   });
+   menu.append(retry);
+  }
+  content.append(menu);
+ }
+ function rating(){
+  section('Рейтинг','Личные рекорды охоты · Сетевой рейтинг пока недоступен.');
+  const profile=PSRProgressStore.read(),routes=PSRProgressStore.routeWins();
+  const ids=PSRHuntRoster.filter(id=>routes[id]?.length).sort((a,b)=>routes[b].length-routes[a].length||Math.max(...routes[b])-Math.max(...routes[a]));
+  if(!ids.length)content.append(make('p',{},'Одержите первую победу, чтобы увидеть свои результаты.'));
+  content.append(button('psr-rating-hunt','Путь охотника',hunt));
+  ids.forEach((id,i)=>{
+   const row=make('article',{class:'hunt-record'});
+   row.append(make('strong',{},(i+1)+'. '+Bestiary.MONSTERS[id].name),
+    make('span',{},'Станции · '+routes[id].length+' / 100 · Высший уровень '+Math.max(...routes[id])+' · Рекорд ходов '+(profile?.stats?.[id]?.best||'—')));
+   content.append(row);
+  });
+ }
+ function pvp(){
+  section('Арена героев','Выберите режим, чтобы посмотреть условия боя.');
+  const choices=make('div',{class:'psr-public-choices'});
+  for(const [id,title,desc,detail] of [
+   ['equal','Арена равных','Одинаковые характеристики и экипировка.','Расходники действуют только в текущем поединке. Победы в охоте не дают преимущества.'],
+   ['champion','Путь чемпиона','Своя экипировка и запас эликсиров.','Снаряжение и эликсиры накапливаются между боями. Прогресс хранится отдельно от охоты.']
+  ]){
+   const c=button('psr-mode-'+id,'',()=>{
+    section(title,desc);
+    document.getElementById('psr-public-back').onclick=pvp;
+    content.append(make('p',{},detail),make('p',{class:'psr-section-status'},'Сетевые бои пока недоступны.'),
+     button('psr-mode-hunt','Перейти к охоте',hunt));
+   });
+   c.className='psr-panel psr-mode';c.dataset.mode=id;
+   c.append(make('h3',{},title),make('span',{},desc),make('p',{},'Условия режима →'));
+   choices.append(c);
+  }
+  content.append(choices);
+ }
  function hunt(){leaveHall();const toolbar=make('div',{class:'psr-hunt-header'});toolbar.append(button('psr-public-back','Назад',home),make('h2',{},'Путь охотника'),button('psr-hunt-map-from-catalog','Схема охоты',mapFromHunt));content.replaceChildren(toolbar);let v=PSRProgressStore.read();if(!v){const name=make('input',{id:'psr-hunt-name',maxlength:'32',placeholder:'Имя героя',value:'Герой'}),fac=make('select',{id:'psr-hunt-faction','aria-label':'Народ'}),gender=make('select',{id:'psr-hunt-gender','aria-label':'Пол'}),status=make('p',{role:'status'});for(const f of PSR_FACS)fac.append(make('option',{value:f},Factions.get(f).name));for(const [g,t] of [['m','Мужской'],['f','Женский']])gender.append(make('option',{value:g},t));content.append(make('p',{},'Создайте героя с первого уровня. Прогресс хранится отдельно от Арены героев.'),name,fac,gender,button('psr-hunt-create','Создать героя',()=>{if(PSRProgressStore.create({name:PSRName(name.value),faction:fac.value,gender:gender.value}))hunt();else status.textContent='Не удалось создать героя.';}),status);return;}
  const info=Hero.levelOf(v.xp);
  const stock=PSRProgressStore.stock();

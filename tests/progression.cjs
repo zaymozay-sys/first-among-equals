@@ -85,6 +85,22 @@ const {chromium}=require('playwright-core');
    assert.ok((await p.textContent('.psr-hunt-threat')).includes(trial.title));
    await p.click('#psr-encounter-close');
   }
+  await p.click('#psr-public-back');
+  const cost=await p.evaluate(()=>{
+   const price=Talents.respecCost(20),key='first-among-equals:preview-original:hunt:v1';
+   const v=PSRProgressStore.read();
+   v.xp=Hero.totalFor(20);
+   v.armory={talents:{health:1}};
+   v.materials.coins=price+17;
+   window.testStorage.setItem(key,JSON.stringify(v));
+   return price;
+  });
+  await p.click('#psr-nav-talents');
+  await p.click('#psr-reset-talents');await p.click('#psr-reset-cancel');
+  assert.equal(await p.evaluate(()=>PSRProgressStore.materials().coins),cost+17);
+  await p.click('#psr-reset-talents');await p.click('#psr-reset-confirm');
+  await p.reload();await p.waitForSelector('#arena-monster');
+  assert.deepEqual(await p.evaluate(()=>[PSRProgressStore.materials().coins,Talents.spent(PSRProgressStore.armory().talents)]),[17,0]);
   assert.deepEqual(errors,[]);
   console.log('Backup, awards, rollover, records, search and nearest station passed');
  }finally{await browser.close();}

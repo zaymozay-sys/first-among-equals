@@ -4,7 +4,7 @@ const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v
 const read=name=>fs.readFileSync(__dirname+'/../dev/psr-'+name+'.js','utf8');
 function reload(){
  const window={localStorage:storage,addEventListener(){}};
- const context={window,location:{search:''},navigator:{},URLSearchParams,crypto,setInterval(){},clearInterval(){},
+ const context={Talents:{respecCost:()=>300,clean:t=>t,spent:t=>t.health||0},window,location:{search:''},navigator:{},URLSearchParams,crypto,setInterval(){},clearInterval(){},
   Bestiary:{ORDER:['rat','wolf'],MONSTERS:{rat:{},wolf:{}}},Hero:{MAX_LEVEL:100,levelOf:()=>({level:1}),tierFor:()=>1},
   Gear:{itemsFor:()=>[{id:'test'}],fits:()=>true},PSRGearSlots:['head'],PSRItem:v=>v,Stones:{valid:()=>false},HuntRules:require('../dev/psr-progression.js')};
  vm.runInNewContext(read('battle-host').split('\n').find(l=>l.startsWith('function PSRFirstBonus'))+'\n'+read('isolation'),context);
@@ -56,3 +56,19 @@ for(const size of [499,500]){
  assert.equal(r.items[0].uid,'hunt-0');
 }
 console.log('Inventory boundary, existing items, coins and XP passed');
+const fixture={...s.read(),armoryRevision:4,armory:{talents:{health:1},favoriteItems:['hunt-0']},materials:{coins:321}};
+for(const patch of [{activeBattle:'playing'},{ticket:{id:'next'}},{materials:{coins:299}}]){
+ storage.setItem(key,JSON.stringify({...fixture,...patch}));
+ const before=data.get(key);
+ assert.equal(s.resetTalents(hero,4,300),false);
+ assert.equal(data.get(key),before);
+}
+storage.setItem(key,JSON.stringify(fixture));
+assert.equal(s.resetTalents(hero,3,300),false);
+assert.equal(s.resetTalents(hero,4,1),false);
+assert.equal(s.resetTalents(hero,4,300),true);
+assert.equal(s.resetTalents(hero,4,300),false);
+assert.equal(s.resetTalents(hero,5,300),false);
+assert.equal(reload().materials().coins,21);
+assert.deepEqual(structuredClone(reload().read().armory),{talents:{},favoriteItems:['hunt-0']});
+console.log('Respec, insufficient funds, stale revision, replay and battle locks passed');
