@@ -27,7 +27,7 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: f5d8806462d93dd5e53d7796edae388e2a7ab0aa
+          ref: 55f596a5c693ef1db60b57589ab451749da24be6
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
