@@ -111,6 +111,7 @@ function PSRProgressReward(){
  Profile.data.xp=next.xp;
  if(materials)PSRRestoreMaterials();
  const loot=next.items?.find(i=>i.uid==='hunt-'+b.ticket.id),it=loot&&Gear.item(loot);
+ if(loot&&!PSRDev)b.rewardRevision=next.armoryRevision||0;
  if(loot&&!Profile.data.items.some(i=>i.uid===loot.uid))Profile.data.items.push(loot);
  if(it&&it.rarity!=='common')setTimeout(()=>Sound.rare(),900);
  const lines=[(PSRDev?'Зачётный бой: опыт +':'Путь охотника: опыт +')+gained];
@@ -132,6 +133,21 @@ function PSRProgressReward(){
   for(const r of materials.resources)lines.push(MonsterArt.resIcon(r.kind,r.tier)+' '+Bestiary.RESOURCES[r.kind].name+' ('+Tiers.get(r.tier).name+') ×'+r.n);
  }
  return lines.join('<br>');
+}
+// The HM profile is sandboxed in PSR. Commit the new slots to the hunt record instead.
+function PSREquipReward({loadout,stash}){
+ const b=PSRProgressBattle;
+ if(PSRDev||!b?.settled||b.rewardRevision===undefined)return false;
+ const uid='hunt-'+b.ticket.id;
+ const state=PSRProgressStore.armory(),v=PSRProgressStore.read();
+ if(!state||!v||v.activeBattle||v.ticket||state.heroId!==b.hero.id||
+    state.revision!==b.rewardRevision||v.wins!==b.hero.wins+1||
+    !state.items.some(entry=>entry.uid===uid)||!Object.values(loadout).includes(uid))return false;
+ const saved=PSRProgressStore.saveArmory(state.heroId,state.revision,{...state,loadout,stash});
+ if(!saved)return false;
+ PSRRestoreArmory(Profile.data,saved);
+ delete b.rewardRevision;
+ return true;
 }
 function PSRHuntStockChange(type,key,delta){
  const b=PSRProgressBattle;if(PSRDev||!b||b.ticket.mode!=='monster')return false;

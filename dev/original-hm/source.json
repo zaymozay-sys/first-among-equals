@@ -1,14 +1,14 @@
 {
   "repository": "zaymozay-sys/world-in-pieces",
-  "commit": "5d90b869731da67bfa0889d2c0a0f8f772b20537",
+  "commit": "8a80ac7693c6420434ad9229aeeb30dbd0a316a2",
   "files": {
     "dev/original-hm/index.html": {
       "source": "index.html",
-      "blob": "c90cbbb4f91b36ced407afa9007fc7d3aee46957"
+      "blob": "3fc4eeaaf55b472baecab39b8e55f632dd1c413b"
     },
     "dev/original-hm/js/game.js": {
       "source": "js/game.js",
-      "blob": "ccc466f7031d32b5fe9a94b403fe2567d7bbd0e2"
+      "blob": "e0e797456ca8034825b08794b12f70ee70e78635"
     },
     "dev/original-hm/js/settings.js": {
       "source": "js/settings.js",
@@ -41,6 +41,14 @@
     "css/ui-theme.css": {
       "source": "css/ui-theme.css",
       "blob": "44601bfeb76727ee62d5d31e429df00d24a3e800"
+    },
+    "dev/original-hm/js/loot-compare.js": {
+      "source": "js/loot-compare.js",
+      "blob": "85f33f19bc5c5b8fbfd2d6625cec81ce9a410892"
+    },
+    "dev/original-hm/css/loot-compare.css": {
+      "source": "css/loot-compare.css",
+      "blob": "4b21a491d8d7ba16c0bf5649388069b25cfef7de"
     }
   },
   "purpose": "Read-only original battle client baseline; not deployed.",
@@ -130,6 +138,7 @@
     "js/telemetry.js",
     "js/splashfx.js",
     "js/settings.js",
+    "js/loot-compare.js",
     "js/game.js",
     "js/duo.js",
     "js/update.js",
