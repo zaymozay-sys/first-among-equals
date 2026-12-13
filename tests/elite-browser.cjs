@@ -2,22 +2,45 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const {kit,factions,trials}=require('./elite-kit.cjs');
-const url=require('node:url').pathToFileURL(require('node:path').resolve('original-battle-dist/index.html')).href;
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const path = require('node:path');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  const root = path.resolve('original-battle-dist');
+  const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css'};
+  const server = http.createServer(async (req, res) => {
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const file = path.resolve(root, '.' + pathname);
+    try {
+      if (!file.startsWith(root + path.sep)) throw new Error('Invalid path');
+      const data = await fs.readFile(file);
+      res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'});
+      res.end(data);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+ const url='http://127.0.0.1:'+server.address().port+'/index.html';
  try{
   for(const [level,id] of trials)for(const faction of factions){
    const width=[390,768,1440,320][factions.indexOf(faction)];
    const p=await browser.newPage({viewport:{width,height:800},hasTouch:width<1000,locale:'ru-RU'});
    p.setDefaultTimeout(12000);
    const errors=[];
+   p.on('console',msg=>{if(msg.text().startsWith('ticket-check'))console.log(msg.text());});
    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
    const {gear}=kit(level,faction,5);
    const items=Object.values(gear).filter(Boolean);
    const loadout=Object.fromEntries(Object.entries(gear).filter(([,e])=>e).map(([slot,e])=>[slot,e.uid]));
    await p.addInitScript(hero=>{
     const key='first-among-equals:preview-original:hunt:v1';
-    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(hero));
+    if(!location.search&&!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(hero));
+    if(location.search.includes('ticket=')){
+     const record=JSON.parse(localStorage.getItem(key)||'null');
+     console.info('ticket-check',!!record,record?.ticket?.id===new URLSearchParams(location.search).get('ticket'));
+    }
    },{version:1,id:'hunter',name:'Охотник',gender:'m',faction,xp:global.Hero.totalFor(level),wins:1,items,armory:{loadout}});
    await p.goto(url);
    await p.click('#arena-monster');
@@ -43,5 +66,5 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
    console.log(level,faction,state.effect,state.worn.length);
    await p.close();
   }
- }finally{await browser.close();}
+ }finally{server.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
