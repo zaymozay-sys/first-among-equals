@@ -47,6 +47,24 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
       const minimum=innerHeight/innerWidth>=1.84 ? .98 : .86;
       return {...base,visible,clear,namesFit,font:getComputedStyle(name).fontSize,frame:Math.round(side),ok:namesFit&&clear&&visible&&fit&&side>=innerWidth*minimum&&side<=innerWidth-5&&Math.abs(b.width-b.height)<2&&b.top-gap>=box('#status').bottom-2&&b.bottom+gap<=last.top+1};
      },battle);
+     if(battle&&(width===320||height===1805)){
+      const name=p.locator('#fighter-left .fname');
+      const setName=async text=>name.evaluate(async (el,text)=>{
+       el.textContent=text;
+       await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+       return [parseFloat(getComputedStyle(el).fontSize),el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1];
+      },text);
+      const [small,fits]=await setName('АлександрАлександрович');
+      assert.ok(fits&&small<12,JSON.stringify({small,fits}));
+      assert.deepEqual(await setName('Лев'),[12,true]);
+      await p.evaluate(()=>{Tips.show('Длинная подсказка о действии заклинания. '.repeat(5));toggleAim('growth');});
+      await p.waitForSelector('#psr-aim button',{timeout:3000});
+      assert.ok(await p.isHidden('#tip-banner'));
+      assert.ok(await p.evaluate(()=>document.querySelector('#psr-aim').getBoundingClientRect().bottom<=document.querySelector('#fighter-left').getBoundingClientRect().top+1));
+      await p.tap('#psr-aim button');
+      assert.ok(await p.isHidden('#psr-aim'));
+      assert.ok(await p.evaluate(()=>!aiming&&!document.querySelector('#board').classList.contains('aiming')));
+     }
      console.log(battle?'battle':'hall',JSON.stringify(m));
      if(!m.ok)failures.push(m);
      if(!battle&&width===980&&height===1628){

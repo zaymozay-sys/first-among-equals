@@ -144,7 +144,70 @@ const shortTips={
  leech:'Регенерация восстанавливает здоровье при ударе.',
  venom:'Яд наносит урон в начале хода противника.'
 };
-fs.writeFileSync(tipsPath,replaceOnce(fs.readFileSync(tipsPath,'utf8'),'show(t); return true;',`const compact=${JSON.stringify(shortTips)};show(document.body.classList.contains('phone')&&compact[id]||t); return true;`));
+fs.writeFileSync(tipsPath,replaceOnce(replaceOnce(fs.readFileSync(tipsPath,'utf8'),'el.textContent = text; el.hidden = false;', 'el.textContent = text; el.hidden = false; el.scrollTop=0;'),'show(t); return true;',`const compact=${JSON.stringify(shortTips)};show(document.body.classList.contains('phone')&&compact[id]||t); return true;`));
+// Refit only when the name, its available space or the font changes.
+game=replaceOnce(game,'const nameFitKey = new WeakMap();',`const nameFitKey = new WeakMap();
+if(host.main&&typeof ResizeObserver==='function'&&typeof MutationObserver==='function'){
+ const observedNames=new WeakSet();
+ const watchNames=new MutationObserver(records=>{
+  for(const record of records){
+   const el=record.target.parentElement?.closest('.fname')||record.target.closest?.('.fname');
+   if(el)nameFitKey.delete(el);
+  }
+  fitFighterNames();
+ });
+ const resizeNames=new ResizeObserver(()=>fitFighterNames());
+ function attachNames(){
+  for(const el of document.querySelectorAll('#fighter-left .fname,#fighter-right .fname')){
+   if(observedNames.has(el))continue;
+   observedNames.add(el);
+   watchNames.observe(el,{subtree:true,characterData:true,childList:true});
+   resizeNames.observe(el);
+  }
+  fitFighterNames();
+ }
+ const cards=new MutationObserver(attachNames);
+ for(const card of document.querySelectorAll('#fighter-left,#fighter-right'))cards.observe(card,{childList:true});
+ attachNames();
+ document.fonts?.ready.then(()=>{
+  for(const el of document.querySelectorAll('.fighter .fname'))nameFitKey.delete(el);
+  fitFighterNames();
+ });
+}`);
+game=replaceOnce(game,'    const base = fs, step = 0.5 * u;',`    if(el.closest('#fighter-left,#fighter-right')&&document.body.classList.contains('phone')&&matchMedia('(orientation:portrait)').matches){
+      // Keep whole words first. Only the longest unbroken nicknames need two lines.
+      for(const wrap of ['normal','anywhere']){
+        el.style.setProperty('overflow-wrap',wrap,'important');
+        for(let size=12;size>=8;size-=.5){
+          el.style.fontSize=size+'px';
+          if(!over())break;
+        }
+        if(!over())break;
+      }
+      nameFitKey.set(el,el.textContent+'|'+el.clientWidth+'|'+el.clientHeight);
+      continue;
+    }
+    const base = fs, step = 0.5 * u;`);
+// The aim strip shares the slot with temporary tips, outside the board.
+game=replaceOnce(game,'function toggleAim(kind) {',`function psrAimStrip(confirm=false){
+  if(!host.main)return;
+  let strip=document.getElementById('psr-aim');
+  if(!strip){
+    strip=document.createElement('div');strip.id='psr-aim';
+    const prompt=document.createElement('span');prompt.setAttribute('role','status');
+    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Отмена';
+    cancel.onclick=()=>{if(aiming){stopAim();note(_t("Ваш ход"));}};
+    strip.append(prompt,cancel);document.body.append(strip);
+  }
+  const action={fire:'Центр креста',square:'Центр квадрата',chaos:'Центр области',temper:'Центр креста',transmute:'Камень кроме обсидиана',bomb:'Центр взрыва',growth:'Выберите камень',pierce:'Выберите камень'};
+  strip.firstChild.textContent=confirm?'Нажмите ещё раз на цель':action[aimKind]||'Выберите цель';
+  strip.hidden=false;
+}
+function toggleAim(kind) {`);
+game=replaceOnce(game,"  aimKind = kind;", "  aimKind = kind;\n  psrAimStrip();");
+game=replaceOnce(game,'      aimCell = cell;', '      aimCell = cell;\n      psrAimStrip(true);');
+game=game.replaceAll('  aiming = false;', "  aiming = false; if(host.main)document.getElementById('psr-aim')?.setAttribute('hidden','');");
+game=replaceOnce(game,'Коснитесь ещё раз, чтобы поджечь','Коснитесь цели ещё раз');
 fs.writeFileSync(gamePath,game);
 // Keep modern viewport sizing intact and fall back only on older WebViews.
 for(const f of [path.join(out,'psr-lobby.css'),...fs.readdirSync(path.join(out,'css')).filter(n=>n.endsWith('.css')).map(n=>path.join(out,'css',n))]){
