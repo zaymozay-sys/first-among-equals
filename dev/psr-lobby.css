@@ -439,3 +439,22 @@ html[data-psr-mode=monster] #psr-next-fight{
  display:block;width:100%;margin:8px 0;min-height:44px;background:linear-gradient(#266285,#102b43);
  border:3px double #efc783;font:700 17px Georgia,serif;box-sizing:border-box
 }
+
+/* Активный портрет и здоровье без изменения размеров боевой панели. */
+body.mode-battle #fighter-left {--psr-light:#89ebff;--psr-halo:#2499c6}
+body.mode-battle #fighter-right {--psr-light:#ffc286;--psr-halo:#d8532d}
+body.mode-battle .fighter:is(#fighter-left,#fighter-right).active > .avatar {
+ box-shadow:0 0 0 1px #20160a,0 0 0 3px var(--psr-light),0 0 12px var(--psr-halo);
+}
+body.mode-battle .fighter:is(#fighter-left,#fighter-right) > .hpbar.psr-critical {
+ border-color:#ffb877;box-shadow:0 0 0 1px #ff6046,inset 0 0 7px #c32116;
+}
+body.mode-battle .fighter:is(#fighter-left,#fighter-right) > .hpbar.psr-critical > i {
+ background:repeating-linear-gradient(120deg,#ff7758 0 4px,#c12727 4px 8px);
+}
+body.mode-battle .fighter:is(#fighter-left,#fighter-right) > .hpbar .hptext {
+ color:#fff9eb;text-shadow:0 1px 2px #100504,0 0 3px #100504;font-variant-numeric:tabular-nums;
+}
+body.mode-battle .fi-pop .fi-effect.magic {background:linear-gradient(100deg,#392953,#171b2a)}
+body.mode-battle .fi-pop .fi-effect.magic b {color:#ebd5ff;white-space:normal;overflow-wrap:anywhere}
+body.mode-battle .psr-scroll-badges .elx-badge i {background:#302045;color:#fff4ff;box-shadow:0 0 0 1px #d1a2fc}

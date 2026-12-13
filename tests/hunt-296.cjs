@@ -22,6 +22,22 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
   const ready=()=>page.waitForSelector('html[data-psr-mode=monster][data-psr-original=ready]');
   await ready();
   assert.ok(await page.evaluate(()=>fighters.right.elite&&fighters.right.affixes.length===1));
+  const display=await page.evaluate(()=>{
+   const f=fighters.left, hp=f.hp, scrolls=f.psrScrolls;
+   const inspect=value=>{
+    f.hp=value;renderFighters();
+    return document.querySelector('#fighter-left > .hpbar').classList.contains('psr-critical');
+   };
+   try{
+    const low=inspect(Math.floor(f.max/4)), healed=inspect(f.max);
+    f.psrScrolls={stoneskin:{clock:'opponent',left:2}};
+    document.querySelector('#fighter-left > .avatar').click();
+    const text=document.querySelector('.fi-pop').textContent;
+    document.querySelector('#fighter-left > .avatar').click();
+    return [low,healed,text.includes(Gear.CONSUMABLES.stoneskin.name),text.includes('Ходов противника: 2')];
+   }finally{f.hp=hp;f.psrScrolls=scrolls;renderFighters();}
+  });
+  assert.deepEqual(display,[true,false,true,true]);
   assert.ok((await page.locator('#board').boundingBox()).width>150);
   assert.equal(await other.evaluate(()=>PSRProgressStore.issue('monster',{id:'rat',level:1})),null);
   const win=()=>page.evaluate(()=>{
