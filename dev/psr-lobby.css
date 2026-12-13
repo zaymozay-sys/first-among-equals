@@ -479,15 +479,15 @@ body.mode-battle .psr-scroll-badges .elx-badge i {background:#302045;color:#fff4
 @media(orientation:portrait){
  /* HM gold frame: 1.109 times the playable square. Keep one swipeable inventory row.
     Allow 36 for status, 8 frame clearance, six 3px gaps, 23 dock trim, 3 top padding. */
- html body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:not(.duo-battle){
+ html body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)){
   --dock-fighter:clamp(82px,calc(var(--psr-fit-height)*.14),100px);
   --dock-spell-h:clamp(28px,calc(var(--psr-fit-height)*.052),46px);
   --dock-bag-h:clamp(35px,calc(var(--psr-fit-height)*.06),46px);
-  --dock-bag-rows:1;
+  --dock-bag-rows:1;--dock-pet-row:0px;
   --psr-free:calc(var(--psr-fit-height) - var(--dock-top) - var(--dock-fighter) - 2*var(--dock-spell-h) - var(--dock-bag-h) - 88px - max(4px,env(safe-area-inset-bottom)));
   --board:calc(min(var(--psr-fit-width) - 16px,max(174px,var(--psr-free))) / 1.109);
  }
- body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:not(.duo-battle) #battle-dock #bagbar{
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)) #battle-dock #bagbar{
   display:flex;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;overflow-y:hidden;
   height:var(--dock-bag-h);scroll-snap-type:x proximity;scrollbar-width:none
  }
