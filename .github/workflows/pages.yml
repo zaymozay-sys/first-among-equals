@@ -27,7 +27,7 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: 5979c4b7296cef1e4ff2a23bcdae6340eeb1a820
+          ref: 38511e8e88edbe81f437af0978e87f1c591fec67
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -41,6 +41,8 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install Pillow==11.3.0
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: node tests/hall-controls.cjs
+        working-directory: original-preview-source
       - run: node tests/original-battle-browser.cjs
         working-directory: original-preview-source
       - run: node tests/hunt-armory-enhancements.cjs
