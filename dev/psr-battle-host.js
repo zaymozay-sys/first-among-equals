@@ -119,7 +119,7 @@ function PSRProgressReward(){
  if(loot&&!PSRDev)b.rewardRevision=next.armoryRevision||0;
  if(loot&&!Profile.data.items.some(i=>i.uid===loot.uid))Profile.data.items.push(loot);
  if(it&&it.rarity!=='common')setTimeout(()=>Sound.rare(),900);
- const lines=[PSRDev?'Зачётный бой: опыт +'+gained:'<span class="psr-xp-line">Опыт +'+gained+'</span>'];
+ const lines=[PSRDev?'Зачётный бой: опыт +'+gained:'<span class="psr-xp-line">Путь охотника: опыт +'+gained+'</span>'];
  if(encounter&&!PSRDev&&next.challengeBonus)lines.push('Задания выполнены · +'+MonsterArt.moneyHtml(next.challengeBonus));
  if(!PSRDev&&next.lineBonus)lines.push('Все уровни пройдены · '+monster.name+' · +'+MonsterArt.moneyHtml(next.lineBonus));
  if(first){
