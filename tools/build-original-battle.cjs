@@ -27,6 +27,9 @@ let boot=fs.readFileSync(path.join(out,'js/boot.js'),'utf8');
 boot=replaceOnce(boot,'buildSpellbar();','PSRPrepare();\nbuildSpellbar();');
 const begin=boot.indexOf('MapView.init();'),end=boot.indexOf("window.dispatchEvent(new Event('wip-game-ready'));",begin);
 assert.ok(begin>=0&&end>begin);boot=boot.slice(0,begin)+"PSRLoading.waitStyles().then(()=>{MapView.init();\nPSRStart();\nwindow.dispatchEvent(new Event('wip-game-ready'));}).catch(e=>console.error('PSR boot',e));\n"+boot.slice(end+"window.dispatchEvent(new Event('wip-game-ready'));".length);
+// The legacy width-only pass must not undo the two-dimensional fit in game.js.
+boot=replaceOnce(boot,"        n.style.fontSize = '';",`        if(document.body.classList.contains('phone')&&matchMedia('(orientation:portrait)').matches&&n.matches('#fighter-left > .name > .fname,#fighter-right > .name > .fname'))continue;
+        n.style.fontSize = '';`);
 fs.writeFileSync(path.join(out,'js/boot.js'),boot);
 html=html.replace(/(<script src="js\/boot\.js[^"]*"><\/script>)/,'<script src="psr-progression.js"></script><script src="psr-match-rewards.js"></script>\n<script src="psr-drop-fx.js"></script>\n<script src="psr-hunt-map.js"></script>\n<script src="psr-battle-host.js"></script>\n$1');
 // Version only the derived client, after checking the upstream files.
@@ -148,25 +151,26 @@ fs.writeFileSync(tipsPath,replaceOnce(replaceOnce(fs.readFileSync(tipsPath,'utf8
 // Refit only when the name, its available space or the font changes.
 game=replaceOnce(game,'const nameFitKey = new WeakMap();',`const nameFitKey = new WeakMap();
 if(host.main&&typeof ResizeObserver==='function'&&typeof MutationObserver==='function'){
- const selector='#fighter-left > .name > .fname,#fighter-right > .name > .fname';
+ const observedNames=new WeakSet();
+ const watchNames=new MutationObserver(records=>{
+  for(const record of records){
+   const el=record.target.parentElement?.closest('.fname')||record.target.closest?.('.fname');
+   if(el)nameFitKey.delete(el);
+  }
+  fitFighterNames();
+ });
  const resizeNames=new ResizeObserver(()=>fitFighterNames());
  function attachNames(){
-  resizeNames.disconnect();
-  for(const el of document.querySelectorAll(selector))resizeNames.observe(el);
+  for(const el of document.querySelectorAll('#fighter-left > .name > .fname,#fighter-right > .name > .fname')){
+   if(observedNames.has(el))continue;
+   observedNames.add(el);
+   watchNames.observe(el,{subtree:true,characterData:true,childList:true});
+   resizeNames.observe(el);
+  }
   fitFighterNames();
  }
- const cards=new MutationObserver(records=>{
-  for(const record of records){
-   if(record.target.parentElement?.closest(selector)||record.target.matches?.(selector)){
-    fitFighterNames();return;
-   }
-   if(record.target.matches?.('#fighter-left,#fighter-right,main.game')||
-      [...record.addedNodes].some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector)))){
-    attachNames();return;
-   }
-  }
- });
- cards.observe(document.body,{childList:true,subtree:true,characterData:true});
+ const cards=new MutationObserver(attachNames);
+ for(const card of document.querySelectorAll('#fighter-left,#fighter-right'))cards.observe(card,{childList:true});
  attachNames();
  document.fonts?.ready.then(()=>{
   for(const el of document.querySelectorAll('.fighter .fname'))nameFitKey.delete(el);
