@@ -27,7 +27,7 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: 3862ddeb5ebeba38bc7ebd51ca60dc5202283b01
+          ref: 2d2f5a41688f0b31887926e7c6206a55a7f915c2
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -41,6 +41,8 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install Pillow==11.3.0
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: node tests/progression.cjs
+        working-directory: original-preview-source
       - run: node tests/loot-fit.cjs ../upstream-hm
         working-directory: original-preview-source
       - run: node tests/hall-controls.cjs
@@ -53,8 +55,6 @@ jobs:
         working-directory: original-preview-source
       - run: node tests/line-reward.cjs
         working-directory: original-preview-source
-      - run: node tests/progression.cjs
-        working-directory: original-preview-source
       - run: node tests/pages-original-preview.cjs
         env:
           PREVIEW_ORIGINAL_DIR: original-preview-source/original-battle-dist
@@ -63,7 +63,7 @@ jobs:
           mkdir -p preview-dist/preview-original
           mv legacy-dist preview-dist/legacy
           cp -a original-preview-source/original-battle-dist/. preview-dist/
-          sha256sum preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js preview-dist/psr-progression.js preview-dist/psr-isolation.js | sed 's@preview-dist/@@' > live.sha256
+          sha256sum preview-dist/js/loot-compare.js preview-dist/css/loot-compare.css preview-dist/js/game.js preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js preview-dist/psr-progression.js preview-dist/psr-isolation.js | sed 's@preview-dist/@@' > live.sha256
           cp -a original-preview-source/original-battle-dist/. preview-dist/preview-original/
       - uses: actions/upload-artifact@v4
         with:
@@ -94,9 +94,10 @@ jobs:
         env:
           URL: ${{ steps.deployment.outputs.page_url }}
         run: |
+          mkdir -p js css
           for i in {1..12}; do
             ok=1
-            for file in index.html psr-battle-host.js psr-hunt-map.js psr-progression.js psr-isolation.js; do
+            for file in js/loot-compare.js css/loot-compare.css js/game.js index.html psr-battle-host.js psr-hunt-map.js psr-progression.js psr-isolation.js; do
               route="$file"
               if [ "$file" = index.html ]; then route=""; fi
               curl --fail --silent --show-error --location --max-time 15 "${URL%/}/$route?check=$GITHUB_SHA-$i" -o "$file" || ok=0
