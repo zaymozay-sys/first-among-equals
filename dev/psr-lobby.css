@@ -370,3 +370,50 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
 #psr-lobby .hunter-supply .hunter-short{margin:0;color:#ffbc95}
 #psr-lobby .hunter-supply button{width:100%;margin:0}
 @media(max-width:540px){#psr-lobby .psr-public-choices:has(.hunter-supply){grid-template-columns:1fr}}
+
+/* Live plaques follow the proportions of the approved 1672 × 941 hall. */
+#psr-lobby .psr-public-scene{container-type:inline-size}
+#psr-lobby .psr-public-scene #arena-hero{--enamel:#802e24;--glint:#ffbc74}
+#psr-lobby .psr-public-scene #arena-monster{--enamel:#175886;--glint:#96eaff}
+#psr-lobby .psr-public-scene .psr-scene-hit{overflow:visible}
+.psr-public-scene :is(.hall-inlay,.hall-action){position:absolute;display:grid;place-content:center;text-align:center;pointer-events:none;color:#fff0c7;text-shadow:0 2px 3px #000;white-space:nowrap}
+.psr-public-scene .hall-inlay{inset:59% 6% 14.5%;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--enamel) 44%,#130f11),#140f11 90%);background-color:#140f11;border-block:1px solid #977042;gap:.45cqw;font:1.32cqw/1.18 system-ui,sans-serif}
+.hall-inlay strong{display:block;max-width:25cqw;overflow:hidden;text-overflow:ellipsis;color:var(--glint);font:700 1.94cqw/1.25 Georgia,serif}
+.psr-public-scene .hall-action{inset:86% 16% 3%;background:linear-gradient(#ffda85,#af7434 6%,var(--enamel) 12%,#130e11 89%,#b18145 94%,#ffe499);clip-path:polygon(0 50%,9% 0,91% 0,100% 50%,91% 100%,9% 100%);font:700 1.66cqw Georgia,serif}
+#psr-lobby .psr-public-scene .psr-scene-hit:is(:hover,:focus-visible) .hall-action{filter:brightness(1.38)}
+.psr-public-scene:after{content:"";position:absolute;pointer-events:none;inset:48% 44% 26%;background:radial-gradient(ellipse,#93ebff9c,transparent 65%);mix-blend-mode:screen}
+@media(prefers-reduced-motion:no-preference){
+ .psr-public-scene:after{animation:hall-light 3.8s ease-in-out infinite alternate}
+ #psr-lobby .psr-public-choices .psr-mode,.hunter-nations button{transition:transform .22s,box-shadow .22s}
+ @media(hover:hover){#psr-lobby .psr-public-choices .psr-mode:hover,.hunter-nations button:hover{transform:translateY(-3px)}}
+}
+@keyframes hall-light{from{opacity:.16}to{opacity:.88}}
+@media (max-width:700px) and (orientation:portrait), (max-width:1100px) and (pointer:coarse) and (orientation:portrait){
+ #psr-lobby #psr-public-content .psr-public-scene{padding-top:clamp(174px,39dvh,520px)}
+ .psr-public-scene:after,.psr-public-scene .hall-action{display:none}
+ #psr-lobby .psr-public-scene .psr-scene-hit:is(#arena-hero,#arena-monster){padding:8px 14px!important;text-align:left;background:linear-gradient(105deg,#0e121ded 15%,#101521b0 58%,transparent),var(--vista) center 45%/cover,var(--enamel)!important;border:1px solid #dbb878!important;box-shadow:inset 0 0 0 3px #160f13,inset 0 0 0 4px #d4ae695c,0 3px 9px #08070899}
+ #psr-lobby .psr-public-scene #arena-hero{--vista:url('art/psr/arena-heroes.webp')}
+ #psr-lobby .psr-public-scene #arena-monster{--vista:url('art/psr/arena-monsters.webp')}
+ #psr-lobby .psr-public-scene .psr-hit-label{padding:0 0 3px;color:var(--glint);text-shadow:0 2px 3px #000}
+ .psr-public-scene .hall-inlay{position:static;display:block;font:500 clamp(12px,3vw,16px)/1.35 system-ui,sans-serif;background:none;border:none;text-align:left;white-space:normal}
+ .hall-inlay strong{display:none}
+ #psr-lobby .psr-public-scene .psr-scene-hit:after{content:'›';position:absolute;right:9px;top:50%;transform:translateY(-50%);color:#fff2c3;font:28px Georgia;text-shadow:0 2px 4px #000}
+ #psr-lobby .psr-public-scene #psr-bottom-nav.psr-public-nav button{background:linear-gradient(#302a29,#14151e);border-color:#87683f;font:600 clamp(12px,3vw,16px) Georgia,serif;overflow-wrap:anywhere}
+}
+
+/* Arena banners and the four houses */
+#psr-lobby :is(.psr-mode,#psr-continue,#psr-fight-hunt,#psr-fight-pvp,#psr-start-book,.hunter-nations button){--vista:url('art/psr/arena-heroes.webp');background:linear-gradient(180deg,#06122208,#091323ef 64%,#080d17),var(--vista) center/cover,#172335;border:1px solid #c2995e;box-shadow:inset 0 0 0 3px #090f17,inset 0 0 0 4px #caa25970,0 8px 16px #0005;border-radius:8px;text-shadow:0 2px 4px #000;color:#fff1cf}
+#psr-lobby :is(#psr-mode-champion,#psr-fight-hunt,#psr-start-book,#hunter-elf,#hunter-lizard){--vista:url('art/psr/arena-monsters.webp')}
+#psr-lobby button.psr-mode{display:flex;flex-direction:column;justify-content:end;align-items:start;gap:8px;min-height:clamp(240px,27vw,350px);padding:clamp(16px,3vw,32px)}
+#psr-lobby button.psr-mode h3{margin:0;color:#ffe1a0;font:700 clamp(21px,3vw,32px)/1.2 Georgia,serif}
+#psr-lobby button.psr-mode p{color:#9ce1fc;margin:6px 0 0}
+#psr-lobby :is(#psr-continue,#psr-start-book,#psr-fight-hunt,#psr-fight-pvp){min-height:124px;padding-top:68px;font:700 19px Georgia,serif}
+#psr-lobby :is(#psr-hunt-create,#psr-arena-to-hunt){min-height:50px;width:100%;border:3px double #f4cb82;background:linear-gradient(#216087,#0c2942);font:700 19px Georgia,serif;color:#fff1ce;box-shadow:0 4px 16px #0006}
+#psr-lobby #hunter-form .hunter-nations button{position:relative;font:700 18px Georgia,serif}
+#psr-lobby #hunter-form .hunter-nations button[aria-pressed=true]{border-color:#ffe192;box-shadow:inset 0 0 0 3px #e6ba69,inset 0 -45px 50px #74461f,0 0 18px #ffa93440}
+#hunter-form [aria-pressed=true]:after{content:'✓';position:absolute;right:6px;top:6px;background:#ffe5a0;color:#311d10;border-radius:50%;width:24px;line-height:24px}
+@media(max-width:600px){
+ #psr-lobby .psr-public-choices:has(.psr-mode,#psr-continue,#psr-fight-hunt){grid-template-columns:1fr}
+ #psr-lobby button.psr-mode{min-height:190px}
+ #psr-lobby :is(#psr-continue,#psr-start-book,#psr-fight-hunt,#psr-fight-pvp){min-height:88px;padding-top:38px}
+}

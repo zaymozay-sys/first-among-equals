@@ -300,6 +300,17 @@ function PSRPublicSelection(q){
   for(const [b,name] of [[hero,'Арена героев'],[monster,'Путь охотника']]){
    b.className='psr-scene-hit';b.setAttribute('aria-label',name);b.replaceChildren(make('span',{class:'psr-hit-label'},name));
   }
+  const hunter=PSRProgressStore.read();
+  const journey=hunter?PSRName(hunter.name)+' · ур. '+Hero.levelOf(hunter.xp).level:'Начать охоту';
+  for(const [b,title,subtitle,action] of [
+   [hero,'Два режима дуэлей','Сетевые бои пока закрыты','Условия арены'],
+   [monster,journey,PSRHuntRoster.length+' видов монстров · 100 уровней',hunter?'Продолжить':'Создать героя']
+  ]){
+   const info=make('span',{class:'hall-inlay',id:b.id+'-info'});
+   info.append(make('strong',{},title),make('span',{},subtitle));
+   b.setAttribute('aria-describedby',info.id);
+   b.append(info,make('span',{class:'hall-action','aria-hidden':'true'},action));
+  }
   const nav=make('nav',{id:'psr-bottom-nav',class:'psr-public-nav','aria-label':'Главное меню'});
   for(const [id,label,fn] of [['back','Назад',startMenu],['hero','Герой',heroInfo],['gear','Снаряжение',equipment],['talents','Таланты',talents],['battle','Бой',battleMenu],['quests','Задания',()=>rewards(true)],['rating','Рейтинг',rating],['chronicle','Летопись',rewards],['settings','Настройки',settings]]){
    const b=button('psr-nav-'+id,label,fn);b.dataset.section=id;b.setAttribute('aria-label',label);nav.append(b);
@@ -579,7 +590,7 @@ function PSRPublicSelection(q){
   content.append(make('p',{},PSRProgressStore.backupStatus()),speed,size,sound,button('psr-hunt-map-open','Схема охоты',()=>openHuntMap(settings,'К настройкам')));
  }
  function startMenu(){
-  section('Главное меню','Первый среди равных');
+  section('Главное меню','Выберите свой путь или изучите противников перед боем.');
   const menu=make('div',{class:'psr-public-choices'});
   menu.append(button('psr-continue','Выбор противника',home),button('psr-start-hero','Герой',heroInfo),
    button('psr-start-settings','Настройки',settings),button('psr-start-book','Книга монстров',book));
@@ -614,7 +625,7 @@ function PSRPublicSelection(q){
   });
  }
  function pvp(){
-  section('Арена героев','Выберите режим, чтобы посмотреть условия боя.');
+  section('Арена героев','Сетевые поединки пока закрыты. Сравните условия двух режимов.');
   const choices=make('div',{class:'psr-public-choices'});
   for(const [id,title,desc,detail] of [
    ['equal','Арена равных','Одинаковые характеристики и экипировка.','Расходники действуют только в текущем поединке. Победы в охоте не дают преимущества.'],
@@ -630,7 +641,7 @@ function PSRPublicSelection(q){
    c.append(make('h3',{},title),make('span',{},desc),make('p',{},'Условия режима →'));
    choices.append(c);
   }
-  content.append(choices);
+  content.append(choices,button('psr-arena-to-hunt','Начать охоту на монстров',hunt));
  }
  function hunt(){leaveHall();const toolbar=make('div',{class:'psr-hunt-header'});toolbar.append(button('psr-public-back','Назад',home),make('h2',{},'Путь охотника'),button('psr-hunt-map-from-catalog','Схема охоты',mapFromHunt));content.replaceChildren(toolbar);let v=PSRProgressStore.read();if(!v)return createHunter();
  const info=Hero.levelOf(v.xp);

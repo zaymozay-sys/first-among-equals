@@ -12,3 +12,10 @@
 #psr-loading .psr-loading-inner{width:min(100%,420px);min-width:0;grid-template-columns:minmax(0,1fr)}
 #psr-loading :is(.psr-loading-brand,#psr-loading-message){max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #psr-loading .psr-loading-recovery{flex-wrap:wrap}
+
+/* The loader is inline in index.html. Keep the existing progress ring and retry controls. */
+#psr-loading{background:radial-gradient(ellipse,#061325f2 4%,#07111fcc 36%,#050b1570 72%,#050810e6),url('art/psr/arena-heroes.webp') center/cover,#10151f;overflow:auto}
+#psr-loading .psr-loading-brand{color:#ffeac0;text-shadow:0 2px 6px #000,0 0 26px #ffae5366}
+#psr-loading .psr-loading-brand:after{content:"";display:block;width:74%;height:1px;margin:14px auto 0;background:linear-gradient(90deg,transparent,#ffda85,transparent)}
+#psr-loading .psr-loading-ring{background:radial-gradient(circle,#173754 0%,#091727ce 52%,transparent 63%);border-radius:50%}
+@media(max-height:460px){#psr-loading{padding:8px}#psr-loading .psr-loading-inner{gap:6px}#psr-loading .psr-loading-ring{width:34dvh}}

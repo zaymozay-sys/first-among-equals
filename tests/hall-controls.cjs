@@ -31,6 +31,14 @@ const centers=[.032,.134,.246,.36,.489,.603,.715,.825,.969];
      }
      await press('psr-public-back');
     }
+    assert.ok(await p.locator('#arena-monster-info').isVisible());
+    assert.match(await p.textContent('#arena-hero-info'),/закрыты/);
+    await press('arena-hero');
+    await press('psr-arena-to-hunt');
+    await press('hunter-elf');
+    assert.equal(await p.getAttribute('#hunter-elf','aria-pressed'),'true');
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'creation overflow '+w);
+    await press('psr-public-back');
     console.log('Hall controls passed',w,h);
    }
    assert.deepEqual(errors,[]);
