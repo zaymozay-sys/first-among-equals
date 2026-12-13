@@ -52,7 +52,7 @@ function PSRHuntPreview(id,level,won){
  const difficulty=level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
  const trial=HuntRules.trials.find(t=>t.id===id&&t.level===level);
  const bonus=HuntRules.lineBonus(PSRProgressStore.routeWins()[id],level,Hero.MAX_LEVEL);
- return (trial&&!won?'Звание «'+trial.title+'» · ':'')+(level%10===0?'★ Элита · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %'+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
+ return (trial&&!won?'Звание «'+trial.title+'» · ':'')+(level%10===0?'★ Элита · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
 }
 function PSRNextFight(panel){
  const target=PSRProgressBattle?.nextTarget;
@@ -70,6 +70,7 @@ function PSRNextFight(panel){
 }
 // HM's original probability and rarity weighting, restricted to PSR combat slots.
 function PSRGearChance(hero){
+ if(hero?.items?.length>=500)return 0;
  return hero?.wins===7&&!hero.items?.length?1:Balance.rewards.itemChance;
 }
 function PSRHuntGearRoll(hero,battleId,rand=Math.random){
@@ -123,6 +124,7 @@ function PSRProgressReward(){
  if(!PSRDev&&encounter&&right.lvl<Hero.MAX_LEVEL)b.nextTarget={id:monsterId,level:right.lvl+1};
  if(to>level)lines.push('<b class="lvlup">Новый уровень: '+to+'</b>');
  lines.push('Зачётных побед: '+next.wins);
+ if(!PSRDev&&b.hero.items?.length>=500)lines.push('Инвентарь полон · Предметы не выпадают');
  if(it)lines.push('<b>Добыча: </b>'+it.name+' ('+Tiers.get(it.tier).name+')');
  if(materials){
   lines.push('Монеты: '+MonsterArt.moneyHtml(materials.coins));

@@ -23,8 +23,8 @@ const {chromium}=require('playwright-core');
   await p.click('#arena-monster');await p.click('#psr-hunt-create');
   assert.deepEqual(await p.evaluate(()=>['human','dwarf','elf','lizard'].map(faction=>{
    const roll=(wins,items)=>!!PSRHuntGearRoll({xp:0,faction,wins,items},'fixture',()=>.99);
-   return [roll(6,[]),roll(7,[]),roll(7,[{}]),roll(8,[])];
-  })),Array(4).fill([false,true,false,false]));
+   return [roll(6,[]),roll(7,[]),roll(7,[{}]),roll(8,[]),PSRGearChance({items:Array(500)}),PSRGearChance({items:Array(499)})>0];
+  })),Array(4).fill([false,true,false,false,0,true]));
   const id=await p.evaluate(()=>{
    const s=PSRProgressStore;
    for(let i=0;i<3;i++){

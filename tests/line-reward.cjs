@@ -5,8 +5,8 @@ const read=name=>fs.readFileSync(__dirname+'/../dev/psr-'+name+'.js','utf8');
 function reload(){
  const window={localStorage:storage,addEventListener(){}};
  const context={window,location:{search:''},navigator:{},URLSearchParams,crypto,setInterval(){},clearInterval(){},
-  Bestiary:{ORDER:['rat','wolf'],MONSTERS:{rat:{},wolf:{}}},Hero:{MAX_LEVEL:100,tierFor:()=>1},
-  Gear:{itemsFor:()=>[]},Stones:{valid:()=>false},HuntRules:require('../dev/psr-progression.js')};
+  Bestiary:{ORDER:['rat','wolf'],MONSTERS:{rat:{},wolf:{}}},Hero:{MAX_LEVEL:100,levelOf:()=>({level:1}),tierFor:()=>1},
+  Gear:{itemsFor:()=>[{id:'test'}],fits:()=>true},PSRGearSlots:['head'],PSRItem:v=>v,Stones:{valid:()=>false},HuntRules:require('../dev/psr-progression.js')};
  vm.runInNewContext(read('battle-host').split('\n').find(l=>l.startsWith('function PSRFirstBonus'))+'\n'+read('isolation'),context);
  return window.PSRProgressStore;
 }
@@ -42,3 +42,17 @@ assert.deepEqual(rules.unlocked({wolf:[50],troll:[100]}),['Следопыт','В
 assert(rules.unlocked(Object.fromEntries(Array.from({length:10},(_,i)=>[i,[10]]))).includes('Знаток зверей'));
 assert(rules.unlocked({rat:Array.from({length:10},(_,i)=>10*(i+1))}).includes('Гроза элиты'));
 console.log('Titles, old routes without move stats and exact trial levels passed');
+const key='first-among-equals:preview-original:hunt:v1';
+const items=Array.from({length:499},(_,i)=>({uid:'hunt-'+i,id:'test',tier:1}));
+storage.setItem(key,JSON.stringify({...s.read(),items}));
+for(const size of [499,500]){
+ const target={id:'rat',level:1},ticket=s.issue('monster',target),h=s.claim(ticket).hero;
+ const before=s.materials().coins;
+ const r=s.award(h.id,h.xp,h.wins,10,1000,ticket,{uid:'hunt-'+ticket,id:'test',tier:1},{coins:7,resources:[]},target);
+ assert.equal(r.xp,h.xp+10);
+ assert.equal(reload().materials().coins,before+7+r.challengeBonus);
+ assert.equal(reload().equipment().length,500);
+ assert.equal(r.items.some(e=>e.uid==='hunt-'+ticket),size===499);
+ assert.equal(r.items[0].uid,'hunt-0');
+}
+console.log('Inventory boundary, existing items, coins and XP passed');
