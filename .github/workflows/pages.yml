@@ -27,13 +27,13 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: 38511e8e88edbe81f437af0978e87f1c591fec67
+          ref: 3862ddeb5ebeba38bc7ebd51ca60dc5202283b01
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: zaymozay-sys/world-in-pieces
-          ref: 5d90b869731da67bfa0889d2c0a0f8f772b20537
+          ref: 8a80ac7693c6420434ad9229aeeb30dbd0a316a2
           path: upstream-hm
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -41,6 +41,8 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install Pillow==11.3.0
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: node tests/loot-fit.cjs ../upstream-hm
+        working-directory: original-preview-source
       - run: node tests/hall-controls.cjs
         working-directory: original-preview-source
       - run: node tests/original-battle-browser.cjs
