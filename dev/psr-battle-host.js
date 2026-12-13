@@ -43,16 +43,21 @@ function PSRRecordLoss(){
  }
 }
 function PSRFirstBonus(level){return Hero.tierFor(level)*(level%10===0?50:10);}
+function PSREliteAt(level){
+ return !PSRDev&&level%10===0?World.AFFIX_IDS[(level/10-1)%World.AFFIX_IDS.length]:null;
+}
 function PSRHuntPreview(id,level,won){
  const profile=PSRProgressStore.read(),hero=Hero.levelOf(profile?.xp||0).level;
  const base=Bestiary.coinsAt(id,Tiers.tierOfLevel(level),level);
  const coins=factor=>Tiers.moneyText(Math.round(Math.round(base*factor)*Factions.perk(profile?.faction||'human','coins')));
  const baseXp=Hero.xpReward(Bestiary.MONSTERS[id],Tiers.tierOfLevel(level),hero,level);
  const xp=HuntRules.xp(baseXp,hero,level,Hero.levelOf(profile?.xp||0).need);
- const difficulty=level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
+ const elite=PSREliteAt(level);
+ const effect=elite&&World.AFFIXES[World.affixFor(elite,Bestiary.MONSTERS[id].ability)];
+ const difficulty=effect?'★ Элита · '+effect.name+' — '+effect.desc:level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
  const trial=HuntRules.trials.find(t=>t.id===id&&t.level===level);
  const bonus=HuntRules.lineBonus(PSRProgressStore.routeWins()[id],level,Hero.MAX_LEVEL);
- return (trial&&!won?'Звание «'+trial.title+'» · ':'')+(level%10===0?'★ Элита · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
+ return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
 }
 function PSRNextFight(panel){
  const target=PSRProgressBattle?.nextTarget;
@@ -270,7 +275,7 @@ function PSRStart(){
   const requestedId=PSRProgressBattle?(PSRDev?'rat':opponent?.id):q.get('monster');
   const id=guard?'golem':Object.hasOwn(Bestiary.MONSTERS,requestedId)?requestedId:'rat';
   const lvl=PSRProgressBattle?(guard||PSRDev||opponent?.level==null?heroLevel:PSRLevel(opponent.level)):PSRLevel(q.get('monsterLevel'));
-  const elite=!PSRDev&&!guard&&lvl%10===0?World.AFFIX_IDS[(lvl/10-1)%World.AFFIX_IDS.length]:null;
+  const elite=guard?null:PSREliteAt(lvl);
   MapView.startTraining(id,Tiers.tierOfLevel(lvl),{lvl,elite});
  }else{
   if(PSRDev)PSRSelection(q);else PSRPublicSelection(q);document.documentElement.dataset.psrOriginal='lobby';return;
@@ -469,7 +474,12 @@ function PSRPublicSelection(q){
    });
    buy.disabled=stock.coins<price;
    const card=make('section',{class:'psr-panel'});
-   card.append(make('h3',{},name),make('p',{},'В запасе: '+count),buy);
+   card.classList.add('hunter-supply');
+   const title=make('h3',{},name);
+   if(id!=='punch')title.insertAdjacentHTML('afterbegin',Runes.icon(id));
+   const hint=id==='punch'?'Открывает гнездо для самоцвета':Runes.CATALOG[id].desc;
+   card.append(title,make('p',{class:'hunter-effect'},hint),make('small',{},'В запасе · '+count),buy);
+   if(buy.disabled)card.append(make('small',{class:'hunter-short'},'Не хватает '+Tiers.moneyText(price-stock.coins)));
    grid.append(card);
   }
   content.append(button('psr-workshop-gear','К снаряжению',equipment),status,grid);

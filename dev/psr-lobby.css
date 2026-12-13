@@ -361,3 +361,12 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
  .hunter-values span{font-size:12px}
  #psr-lobby .hunter-switch button{font-size:13px}
 }
+
+#psr-lobby .hunter-supply{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;background:linear-gradient(145deg,#243944,#0d1822 80%);border:1px solid #977749;border-radius:14px;padding:14px;overflow-wrap:anywhere}
+#psr-lobby .hunter-supply h3{display:flex;align-items:center;gap:10px;color:#ffe1a1;margin:0}
+#psr-lobby .hunter-supply .rune-icon{width:36px;height:36px;flex:none;object-fit:contain}
+#psr-lobby .hunter-supply .hunter-effect{margin:0;color:#a8e8d6}
+#psr-lobby .hunter-supply small{margin-top:auto;color:#d4deea}
+#psr-lobby .hunter-supply .hunter-short{margin:0;color:#ffbc95}
+#psr-lobby .hunter-supply button{width:100%;margin:0}
+@media(max-width:540px){#psr-lobby .psr-public-choices:has(.hunter-supply){grid-template-columns:1fr}}
