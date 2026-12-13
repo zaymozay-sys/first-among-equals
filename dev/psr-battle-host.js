@@ -705,10 +705,23 @@ function PSRPublicSelection(q){
  const search=make('input',{id:'psr-hunt-search',type:'search',placeholder:'Поиск по имени','aria-label':'Поиск монстра по имени'});
  const count=make('p',{class:'psr-hunt-count','aria-live':'polite'});
  const grid=make('div',{class:'psr-hunt-grid'});
+ const steps=make('div',{class:'psr-level-steps'});
+ const step=(delta,id,text,label)=>{
+  const b=button(id,text,()=>{level.value=PSRLevel(level.value)+delta;updateLevel();});
+  b.setAttribute('aria-label',label);
+  return b;
+ };
+ const down=step(-1,'psr-level-down','−','Снизить уровень');
+ const up=step(1,'psr-level-up','+','Повысить уровень');
+ level.inputMode='numeric';
+ steps.append(down,level,up);
  function updateLevel(){
   const target=PSRLevel(level.value),difference=target-info.level;
   const tier=Tiers.get(Hero.tierFor(target));
   level.value=target;
+  down.disabled=target===1;
+  up.disabled=target===Hero.MAX_LEVEL;
+  threat.classList.toggle('above-hero',difference>0);
   portrait.innerHTML=Art.hasMonster(picked)?Art.monster(picked,tier.color):'';
   threat.textContent=difference>0?'На '+difference+' ур. выше героя':difference<0?'На '+(-difference)+' ур. ниже героя':'На одном уровне с героем';
   threat.textContent+=' · '+PSRHuntPreview(picked,target,PSRProgressStore.routeWins()[picked]?.includes(target));
@@ -730,6 +743,7 @@ function PSRPublicSelection(q){
    return (m.name+' '+m.drops.map(([k])=>Bestiary.RESOURCES[k].name).join(' ')).toLocaleLowerCase('ru').includes(query)
     &&(filter.value!=='fresh'||!routes[id]?.length)&&(filter.value!=='near'||Math.abs(suggested-info.level)<=2);
   });
+  reset.hidden=!search.value&&filter.value==='all';
   count.textContent=matches.length?'Найдено: '+matches.length+' из '+PSRHuntRoster.length:'Монстры не найдены';
   grid.replaceChildren();
   for(const id of matches){
@@ -751,7 +765,7 @@ function PSRPublicSelection(q){
  function showTarget(id,target){
     pick(id);
     if(target){level.value=target;updateLevel();}
-    feature.showModal();fitEncounter();
+    feature.showModal();fitEncounter();feature.scrollTop=0;
     viewport?.addEventListener('resize',fitEncounter);
     viewport?.addEventListener('scroll',fitEncounter);
     name.focus({preventScroll:true});
@@ -762,13 +776,16 @@ function PSRPublicSelection(q){
  for(const trial of HuntRules.trials){
   const done=routes[trial.id]?.includes(trial.level);
   const title=trial.level===100?'Владыка перевала':'Волчья тропа';
-  choices.append(button('psr-trial-'+trial.level,(done?'✓ ':'')+title+' · '+trial.label+' · Звание «'+trial.title+'»',()=>showTarget(trial.id,trial.level)));
+  const challenge=button('psr-trial-'+trial.level,'',()=>showTarget(trial.id,trial.level));
+  challenge.append(make('strong',{},(done?'✓ ':'')+title),make('span',{},trial.label),make('span',{},'Звание «'+trial.title+'»'));
+  choices.append(challenge);
  }
  challenges.append(choices);
  content.append(challenges);
  search.oninput=renderCards;
  level.onchange=updateLevel;
- detail.append(name,description,levelName,level,threat,start,status);
+ level.oninput=()=>{if(level.validity.valid&&level.value)updateLevel();else down.disabled=up.disabled=false;};
+ detail.append(name,levelName,steps,threat,start,status,description);
  const encounter=make('div',{class:'psr-hunt-encounter'});
  encounter.append(portrait,detail);
  feature.append(close,encounter);
@@ -777,7 +794,10 @@ function PSRPublicSelection(q){
  for(const [value,title] of [['all','Все монстры'],['fresh','Без побед'],['near','По силам']])filter.append(make('option',{value},title));
  filter.onchange=renderCards;
  search.placeholder='Имя или ресурс';
- cover.append(title,search,filter);
+ const reset=button('psr-reset-catalog','Сбросить фильтры',()=>{
+  search.value='';filter.value='all';renderCards();grid.firstElementChild?.focus();
+ });
+ cover.append(title,search,filter,reset);
  gallery.append(cover,count,grid,feature);
  content.append(gallery);
  pick(picked);

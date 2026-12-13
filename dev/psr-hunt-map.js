@@ -95,12 +95,18 @@ function PSRHuntMap(roster, victories, startBattle) {
   if(center)reveal();
   schedule();
  }
+ const reset=button('Сбросить фильтры','Сбросить фильтры схемы',()=>{
+  search.value='';winsOnly.checked=false;filter();species.focus();
+ });
+ reset.id='psr-reset-map';
  function filter(){
+  reset.hidden=!search.value&&!winsOnly.checked;
+  for(const zone of legend.children)zone.disabled=false;
   const query=search.value.trim().toLocaleLowerCase();
   visible=routes.filter(route=>(!query||route.name.toLocaleLowerCase().includes(query))&&(!winsOnly.checked||route.wins.size));
   species.replaceChildren(...visible.map(route=>{const option=make('option',route.name);option.value=route.id;return option;}));
   species.disabled=station.disabled=action.disabled=next.disabled=!visible.length;
-  if(!visible.length){for(const zone of legend.children)zone.setAttribute('aria-pressed','false');portrait.hidden=true;info.textContent='Подходящие линии не найдены';schedule();return;}
+  if(!visible.length){for(const zone of legend.children){zone.disabled=true;zone.setAttribute('aria-pressed','false');}portrait.hidden=true;info.textContent='Подходящие линии не найдены';schedule();return;}
   if(query||winsOnly.checked)camera.scale=Math.max(camera.scale,.5);
   select(visible.includes(selected)?selected:visible[0],level,Boolean(query||winsOnly.checked));
  }
@@ -252,7 +258,7 @@ function PSRHuntMap(roster, victories, startBattle) {
  search.oninput=filter;winsOnly.onchange=filter;
  species.onchange=()=>{camera.scale=Math.max(camera.scale,.5);select(visible.find(route=>route.id===species.value),level,true);};
  station.onchange=()=>select(selected,station.value,true);
- tools.append(search,species,label,wins);root.append(title,summary,tools,legend,bar,canvas,encounter,hint);
+ tools.append(search,species,label,wins,reset);root.append(title,summary,tools,legend,bar,canvas,encounter,hint);
  filter();
  const last=PSRProgressStore.read()?.lastTarget;
  const route=routes.find(r=>r.id===last?.id);

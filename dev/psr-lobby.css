@@ -259,7 +259,7 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
 
 #psr-lobby .psr-route-portrait.psr-route-unwon{filter:grayscale(100%)}
 #psr-lobby .psr-route-map{container-type:inline-size}
-@container(max-width:600px){
+@container (max-width:600px){
  #psr-lobby .psr-route-legend{grid-template-columns:repeat(5,minmax(0,1fr))}
  #psr-lobby .psr-route-encounter{grid-template-columns:48px minmax(0,1fr)}
  #psr-lobby .psr-route-encounter .psr-small-action{grid-column:1/-1}
@@ -622,7 +622,7 @@ body.psr-original-battle #overlay.battle-result>.result-panel{
 #psr-lobby .psr-save-note{font-size:14px;color:#b9daca}
 #psr-lobby .psr-duels .psr-mode{min-width:0;min-height:clamp(192px,36cqw,310px);padding:16px;overflow-wrap:normal}
 #psr-lobby .psr-duels .psr-mode h3{font-size:clamp(20px,4cqw,28px)}
-@container(max-width:540px){
+@container (max-width:540px){
  #psr-lobby #hunter-form .hunter-nations{grid-template-columns:repeat(2,minmax(0,1fr))}
  #psr-lobby #hunter-form .hunter-nations button{font-size:16px;padding:7px 3px}
  #psr-lobby #hunter-form .hunter-portrait{width:min(70%,76px)}
@@ -636,8 +636,30 @@ body.psr-original-battle #overlay.battle-result>.result-panel{
  #psr-lobby .psr-duels .psr-mode{min-height:158px;padding:36px 12px 12px;gap:4px}
  #psr-lobby .psr-destinations button{min-height:76px;padding:12px 16px;text-align:left;font-size:18px;background-image:linear-gradient(100deg,#071120f5,#071120aa 60%,#07112033),var(--hall-art)}
 }
-@container(max-width:310px){
+@container (max-width:310px){
  #psr-lobby #hunter-form .hunter-fields{grid-template-columns:minmax(0,1fr)}
 }
 html.text-large #psr-lobby :is(.hunter-trait,.psr-duels .psr-mode,.psr-options button,#hunter-form label){font-size:17px}
 html.text-large #psr-lobby #hunter-form .hunter-nations button{font-size:18px}
+
+/* Фактическая ширина панели после масштабирования браузером. */
+#psr-lobby .psr-hunt-feature,#psr-lobby .psr-route-map{container-type:inline-size}
+#psr-lobby .psr-hunt-cover{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;padding:14px}
+#psr-lobby .psr-hunt-cover h3{grid-column:1/-1;font-size:24px;margin:0}
+#psr-lobby .psr-hunt-cover select{min-width:0;min-height:44px;font-size:16px}
+#psr-lobby :is(#psr-reset-map,#psr-reset-catalog)[hidden]{display:none}
+#psr-lobby .psr-hunt-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,146px),1fr))}
+#psr-lobby .psr-level-steps{display:grid;grid-template-columns:44px minmax(0,100px) 44px;gap:6px;max-width:100%}
+#psr-lobby .psr-level-steps button{min-width:0;min-height:44px;padding:0;font-size:22px}
+#psr-lobby .psr-level-steps #psr-encounter-level{box-sizing:border-box;width:100%;min-width:0;text-align:center;font-size:18px}
+#psr-lobby .psr-hunt-detail .above-hero{color:#ffcb90;border-left:3px solid #d88a49;padding-left:9px}
+#psr-lobby #psr-trials button{display:grid;justify-items:start;gap:4px;text-align:left}
+#psr-lobby #psr-trials button strong{color:#ffe0a2;font:700 19px/1.2 Georgia,serif}
+@container (max-width:540px){
+ #psr-lobby .psr-hunt-encounter{grid-template-columns:minmax(0,1fr);gap:6px}
+ #psr-lobby .psr-hunt-hero-art{max-width:min(128px,calc(var(--encounter-height,100dvh) * .19))}
+ #psr-lobby .psr-hunt-detail h4{font-size:22px;overflow-wrap:break-word}
+ #psr-lobby #psr-encounter-start{width:100%;min-height:44px}
+ #psr-lobby .psr-route-tools{display:grid;grid-template-columns:minmax(0,1fr)}
+ #psr-lobby .psr-route-tools input[type=number]{width:90px}
+}

@@ -70,6 +70,30 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
       console.log('profile',width,JSON.stringify(report));
       if(report.broken.length||report.count<17||!report.titleFits||!report.fit)failures.push(report);
       await p.click('#psr-public-back');
+      if(width===320||height===1805){
+       await p.click('#arena-monster');
+       await p.fill('#psr-hunt-search','zzzz');
+       assert.equal(await p.locator('.psr-hunt-card').count(),0);
+       await p.click('#psr-reset-catalog');
+       await p.click('#psr-hunt-rat');
+       await p.fill('#psr-encounter-level','99');
+       await p.click('#psr-level-up');
+       assert.equal(await p.inputValue('#psr-encounter-level'),'100');
+       assert.ok(await p.isDisabled('#psr-level-up'));
+       assert.ok(await p.evaluate(()=>{const d=document.querySelector('.psr-hunt-feature');return d.scrollWidth<=d.clientWidth+1;}));
+       await p.click('#psr-encounter-close');
+       await p.click('#psr-trials summary');
+       await p.click('#psr-trial-50');
+       assert.equal(await p.inputValue('#psr-encounter-level'),'50');
+       await p.click('#psr-encounter-close');
+       await p.click('#psr-hunt-map-from-catalog');
+       await p.fill('.psr-route-tools input[type=search]','zzzz');
+       assert.ok(await p.isDisabled('.psr-route-legend button:first-child'));
+       await p.click('#psr-reset-map');
+       assert.ok(await p.isEnabled('.psr-route-tools select'));
+       await p.click('#psr-hunt-map-back');
+       await p.click('#psr-public-back');
+      }
      }
     }
    }
