@@ -295,3 +295,69 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
  #psr-lobby .psr-public-scene #psr-bottom-nav{top:calc(100% - 44px)}
  #psr-lobby .psr-public-scene #psr-bottom-nav.psr-public-nav button{min-width:0}
 }
+
+/* Public hunter pages. Keep the illustrated hall and battle viewport independent. */
+#psr-lobby #psr-public-content.psr-panel:not(:has(.psr-route-map)){
+ background:radial-gradient(ellipse at 50% 0,#29415a65,transparent 58%),linear-gradient(145deg,#191f2bf7,#101521fa);
+ border:1px solid #a68a58;box-shadow:inset 0 0 0 4px #12151c,inset 0 0 0 5px #ad94542e,0 16px 48px #0007;
+ padding:clamp(13px,3vw,32px);border-radius:14px
+}
+#psr-lobby #psr-public-content.psr-panel:has(#hunter-form,#psr-summary){max-width:860px;margin-inline:auto}
+#psr-lobby #psr-public-content.psr-panel>h2{display:inline-block;margin:0 12px 12px 0;color:#ffe1a0}
+#psr-lobby #psr-public-content.psr-panel>#psr-public-back{float:right;margin-bottom:10px}
+#psr-lobby #psr-public-content.psr-panel>p{clear:both}
+#psr-lobby :is(button,input,select):focus-visible{outline:2px solid #ffe7a4;outline-offset:3px}
+#psr-lobby #hunter-form{display:grid;gap:16px;margin:18px auto 0}
+#hunter-form h3{margin:0;text-align:center;font:23px Georgia,serif;color:#f8deb2}
+#psr-lobby .hunter-nations,#psr-lobby .hunter-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
+#psr-lobby .hunter-nations button{display:grid;place-items:center;gap:10px;padding:12px 6px;background:linear-gradient(#293747,#181c29);border:1px solid #71644c;color:#eee0c3;border-radius:10px}
+#psr-lobby .hunter-nations button[aria-pressed=true],#psr-lobby .hunter-switch button[aria-pressed=true]{
+ color:#ffebb9;border-color:#edc583;background:radial-gradient(ellipse at top,#75562d,#36281c);box-shadow:inset 0 0 0 3px #302318,0 0 14px #f4b65d22
+}
+.hunter-portrait{display:block;width:min(86%,132px);aspect-ratio:1;border:3px double #cda667;overflow:hidden;border-radius:50%;box-shadow:0 6px 12px #0006}
+.hunter-portrait svg{display:block;width:100%;height:100%}
+.hunter-trait,.hunter-heading,.hunter-title,.hunter-goals article{display:grid;gap:6px;min-width:0}
+.hunter-trait{padding:14px 18px;border-left:3px solid #dcb771;background:#b8d5ff09;color:#d4deed}
+.hunter-trait strong,.hunter-goals strong{color:#ffdc99;font:600 18px Georgia,serif}
+.hunter-fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin:12px 0}
+#psr-lobby .hunter-fields :is(input,select),#psr-lobby #psr-title{min-height:44px;font-size:16px}
+#psr-lobby #psr-hunt-create,#psr-lobby .hunter-fit .fit-wear{padding:13px;border:1px solid #efc681;background:linear-gradient(#92612d,#56371e);box-shadow:inset 0 0 0 2px #402615;font:700 18px Georgia,serif}
+#hunter-form small,.hunter-note{color:#c6c1b6;text-align:center}
+#psr-lobby #psr-summary{display:grid;grid-template-columns:1.35fr 1fr;gap:15px;align-items:center;text-align:left;background:none;border:0;padding:12px 0}
+.hunter-identity{display:grid;grid-template-columns:minmax(62px,29%) minmax(0,1fr);align-items:center;gap:10px;overflow-wrap:anywhere}
+.hunter-identity .hunter-portrait{width:100%}
+#psr-lobby #psr-summary progress,.hunter-goals progress{width:100%;height:10px;accent-color:#6ccbc3}
+#psr-lobby .hunter-heading strong{font:700 clamp(20px,3vw,28px) Georgia,serif}
+#psr-summary .hunter-title span{font-size:13px;color:#c7c6bb}
+#psr-summary :is(.hunter-actions,.hunter-switch,.hunter-values,.hunter-note){grid-column:1/-1}
+.hunter-actions,.hunter-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hunter-switch{grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #a98d5944;padding-top:16px}
+#psr-lobby :is(.hunter-actions,.hunter-switch) button{padding:7px 3px;background:#1a2535;border-color:#817052;font-size:14px;overflow-wrap:anywhere}
+#psr-summary .hunter-values>div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 8px;align-items:center;border:1px solid #84714e66;background:#0d1421b3;border-radius:8px;padding:10px}
+#psr-lobby #psr-summary .hunter-values img{grid-row:span 2;width:34px;height:34px}
+.hunter-values span{font-size:13px;color:#d6d3c8;overflow-wrap:anywhere}
+.hunter-values b{font:700 20px Georgia,serif;color:#fff0c8;overflow-wrap:anywhere}
+.hunter-goals,.hunter-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px;margin:16px 0}
+.hunter-goals article,.hunter-items article{border:1px solid #796645;background:linear-gradient(120deg,#222d3b,#131924);border-radius:8px;padding:14px;overflow-wrap:anywhere}
+.hunter-goals [data-earned=true]{background:linear-gradient(120deg,#18413f,#132329);border-color:#678e78}
+.hunter-items article{display:grid;grid-template-columns:52px 1fr;align-content:start;align-items:center;gap:6px 12px;border-top:3px solid var(--tone)}
+.hunter-item-icon{grid-row:span 2}
+.hunter-item-icon :is(svg,img){width:50px;height:50px;object-fit:contain}
+.hunter-items button{grid-column:1/-1}
+#psr-lobby .hunter-fit{background:#121c2b;color:#f6e8cd;border:1px solid #d5af6c;border-radius:12px;max-height:88dvh;overflow:auto;width:min(94vw,420px);padding:14px}
+.hunter-fit::backdrop{background:#040916c9}
+#psr-lobby .hunter-fit button{width:100%;background:#293546;border:1px solid #907d59;border-radius:6px;margin-top:8px}
+#psr-lobby .hunter-fit select{margin-top:8px}
+#psr-lobby .hunter-fit .fit-card{padding:8px}
+@media(max-width:720px){
+ #psr-lobby #psr-summary{grid-template-columns:minmax(0,1fr);gap:10px}
+ #psr-lobby .hunter-nations,#psr-lobby .hunter-values{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #psr-lobby .hunter-nations button{padding:7px;gap:4px}
+ .hunter-nations .hunter-portrait{width:min(78%,92px)}
+ .hunter-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .hunter-fields>:first-child{grid-column:1/-1}
+ #psr-lobby #psr-summary .hunter-values>div{grid-template-columns:22px minmax(0,1fr);gap:3px;padding:8px 4px}
+ #psr-lobby #psr-summary .hunter-values img{width:21px;height:21px}
+ .hunter-values span{font-size:12px}
+ #psr-lobby .hunter-switch button{font-size:13px}
+}

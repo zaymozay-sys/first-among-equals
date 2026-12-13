@@ -1,14 +1,14 @@
 {
   "repository": "zaymozay-sys/world-in-pieces",
-  "commit": "8a80ac7693c6420434ad9229aeeb30dbd0a316a2",
+  "commit": "f0856afb33fdc06596e7a9174c5725818c4c2168",
   "files": {
     "dev/original-hm/index.html": {
       "source": "index.html",
-      "blob": "3fc4eeaaf55b472baecab39b8e55f632dd1c413b"
+      "blob": "2be4abdb67839c7ac0e4ec38c948efacc9386495"
     },
     "dev/original-hm/js/game.js": {
       "source": "js/game.js",
-      "blob": "e0e797456ca8034825b08794b12f70ee70e78635"
+      "blob": "a574050ac18d19c8073f6599742c15f982402782"
     },
     "dev/original-hm/js/settings.js": {
       "source": "js/settings.js",
@@ -49,6 +49,10 @@
     "dev/original-hm/css/loot-compare.css": {
       "source": "css/loot-compare.css",
       "blob": "4b21a491d8d7ba16c0bf5649388069b25cfef7de"
+    },
+    "dev/original-hm/js/inventory.js": {
+      "source": "js/inventory.js",
+      "blob": "5a7aa98fa89596c78c3a367d08d1400dfc3cfb50"
     }
   },
   "purpose": "Read-only original battle client baseline; not deployed.",

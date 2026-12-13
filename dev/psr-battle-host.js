@@ -303,6 +303,45 @@ function PSRPublicSelection(q){
   scene.append(art,mobileArt,mobileTitle,hero,monster,nav);hall.append(scene);content.append(hall);
  }
  function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home),make('p',{},desc));}
+ function portrait(faction,gender){
+  const pic=make('span',{class:'hunter-portrait'});
+  pic.innerHTML=Art.portrait(Factions.heroKind(faction,gender));
+  return pic;
+ }
+ function createHunter(){
+  const form=make('form',{id:'hunter-form'}),fields=make('div',{class:'hunter-fields'});
+  const name=make('input',{id:'psr-hunt-name',maxlength:32,value:'Герой',autocomplete:'off'});
+  const fac=make('select',{id:'psr-hunt-faction'}),gender=make('select',{id:'psr-hunt-gender'});
+  for(const f of PSR_FACS)fac.append(make('option',{value:f},Factions.get(f).name));
+  for(const [g,t] of [['m','Мужской'],['f','Женский']])gender.append(make('option',{value:g},t));
+  for(const [title,field] of [['Имя героя',name],['Народ',fac],['Пол',gender]]){
+   const label=make('label',{for:field.id},title);label.append(field);fields.append(label);
+  }
+  const cards=make('div',{class:'hunter-nations'}),trait=make('div',{class:'hunter-trait','aria-live':'polite'});
+  const status=make('span',{role:'status'});
+  function refresh(){
+   const f=Factions.get(fac.value);
+   trait.replaceChildren(make('strong',{},f.ability.name),make('span',{},f.ability.desc));
+   for(const card of cards.children){
+    card.setAttribute('aria-pressed',String(card.dataset.nation===fac.value));
+    card.replaceChildren(portrait(card.dataset.nation,gender.value),make('span',{},Factions.get(card.dataset.nation).name));
+   }
+  }
+  for(const f of PSR_FACS){
+   const card=button('hunter-'+f,'',()=>{fac.value=f;refresh();});
+   card.dataset.nation=f;cards.append(card);
+  }
+  gender.onchange=fac.onchange=refresh;refresh();
+  form.onsubmit=e=>{
+   e.preventDefault();
+   if(PSRProgressStore.create({name:PSRName(name.value),faction:fac.value,gender:gender.value}))hunt();
+   else status.textContent='Не удалось создать героя. Проверьте сохранение.';
+  };
+  form.append(make('h3',{},'Выберите народ'),cards,trait,fields,
+   make('button',{id:'psr-hunt-create',type:'submit',class:'psr-small-action'},'Создать героя'),status,
+   make('small',{},'Первый уровень · Прогресс охоты сохраняется отдельно от арены.'));
+  content.append(form);
+ }
  function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?v.name+' · '+Factions.get(v.faction).name+' · уровень '+Hero.levelOf(v.xp).level:'Создайте героя в Пути охотника.');
   if(v){
    const state=PSRProgressStore.armory(),info=Hero.levelOf(v.xp),hero={...v,level:info.level};
@@ -319,17 +358,98 @@ function PSRPublicSelection(q){
     if(PSRProgressStore.setTitle(v.id,select.value))message.textContent=select.value?'Звание выбрано':'Звание снято';
     else {select.value=PSRProgressStore.read()?.title||'';message.textContent='Не удалось сохранить звание.';}
    };
-   panel.append(make('label',{for:select.id},'Звание героя'),select,message);
-   panel.append(make('strong',{},info.level===Hero.MAX_LEVEL?'Максимальный уровень':'До уровня '+(info.level+1)+' · '+(info.need-info.into)+' опыта'));
-   panel.append(make('span',{},'Основа с учётом народа → со снаряжением → с талантами'));
-   for(const [label,get] of [['Здоровье',p=>p.max],['Сила',p=>Combat.basePower(p)],['Броня',p=>Combat.armorOf(p)],['Блок',p=>p.stats.block],['Рикошет',p=>p.stats.ricochet]]){
-    panel.append(make('span',{},label+' · '+[bare,worn,full].map(p=>Number(get(p)||0).toLocaleString('ru',{maximumFractionDigits:2})).join(' → ')));
+   const identity=make('div',{class:'hunter-identity'});
+   const infoBox=make('div',{class:'hunter-heading'});
+   const max=info.level===Hero.MAX_LEVEL;
+   infoBox.append(make('strong',{},v.name),make('span',{},Factions.get(v.faction).name+' · Уровень '+info.level),
+    make('progress',{'aria-label':'Опыт',value:max?1:info.into,max:max?1:info.need}),
+    make('small',{},max?'Максимальный уровень':'До уровня '+(info.level+1)+' · '+(info.need-info.into)+' опыта'));
+   identity.append(portrait(v.faction,v.gender),infoBox);
+   const titlesBox=make('div',{class:'hunter-title'});
+   titlesBox.append(make('label',{for:select.id},'Звание героя'),select,message);
+   const modes=make('div',{class:'hunter-switch',role:'group','aria-label':'Расчёт характеристик'});
+   const grid=make('div',{class:'hunter-values','aria-live':'polite'});
+   const names=['Основа','С вещами','Итог'];
+   const caption=make('small',{class:'hunter-note'});
+   function show(index){
+    const fighter=[bare,worn,full][index];
+    caption.textContent=['Уровень и особенности народа','Снаряжение, комплекты, руны и самоцветы','Все постоянные характеристики с талантами'][index];
+    Array.from(modes.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(index===i)));
+    grid.replaceChildren();
+    for(const key of ['health','power','defense','initiative','block','ricochet','fury','cunning','venom','leech','leechPower']){
+     const val=key==='health'?fighter.max:key==='power'?Combat.basePower(fighter):key==='defense'?Combat.armorOf(fighter):fighter.stats[key]||0;
+     if(!val&&['venom','leech','leechPower'].includes(key))continue;
+     const tile=make('div',{'data-stat':key});
+     const suffix=['health','power','defense'].includes(key)?'':'%';
+     tile.append(make('img',{src:Art.url('ui/stat-'+key),alt:''}),make('span',{},Gear.STAT_NAMES[key]),
+      make('b',{},Number(val).toLocaleString('ru',{maximumFractionDigits:2})+suffix));
+     grid.append(tile);
+    }
    }
-   panel.append(make('span',{},'Предметы '+state.items.length+' / 500 · Комплекты '+state.equipmentPresets.length+' / 5'),button('psr-hero-gear','Снаряжение',equipment));
+   names.forEach((name,i)=>modes.append(button('hunter-stats-'+i,name,()=>show(i))));
+   show(2);
+   const actions=make('div',{class:'hunter-actions'});
+   actions.append(button('psr-hero-gear','Снаряжение · '+state.items.length+'/500',equipment),button('hunter-talents','Таланты · '+Talents.left(state.talents,info.level),talents));
+   panel.append(identity,titlesBox,modes,caption,grid,actions);
    content.append(panel);
   }
   content.append(button('psr-open-hunt','Путь охотника',hunt));}
- function equipment(){const v=PSRProgressStore.read();if(!v){section('Снаряжение','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data);section('Снаряжение','Добыто предметов: '+Profile.data.items.length+'. Менять снаряжение можно между боями.');content.append(button('psr-open-equipment','Открыть оружейную',openArmory));if(Hero.levelOf(v.xp).level>=PSRUnlock.runes)content.append(button('psr-open-workshop','Мастерская художника',()=>workshop()));}
+ function equipment(){const v=PSRProgressStore.read();if(!v){section('Снаряжение','Создайте героя в Пути охотника.');content.append(button('psr-open-hunt','Путь охотника',hunt));return;}Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data);section('Снаряжение','Добыто предметов: '+Profile.data.items.length+'. Менять снаряжение можно между боями.');content.append(button('psr-open-equipment','Открыть оружейную',openArmory));if(Hero.levelOf(v.xp).level>=PSRUnlock.runes)content.append(button('psr-open-workshop','Мастерская художника',()=>workshop()));
+  const state=PSRProgressStore.armory();
+  if(state.items.length)showBag(state);
+ }
+ function showBag(state){
+  const controls=make('div',{class:'hunter-fields'});
+  const query=make('input',{type:'search',placeholder:'Название вещи','aria-label':'Поиск вещей'});
+  const filter=make('select',{'aria-label':'Показать вещи'}),sort=make('select',{'aria-label':'Сортировка вещей'});
+  for(const [key,name] of [['all','Все вещи'],['fav','Избранное'],['worn','Надето'],['free','В сумке'],['saved','В комплектах']])filter.append(make('option',{value:key},name));
+  for(const [key,name] of [['new','Сначала новые'],['tier','По цвету'],['plus','По закалке'],['name','По названию']])sort.append(make('option',{value:key},name));
+  controls.append(query,filter,sort);
+  const list=make('div',{class:'hunter-items'}),count=make('p',{role:'status'});
+  const rows=state.items.map((entry,i)=>({entry,i,it:Gear.item(entry)}));
+  const dialog=make('dialog',{class:'hunter-fit','aria-label':'Примерка снаряжения'});
+  function fit(entry){
+   const close=button('hunter-close','Закрыть',()=>dialog.close());
+   close.classList.add('to-map');
+   dialog.replaceChildren(close);
+   LootCompare.mount(dialog,[entry.uid],plan=>{
+    const current=PSRProgressStore.read();
+    if(!current||current.activeBattle||current.ticket||current.wins!==wins)return false;
+    const saved=PSRProgressStore.saveArmory(state.heroId,state.revision,{...state,...plan});
+    if(!saved)return false;
+    state=saved;PSRRestoreArmory(Profile.data,state);render();
+    return true;
+   });
+   const heading=dialog.querySelector('.fit-card strong');
+   if(heading)heading.textContent=heading.textContent.replace(/^Добыча · /,'');
+   const leave=dialog.querySelector('.fit-card > button');
+   if(leave)leave.onclick=()=>dialog.close();
+   dialog.showModal();
+  }
+  const wins=PSRProgressStore.read().wins;
+  function render(){
+   const term=query.value.trim().toLocaleLowerCase('ru');
+   const fav=new Set(state.favoriteItems),worn=new Set(Object.values(state.loadout));
+   const saved=new Set(state.equipmentPresets.flatMap(p=>Object.values(p.slots)));
+   const matches=rows.filter(({entry:e,it})=>it.name.toLocaleLowerCase('ru').includes(term)&&
+    ({all:true,fav:fav.has(e.uid),worn:worn.has(e.uid),free:!worn.has(e.uid),saved:saved.has(e.uid)})[filter.value]);
+   matches.sort((a,b)=>(sort.value==='name'?a.it.name.localeCompare(b.it.name,'ru'):sort.value==='tier'?b.entry.tier-a.entry.tier:sort.value==='plus'?(b.entry.plus||0)-(a.entry.plus||0):0)||b.i-a.i);
+   count.textContent='Найдено '+matches.length+' из '+rows.length+' · Комплекты '+state.equipmentPresets.length+'/5';
+   list.replaceChildren();
+   for(const {entry:e,it} of matches){
+    const card=make('article',{'data-gear':e.uid});
+    const icon=make('span',{class:'hunter-item-icon'});icon.innerHTML=itemIcon(it.type,'',it.id);
+    const tier=Tiers.get(e.tier);
+    card.style.setProperty('--tone',tier.color);
+    card.append(icon,make('strong',{},it.name+(e.plus?' +'+e.plus:'')),
+     make('small',{},[tier.name,fav.has(e.uid)&&'★ Избранное',saved.has(e.uid)&&'В комплекте',worn.has(e.uid)&&'Надето'].filter(Boolean).join(' · ')));
+    if(!worn.has(e.uid))card.append(button('fit-'+e.uid,'Сравнить',()=>fit(e)));
+    list.append(card);
+   }
+  }
+  query.oninput=filter.onchange=sort.onchange=render;
+  content.append(controls,count,list,dialog);render();
+ }
  function workshop(message=''){
   const hero=PSRProgressStore.read(),state=PSRProgressStore.armory();
   if(!hero||!state)return equipment();
@@ -354,6 +474,7 @@ function PSRPublicSelection(q){
   }
   content.append(button('psr-workshop-gear','К снаряжению',equipment),status,grid);
  }
+ document.addEventListener('psr-armory-closed',()=>{if(content.querySelector('#psr-open-equipment'))equipment();else if(content.querySelector('#psr-open-talents'))talents();});
  function openArmory(){const v=PSRProgressStore.read(),state=PSRProgressStore.armory();if(!v||!state)return;Object.assign(Profile.data,{name:v.name,faction:v.faction,gender:v.gender,xp:v.xp});PSRRestoreArmory(Profile.data,state);PSRRestoreMaterials();PSRArmorySession={heroId:state.heroId,revision:state.revision};document.body.classList.add('psr-hunt-armory');Inventory.open('left',{armory:true});}
  function talents(message=''){
   const v=PSRProgressStore.read();
@@ -390,7 +511,14 @@ function PSRPublicSelection(q){
    }
    content.append(make('p',{},'Награды зачисляются автоматически. Новый день начинается в полночь по Москве, неделя — в понедельник.'));
   }
-  goals.forEach(([title,n,goal,label])=>content.append(make('p',{},(n>=goal?'✓ ':'')+title+' · '+label+' '+Math.min(n,goal)+' / '+goal)));
+  const progress=make('div',{class:'hunter-goals'});
+  for(const [title,n,goal,label] of goals){
+   const row=make('article',{'data-earned':String(n>=goal)});
+   row.append(make('strong',{},(n>=goal?'✓ ':'')+title),make('small',{},label+' · '+Math.min(n,goal)+' / '+goal),
+    make('progress',{'aria-label':title,value:Math.min(n,goal),max:goal}));
+   progress.append(row);
+  }
+  content.append(progress);
   if(tasks!==true)content.append(button('psr-book','Книга монстров',book));
   content.append(button('psr-chronicle-hunt','Путь охотника',hunt));
  }
@@ -494,7 +622,7 @@ function PSRPublicSelection(q){
   }
   content.append(choices);
  }
- function hunt(){leaveHall();const toolbar=make('div',{class:'psr-hunt-header'});toolbar.append(button('psr-public-back','Назад',home),make('h2',{},'Путь охотника'),button('psr-hunt-map-from-catalog','Схема охоты',mapFromHunt));content.replaceChildren(toolbar);let v=PSRProgressStore.read();if(!v){const name=make('input',{id:'psr-hunt-name',maxlength:'32',placeholder:'Имя героя',value:'Герой'}),fac=make('select',{id:'psr-hunt-faction','aria-label':'Народ'}),gender=make('select',{id:'psr-hunt-gender','aria-label':'Пол'}),status=make('p',{role:'status'});for(const f of PSR_FACS)fac.append(make('option',{value:f},Factions.get(f).name));for(const [g,t] of [['m','Мужской'],['f','Женский']])gender.append(make('option',{value:g},t));content.append(make('p',{},'Создайте героя с первого уровня. Прогресс хранится отдельно от Арены героев.'),name,fac,gender,button('psr-hunt-create','Создать героя',()=>{if(PSRProgressStore.create({name:PSRName(name.value),faction:fac.value,gender:gender.value}))hunt();else status.textContent='Не удалось создать героя.';}),status);return;}
+ function hunt(){leaveHall();const toolbar=make('div',{class:'psr-hunt-header'});toolbar.append(button('psr-public-back','Назад',home),make('h2',{},'Путь охотника'),button('psr-hunt-map-from-catalog','Схема охоты',mapFromHunt));content.replaceChildren(toolbar);let v=PSRProgressStore.read();if(!v)return createHunter();
  const info=Hero.levelOf(v.xp);
  const stock=PSRProgressStore.stock();
  const actions=make('div',{class:'psr-hunt-tools','aria-label':'Развитие охотника'});
