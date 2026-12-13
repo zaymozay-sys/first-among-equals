@@ -497,7 +497,7 @@ body.mode-battle .psr-scroll-badges .elx-badge i {background:#302045;color:#fff4
  /* HM gold frame: 1.109 times the playable square. Keep one swipeable inventory row.
     Allow 36 for status, 8 frame clearance, six 3px gaps, 23 dock trim, 3 top padding. */
  html body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)){
-  --dock-fighter:clamp(84px,calc(var(--psr-fit-height)*.14),100px);
+  --dock-fighter:clamp(90px,calc(var(--psr-fit-height)*.14),100px);
   --dock-spell-h:clamp(28px,calc(var(--psr-fit-height)*.052),46px);
   --dock-bag-h:clamp(35px,calc(var(--psr-fit-height)*.06),46px);
   --dock-bag-rows:1;--dock-pet-row:0px;
@@ -516,6 +516,7 @@ body.psr-lobby.psr-hall-view{min-height:var(--psr-fit-height);-webkit-text-size-
  body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#fighter-left,#fighter-right){
   border-width:8px;border-image-width:8px;padding:1px 4px;row-gap:2px;align-content:center;
  }
+ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#fighter-left,#fighter-right) .counters{margin:0}
  body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#fighter-left,#fighter-right) .counter{padding-inline:1px}
 }
 #psr-lobby #psr-public-content.psr-panel:has(#psr-summary){padding:clamp(10px,calc(var(--psr-fit-width)*.035),24px)}
