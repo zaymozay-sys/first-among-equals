@@ -1,4 +1,6 @@
-# Первый среди равных / First Among Equals
+# Первый среди равных 1.0.0
+
+[GitHub Releases](https://github.com/zaymozay-sys/first-among-equals/releases) · [История версий](CHANGELOG.md) · [План](docs/roadmap.md)
 
 Тактическая фэнтези RPG: PvE и PvP на поле 6×6 (предварительно), без карты путешествий. Отдельная игра, не замена «Хрупкого мира».
 

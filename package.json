@@ -1,8 +1,9 @@
 {
   "name": "first-among-equals",
   "private": true,
-  "version": "0.0.0",
-  "description": "Unreleased local PSR game prototype",
+  "version": "1.0.0",
+  "releaseDate": "13.12.2026",
+  "description": "Первый среди равных — браузерная RPG",
   "engines": {
     "node": ">=22"
   },

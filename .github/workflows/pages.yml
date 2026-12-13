@@ -27,7 +27,7 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: 2d86a70d12ff4c8410e76c6f9e5f27694bb6242b
+          ref: e5fff2e710fcf8acc8b5380d56a0d768cc51622a
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -41,6 +41,7 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install Pillow==11.3.0
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: node tools/check-version.cjs original-preview-source
       - run: node tests/phone-fit.cjs
         working-directory: original-preview-source
       - run: node tests/elite-browser.cjs ../upstream-hm
@@ -69,12 +70,29 @@ jobs:
           mkdir -p preview-dist/preview-original
           mv legacy-dist preview-dist/legacy
           cp -a original-preview-source/original-battle-dist/. preview-dist/
-          sha256sum preview-dist/psr-lobby.css preview-dist/js/inventory.js preview-dist/js/loot-compare.js preview-dist/css/loot-compare.css preview-dist/js/game.js preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js preview-dist/psr-progression.js preview-dist/psr-isolation.js | sed 's@preview-dist/@@' > live.sha256
+          sha256sum preview-dist/version.json preview-dist/js/version.js preview-dist/psr-lobby.css preview-dist/js/inventory.js preview-dist/js/loot-compare.js preview-dist/css/loot-compare.css preview-dist/js/game.js preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js preview-dist/psr-progression.js preview-dist/psr-isolation.js | sed 's@preview-dist/@@' > live.sha256
           cp -a original-preview-source/original-battle-dist/. preview-dist/preview-original/
       - uses: actions/upload-artifact@v4
         with:
           name: live-checksums
           path: live.sha256
+      - name: Package verified PSR client
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p release
+          v=$(node -p "require('./package.json').version")
+          file="first-among-equals-v$v.zip"
+          cp RELEASE.md release/
+          printf '\nКоммиты сборки\n\n- ПСР main \x60%s\x60\n- Клиент \x60%s\x60\n- ХМ \x60%s\x60\n' "$GITHUB_SHA" "$(git -C original-preview-source rev-parse HEAD)" "$(git -C upstream-hm rev-parse HEAD)" >>release/RELEASE.md
+          (cd original-preview-source/original-battle-dist && zip -qr "../../release/$file" .)
+          cd release
+          unzip -tq "$file"
+          sha256sum "$file" > "$file.sha256"
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: psr-release
+          path: release/
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -103,7 +121,7 @@ jobs:
           mkdir -p js css
           for i in {1..12}; do
             ok=1
-            for file in psr-lobby.css js/inventory.js js/loot-compare.js css/loot-compare.css js/game.js index.html psr-battle-host.js psr-hunt-map.js psr-progression.js psr-isolation.js; do
+            for file in version.json js/version.js psr-lobby.css js/inventory.js js/loot-compare.js css/loot-compare.css js/game.js index.html psr-battle-host.js psr-hunt-map.js psr-progression.js psr-isolation.js; do
               route="$file"
               if [ "$file" = index.html ]; then route=""; fi
               curl --fail --silent --show-error --location --max-time 15 "${URL%/}/$route?check=$GITHUB_SHA-$i" -o "$file" || ok=0
@@ -112,3 +130,38 @@ jobs:
             sleep 10
           done
           exit 1
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: psr-release
+      - name: Publish immutable numbered PSR release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          file=$(echo first-among-equals-v*.zip)
+          sha256sum -c "$file.sha256"
+          v=$(unzip -p "$file" version.json | jq -er .v)
+          [[ "$v" =~ ^[0-9]\.[0-9]\.[0-9]$ ]]
+          test "$file" = "first-among-equals-v$v.zip"
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "v$v already published. No changes to existing releases."
+            exit 0
+          fi
+          tags=$(gh api --paginate "repos/$GH_REPO/tags?per_page=100" --jq '.[].name')
+          previous=$(echo "$tags" | awk '/^v[0-9]\.[0-9]\.[0-9]$/{print}' | sort -V | tail -1)
+          next=100
+          if [ -n "$previous" ]; then
+            digits=$(echo "$previous" | tr -d 'v.')
+            next=$((10#$digits + 1))
+          fi
+          test "${v//./}" = "$next"
+          gh release create "v$v" "$file" "$file.sha256" --target "$GITHUB_SHA" --latest --title "Первый среди равных $v" --notes-file RELEASE.md
+          test "$(gh api "repos/$GH_REPO/commits/v$v" --jq .sha)" = "$GITHUB_SHA"
