@@ -1,8 +1,8 @@
 {
   "name": "first-among-equals",
   "private": true,
-  "version": "1.0.6",
-  "releaseDate": "13.12.2026",
+  "version": "1.0.7",
+  "releaseDate": "14.12.2026",
   "description": "Первый среди равных — браузерная RPG",
   "engines": {
     "node": ">=22"
