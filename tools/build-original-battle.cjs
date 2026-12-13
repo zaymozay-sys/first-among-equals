@@ -148,26 +148,25 @@ fs.writeFileSync(tipsPath,replaceOnce(replaceOnce(fs.readFileSync(tipsPath,'utf8
 // Refit only when the name, its available space or the font changes.
 game=replaceOnce(game,'const nameFitKey = new WeakMap();',`const nameFitKey = new WeakMap();
 if(host.main&&typeof ResizeObserver==='function'&&typeof MutationObserver==='function'){
- const observedNames=new WeakSet();
- const watchNames=new MutationObserver(records=>{
-  for(const record of records){
-   const el=record.target.parentElement?.closest('.fname')||record.target.closest?.('.fname');
-   if(el)nameFitKey.delete(el);
-  }
-  fitFighterNames();
- });
+ const selector='#fighter-left > .name > .fname,#fighter-right > .name > .fname';
  const resizeNames=new ResizeObserver(()=>fitFighterNames());
  function attachNames(){
-  for(const el of document.querySelectorAll('#fighter-left > .name > .fname,#fighter-right > .name > .fname')){
-   if(observedNames.has(el))continue;
-   observedNames.add(el);
-   watchNames.observe(el,{subtree:true,characterData:true,childList:true});
-   resizeNames.observe(el);
-  }
+  resizeNames.disconnect();
+  for(const el of document.querySelectorAll(selector))resizeNames.observe(el);
   fitFighterNames();
  }
- const cards=new MutationObserver(attachNames);
- for(const card of document.querySelectorAll('#fighter-left,#fighter-right'))cards.observe(card,{childList:true});
+ const cards=new MutationObserver(records=>{
+  for(const record of records){
+   if(record.target.parentElement?.closest(selector)||record.target.matches?.(selector)){
+    fitFighterNames();return;
+   }
+   if(record.target.matches?.('#fighter-left,#fighter-right,main.game')||
+      [...record.addedNodes].some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector)))){
+    attachNames();return;
+   }
+  }
+ });
+ cards.observe(document.body,{childList:true,subtree:true,characterData:true});
  attachNames();
  document.fonts?.ready.then(()=>{
   for(const el of document.querySelectorAll('.fighter .fname'))nameFitKey.delete(el);
@@ -178,7 +177,7 @@ game=replaceOnce(game,'    const base = fs, step = 0.5 * u;',`    if(el.matches(
       // Keep whole words first. Only the longest unbroken nicknames need two lines.
       for(const wrap of ['normal','anywhere']){
         el.style.setProperty('overflow-wrap',wrap,'important');
-        for(let size=12;size>=8;size-=.5){
+        for(let size=wrap==='normal'?12:10;size>=8;size-=.5){
           el.style.fontSize=size+'px';
           if(!over())break;
         }

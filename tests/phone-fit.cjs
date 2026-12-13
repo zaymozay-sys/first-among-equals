@@ -55,7 +55,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
        return [parseFloat(getComputedStyle(el).fontSize),el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1];
       },text);
       const [small,fits]=await setName('АлександрАлександрович');
-      assert.ok(fits&&small<12,JSON.stringify({small,fits}));
+      assert.ok(fits&&small<12,JSON.stringify({small,fits,html:await name.evaluate(e=>[e.outerHTML,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight])}));
       assert.deepEqual(await setName('Лев'),[12,true]);
       await p.evaluate(()=>{Tips.show('Длинная подсказка о действии заклинания. '.repeat(5));toggleAim('growth');});
       await p.waitForSelector('#psr-aim button',{timeout:3000});
