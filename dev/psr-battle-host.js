@@ -320,7 +320,7 @@ function PSRPublicSelection(q){
   const crest=make('div',{class:'psr-hall-crest'});crest.append(mobileArt);
   scene.append(art,crest,mobileTitle,hero,monster,nav);hall.append(scene);content.append(hall);
  }
- function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home),make('p',{},desc));}
+ function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home));if(desc)content.append(make('p',{},desc));}
  function portrait(faction,gender){
   const pic=make('span',{class:'hunter-portrait'});
   pic.innerHTML=Art.portrait(Factions.heroKind(faction,gender));
@@ -360,7 +360,7 @@ function PSRPublicSelection(q){
    make('small',{},'Первый уровень · Прогресс охоты сохраняется отдельно от арены.'));
   content.append(form);
  }
- function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?v.name+' · '+Factions.get(v.faction).name+' · уровень '+Hero.levelOf(v.xp).level:'Создайте героя в Пути охотника.');
+ function heroInfo(){const v=PSRProgressStore.read();section('Герои',v?'':'Создайте героя в Пути охотника.');
   if(v){
    const state=PSRProgressStore.armory(),info=Hero.levelOf(v.xp),hero={...v,level:info.level};
    const gear=Object.fromEntries(Object.entries(state.loadout).map(([slot,uid])=>[slot,state.items.find(i=>i.uid===uid)||null]));
@@ -379,9 +379,9 @@ function PSRPublicSelection(q){
    const identity=make('div',{class:'hunter-identity'});
    const infoBox=make('div',{class:'hunter-heading'});
    const max=info.level===Hero.MAX_LEVEL;
-   infoBox.append(make('strong',{},v.name),make('span',{},Factions.get(v.faction).name+' · Уровень '+info.level),
+   infoBox.append(make('strong',{},v.name),make('span',{},Factions.get(v.faction).name+' · Уровень '+info.level),
     make('progress',{'aria-label':'Опыт',value:max?1:info.into,max:max?1:info.need}),
-    make('small',{},max?'Максимальный уровень':'До уровня '+(info.level+1)+' · '+(info.need-info.into)+' опыта'));
+    make('small',{},max?'Максимальный уровень':'До уровня '+(info.level+1)+' · '+(info.need-info.into)+' опыта'));
    identity.append(portrait(v.faction,v.gender),infoBox);
    const titlesBox=make('div',{class:'hunter-title'});
    titlesBox.append(make('label',{for:select.id},'Звание героя'),select,message);

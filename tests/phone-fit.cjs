@@ -8,6 +8,9 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
   for(const wide of [false,true]){
    const p=await browser.newPage({viewport:{width:wide?980:354,height:wide?1628:588},screen:{width:354,height:790},hasTouch:true,isMobile:!wide});
    if(wide)await p.addInitScript(()=>{Object.defineProperty(screen,"width",{get:()=>354});Object.defineProperty(screen,"height",{get:()=>790});});
+   await p.addInitScript(()=>localStorage.setItem('first-among-equals:preview-original:hunt:v1',JSON.stringify({
+    version:1,id:'test',name:'Герой',gender:'m',faction:'human',xp:0,wins:0
+   })));
    for(const battle of [false,true]){
     await p.goto(url+(battle?'?dev=1&mode=monster&monster=rat':''));
     await p.waitForSelector(battle?'#board .tile':'#arena-monster');
@@ -28,10 +31,30 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
       }
       const b=box('#board'),side=b.width*1.109;
       const gap=(side-b.width)/2;
-      return {...base,frame:Math.round(side),ok:fit&&side>=innerWidth*.75&&side<=innerWidth-5&&Math.abs(b.width-b.height)<2&&b.top-gap>=box('#status').bottom-2&&b.bottom+gap<=last.top+1};
+      const counters=[...document.querySelectorAll('#fighter-left .counter,#fighter-right .counter')];
+      const visible=counters.length===6&&counters.every(el=>{
+       const card=el.closest('.fighter'),r=card.getBoundingClientRect(),c=el.getBoundingClientRect();
+       const border=parseFloat(getComputedStyle(card).borderBottomWidth)*(Number(document.documentElement.style.zoom)||1);
+       return c.height>0&&c.bottom<=r.bottom-border+1&&c.left>=r.left&&c.right<=r.right;
+      });
+      return {...base,visible,frame:Math.round(side),ok:visible&&fit&&side>=innerWidth*.75&&side<=innerWidth-5&&Math.abs(b.width-b.height)<2&&b.top-gap>=box('#status').bottom-2&&b.bottom+gap<=last.top+1};
      },battle);
      console.log(battle?'battle':'hall',JSON.stringify(m));
      if(!m.ok)failures.push(m);
+     if(!battle){
+      await p.click('#psr-nav-hero');
+      await p.waitForSelector('#psr-summary');
+      const report=await p.evaluate(()=>{
+       const oneLine=el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length===1&&el.scrollWidth<=el.clientWidth+1;};
+       const nodes=[...document.querySelectorAll('.hunter-heading strong,.hunter-values b,.hunter-values span')];
+       const broken=nodes.filter(n=>!oneLine(n)).map(n=>n.textContent);
+       const title=document.querySelector('#psr-title'),panel=document.querySelector('#psr-summary');
+       return {broken,count:nodes.length,titleFits:title.clientWidth>=panel.clientWidth-4,fit:document.documentElement.scrollWidth<=innerWidth+1};
+      });
+      console.log('profile',width,JSON.stringify(report));
+      if(report.broken.length||report.count<17||!report.titleFits||!report.fit)failures.push(report);
+      await p.click('#psr-public-back');
+     }
     }
    }
    await p.close();

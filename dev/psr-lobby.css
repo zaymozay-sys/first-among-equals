@@ -304,7 +304,7 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
 #psr-lobby :is(button,input,select):focus-visible{outline:2px solid #ffe7a4;outline-offset:3px}
 #psr-lobby #hunter-form{display:grid;gap:16px;margin:18px auto 0}
 #hunter-form h3{margin:0;text-align:center;font:23px Georgia,serif;color:#f8deb2}
-#psr-lobby .hunter-nations,#psr-lobby .hunter-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
+#psr-lobby .hunter-nations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
 #psr-lobby .hunter-nations button{display:grid;place-items:center;gap:10px;padding:12px 6px;background:linear-gradient(#293747,#181c29);border:1px solid #71644c;color:#eee0c3;border-radius:10px}
 #psr-lobby .hunter-nations button[aria-pressed=true],#psr-lobby .hunter-switch button[aria-pressed=true]{
  color:#ffebb9;border-color:#edc583;background:radial-gradient(ellipse at top,#75562d,#36281c);box-shadow:inset 0 0 0 3px #302318,0 0 14px #f4b65d22
@@ -318,7 +318,7 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
 #psr-lobby .hunter-fields :is(input,select),#psr-lobby #psr-title{min-height:44px;font-size:16px}
 #psr-lobby #psr-hunt-create,#psr-lobby .hunter-fit .fit-wear{padding:13px;border:1px solid #efc681;background:linear-gradient(#92612d,#56371e);box-shadow:inset 0 0 0 2px #402615;font:700 18px Georgia,serif}
 #hunter-form small,.hunter-note{color:#c6c1b6;text-align:center}
-#psr-lobby #psr-summary{display:grid;grid-template-columns:1.35fr 1fr;gap:15px;align-items:center;text-align:left;background:none;border:0;padding:12px 0}
+#psr-lobby #psr-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;width:100%;container-type:inline-size;align-items:center;text-align:left;background:none;border:0;padding:12px 0}
 .hunter-identity{display:grid;grid-template-columns:minmax(62px,29%) minmax(0,1fr);align-items:center;gap:10px;overflow-wrap:anywhere}
 .hunter-identity .hunter-portrait{width:100%}
 #psr-lobby #psr-summary progress,.hunter-goals progress{width:100%;height:10px;accent-color:#6ccbc3}
@@ -328,10 +328,30 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
 .hunter-actions,.hunter-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hunter-switch{grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #a98d5944;padding-top:16px}
 #psr-lobby :is(.hunter-actions,.hunter-switch) button{padding:7px 3px;background:#1a2535;border-color:#817052;font-size:14px;overflow-wrap:anywhere}
-#psr-summary .hunter-values>div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 8px;align-items:center;border:1px solid #84714e66;background:#0d1421b3;border-radius:8px;padding:10px}
-#psr-lobby #psr-summary .hunter-values img{grid-row:span 2;width:34px;height:34px}
-.hunter-values span{font-size:13px;color:#d6d3c8;overflow-wrap:anywhere}
-.hunter-values b{font:700 20px Georgia,serif;color:#fff0c8;overflow-wrap:anywhere}
+#psr-summary .hunter-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));gap:6px;min-width:0}
+#psr-summary .hunter-values>div{
+ display:grid;grid-template-columns:30px minmax(0,1fr) max-content;gap:8px;align-items:center;
+ border:1px solid #84714e66;background:linear-gradient(105deg,#1d2b3c,#0d1421);border-radius:8px;padding:7px 10px
+}
+#psr-lobby #psr-summary .hunter-values img{width:30px;height:30px;object-fit:contain}
+.hunter-values span{font-size:14px;line-height:1.25;color:#ece9df;overflow-wrap:normal;word-break:normal}
+.hunter-values b{font:700 19px Georgia,serif;color:#ffdf9a;white-space:nowrap;font-variant-numeric:tabular-nums}
+#psr-summary .hunter-heading{grid-template-columns:minmax(0,1fr);gap:4px}
+#psr-summary .hunter-heading span,#psr-summary .hunter-heading small,#psr-summary .hunter-title{overflow-wrap:normal;text-wrap:pretty}
+#psr-summary :is(.hunter-actions,.hunter-switch) button{overflow-wrap:normal;min-width:0}
+#psr-summary .hunter-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,182px),1fr))}
+@container (max-width:380px){
+ #psr-summary .hunter-switch{gap:4px;grid-template-columns:1fr 1.3fr 1fr;padding-top:10px}
+ #psr-lobby #psr-summary .hunter-switch button{font-size:13px;padding:5px 1px}
+ #psr-lobby #psr-summary .hunter-heading strong{font-size:21px}
+ #psr-summary .hunter-identity{grid-template-columns:64px minmax(0,1fr)}
+ #psr-summary .hunter-heading span{font-size:13px}
+}
+@container (max-width:280px){
+ #psr-summary .hunter-values>div{grid-template-columns:24px minmax(0,1fr) max-content;gap:6px;padding:7px}
+ #psr-lobby #psr-summary .hunter-values img{width:24px;height:24px}
+ #psr-summary .hunter-values b{font-size:17px}
+}
 .hunter-goals,.hunter-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px;margin:16px 0}
 .hunter-goals article,.hunter-items article{border:1px solid #796645;background:linear-gradient(120deg,#222d3b,#131924);border-radius:8px;padding:14px;overflow-wrap:anywhere}
 .hunter-goals [data-earned=true]{background:linear-gradient(120deg,#18413f,#132329);border-color:#678e78}
@@ -346,14 +366,11 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
 #psr-lobby .hunter-fit .fit-card{padding:8px}
 @media(max-width:720px){
  #psr-lobby #psr-summary{grid-template-columns:minmax(0,1fr);gap:10px}
- #psr-lobby .hunter-nations,#psr-lobby .hunter-values{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #psr-lobby .hunter-nations{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  #psr-lobby .hunter-nations button{padding:7px;gap:4px}
  .hunter-nations .hunter-portrait{width:min(78%,92px)}
  .hunter-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .hunter-fields>:first-child{grid-column:1/-1}
- #psr-lobby #psr-summary .hunter-values>div{grid-template-columns:22px minmax(0,1fr);gap:3px;padding:8px 4px}
- #psr-lobby #psr-summary .hunter-values img{width:21px;height:21px}
- .hunter-values span{font-size:12px}
  #psr-lobby .hunter-switch button{font-size:13px}
 }
 
@@ -480,7 +497,7 @@ body.mode-battle .psr-scroll-badges .elx-badge i {background:#302045;color:#fff4
  /* HM gold frame: 1.109 times the playable square. Keep one swipeable inventory row.
     Allow 36 for status, 8 frame clearance, six 3px gaps, 23 dock trim, 3 top padding. */
  html body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)){
-  --dock-fighter:clamp(82px,calc(var(--psr-fit-height)*.14),100px);
+  --dock-fighter:clamp(84px,calc(var(--psr-fit-height)*.14),100px);
   --dock-spell-h:clamp(28px,calc(var(--psr-fit-height)*.052),46px);
   --dock-bag-h:clamp(35px,calc(var(--psr-fit-height)*.06),46px);
   --dock-bag-rows:1;--dock-pet-row:0px;
@@ -493,3 +510,12 @@ body.mode-battle .psr-scroll-badges .elx-badge i {background:#302045;color:#fff4
  }
 }
 body.psr-lobby.psr-hall-view{min-height:var(--psr-fit-height);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* Fit the border inside the fighter height used for the board calculation. */
+@media(orientation:portrait){
+ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#fighter-left,#fighter-right){
+  border-width:8px;border-image-width:8px;padding:1px 4px;row-gap:2px;align-content:center;
+ }
+ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#fighter-left,#fighter-right) .counter{padding-inline:1px}
+}
+#psr-lobby #psr-public-content.psr-panel:has(#psr-summary){padding:clamp(10px,calc(var(--psr-fit-width)*.035),24px)}
