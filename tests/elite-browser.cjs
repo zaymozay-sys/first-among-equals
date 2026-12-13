@@ -11,7 +11,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
    const p=await browser.newPage({viewport:{width,height:800},hasTouch:width<1000,locale:'ru-RU'});
    p.setDefaultTimeout(12000);
    const errors=[];
-   p.on('pageerror',e=>errors.push(e.message));
+   p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
    const {gear}=kit(level,faction,5);
    const items=Object.values(gear).filter(Boolean);
    const loadout=Object.fromEntries(Object.entries(gear).filter(([,e])=>e).map(([slot,e])=>[slot,e.uid]));
@@ -25,7 +25,11 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
    await p.click('#psr-trial-'+level);
    const preview=await p.textContent('.psr-hunt-threat');
    await p.click('#psr-encounter-start');
-   await p.waitForSelector('html[data-psr-mode=monster][data-psr-original=ready]');
+   try{await p.waitForSelector('html[data-psr-mode=monster][data-psr-original=ready]');}
+   catch(e){
+    console.error(level,faction,await p.evaluate(()=>[document.documentElement.dataset.psrOriginal,document.body.className,document.querySelector('#psr-loading-message')?.textContent,document.documentElement.getBoundingClientRect().toJSON()]));
+    throw e;
+   }
    const state=await p.evaluate(()=>{
     const {left,right}=fighters;
     return {id:right.monsterId,elite:right.elite,affixes:right.affixes,effect:World.AFFIXES[right.affixes[0]].name,
