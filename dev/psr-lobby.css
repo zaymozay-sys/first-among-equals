@@ -584,7 +584,7 @@ body.psr-original-battle #overlay.battle-result>.result-panel{
 #overlay .psr-records summary{padding:8px 0;cursor:pointer;color:#ffdd99;font-weight:600}
 #overlay .psr-records .hint{margin:0 0 6px;font:13px/1.4 system-ui,sans-serif}
 #overlay.battle-result #psr-next-fight{padding:6px 3px;font:700 16px/1.25 Georgia,serif;white-space:nowrap}
-#overlay.battle-result .to-map,#overlay.battle-result .rw-more-btn{width:100%;min-height:40px;margin:3px 0;box-sizing:border-box}
+#overlay.battle-result .to-map,#overlay.battle-result .rw-more-btn{width:100%;min-height:48px;margin:3px 0;box-sizing:border-box}
 @media (orientation:portrait){
  body.phone #overlay.battle-result .result-summary{grid-template-columns:minmax(0,1fr)}
  body.phone #overlay.battle-result .result-actions .result-action{flex-direction:column}
