@@ -317,7 +317,8 @@ function PSRPublicSelection(q){
    const b=button('psr-nav-'+id,label,fn);b.dataset.section=id;b.setAttribute('aria-label',label);nav.append(b);
   }
   art.addEventListener('error',()=>scene.classList.add('psr-art-failed'));
-  scene.append(art,mobileArt,mobileTitle,hero,monster,nav);hall.append(scene);content.append(hall);
+  const crest=make('div',{class:'psr-hall-crest'});crest.append(mobileArt);
+  scene.append(art,crest,mobileTitle,hero,monster,nav);hall.append(scene);content.append(hall);
  }
  function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home),make('p',{},desc));}
  function portrait(faction,gender){

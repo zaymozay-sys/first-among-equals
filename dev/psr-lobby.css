@@ -265,11 +265,6 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
  #psr-lobby .psr-route-encounter .psr-small-action{grid-column:1/-1}
 }
 /* Some embedded Android browsers expose a desktop layout viewport on a phone. */
-@media(orientation:portrait){
- html.psr-wide-phone body.bt-gold.ui-columns.phone.mode-battle{
-  --board:max(156px,min(calc((var(--psr-fit-width) - 16px)/1.109),calc((var(--psr-fit-height) - var(--dock-top) - var(--dock-fighter) - var(--dock-pet-row) - 2*var(--dock-spell-h) - var(--dock-bag-rows,2)*var(--dock-bag-h) - var(--dock-actions) - 70px)/1.109)));
- }
-}
 #psr-lobby .psr-hunt-card.psr-suggested small{color:#a7e8ba} #psr-next-fight{cursor:pointer;background:#214739;color:#ffefbd;border:1px solid #d5b66e;border-radius:8px;padding:9px 14px;margin:4px;max-width:100%}
 #psr-lobby .hunt-book{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;width:100%;margin-top:14px}
 #psr-lobby .hunt-record{display:flex;flex-direction:column;align-items:center;gap:7px;background:linear-gradient(150deg,#30233a,#151523);border:1px solid #977545;border-radius:12px;padding:14px;color:#e4d9c7;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
@@ -458,3 +453,43 @@ body.mode-battle .fighter:is(#fighter-left,#fighter-right) > .hpbar .hptext {
 body.mode-battle .fi-pop .fi-effect.magic {background:linear-gradient(100deg,#392953,#171b2a)}
 body.mode-battle .fi-pop .fi-effect.magic b {color:#ebd5ff;white-space:normal;overflow-wrap:anywhere}
 body.mode-battle .psr-scroll-badges .elx-badge i {background:#302045;color:#fff4ff;box-shadow:0 0 0 1px #d1a2fc}
+
+.psr-hall-crest{display:none}
+@media (max-width:700px) and (orientation:portrait), (max-width:1100px) and (pointer:coarse) and (orientation:portrait){
+ body.psr-hall-view #psr-arena-hall{min-height:0}
+ #psr-lobby #psr-public-content .psr-public-scene{
+  --row:clamp(4px,calc(var(--psr-fit-height)*.011),10px);
+  box-sizing:border-box;height:var(--psr-fit-height);min-height:min-content;
+  grid-template-rows:minmax(0,1fr) repeat(4,auto);align-content:stretch;gap:var(--row);
+  padding:max(0px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:linear-gradient(#130f0a55,#140d0cf5 68%),url('art/psr/mobile-hall.webp') center bottom/100% auto no-repeat,#211610;
+ }
+ #psr-lobby .psr-public-scene:before{display:none}
+ #psr-lobby .psr-hall-crest{display:block;position:relative;min-height:0;margin-inline:-10px;overflow:hidden;mask-image:linear-gradient(#000 93%,transparent)}
+ /* The full crest and both hilts occupy the upper 37% of the original painting. */
+ #psr-lobby .psr-public-scene .psr-hall-crest .psr-mobile-hall-art{height:260%;width:100%;object-fit:contain;object-position:center top;z-index:auto}
+ #psr-lobby .psr-public-scene .psr-mobile-hall-title{font-size:clamp(18px,6.1cqw,32px);margin:0;white-space:nowrap;letter-spacing:0}
+ #psr-lobby .psr-public-scene .psr-scene-hit:is(#arena-hero,#arena-monster){padding:var(--row) 20px var(--row) 9px!important}
+ #psr-lobby .psr-public-scene .psr-hit-label{font-size:clamp(16px,5cqw,23px)}
+ #psr-lobby .psr-public-scene .hall-inlay{font-size:clamp(11px,3.4cqw,15px)}
+ #psr-lobby .psr-public-scene #psr-bottom-nav.psr-public-nav button{
+  font-size:clamp(11px,3.55cqw,16px);letter-spacing:0;white-space:nowrap;padding:1px;min-height:44px
+ }
+}
+@media(orientation:portrait){
+ /* HM gold frame: 1.109 times the playable square. Keep one swipeable inventory row.
+    Allow 36 for status, 8 frame clearance, six 3px gaps, 23 dock trim, 3 top padding. */
+ html body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:not(.duo-battle){
+  --dock-fighter:clamp(82px,calc(var(--psr-fit-height)*.14),100px);
+  --dock-spell-h:clamp(28px,calc(var(--psr-fit-height)*.052),46px);
+  --dock-bag-h:clamp(35px,calc(var(--psr-fit-height)*.06),46px);
+  --dock-bag-rows:1;
+  --psr-free:calc(var(--psr-fit-height) - var(--dock-top) - var(--dock-fighter) - 2*var(--dock-spell-h) - var(--dock-bag-h) - 88px - max(4px,env(safe-area-inset-bottom)));
+  --board:calc(min(var(--psr-fit-width) - 16px,max(174px,var(--psr-free))) / 1.109);
+ }
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:not(.duo-battle) #battle-dock #bagbar{
+  display:flex;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;overflow-y:hidden;
+  height:var(--dock-bag-h);scroll-snap-type:x proximity;scrollbar-width:none
+ }
+}
+body.psr-lobby.psr-hall-view{min-height:var(--psr-fit-height);-webkit-text-size-adjust:100%;text-size-adjust:100%}
