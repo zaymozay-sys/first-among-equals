@@ -29,6 +29,11 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
        const labels=nav.every(b=>b.scrollWidth<=b.clientWidth+1);
        return {...base,crest:crest.height,labels,ok:fit&&labels&&crest.height>innerHeight*.28&&crest.top>=-1};
       }
+      const name=q('#fighter-left .fname');
+      name.textContent='Странствующий рыцарь';
+      fitFighterNames();
+      const namesFit=name.scrollHeight<=name.clientHeight+1&&name.scrollWidth<=name.clientWidth+1&&
+       box('#fighter-left .fname').bottom<=box('#fighter-left .hpbar').top+1;
       const b=box('#board'),side=b.width*1.109;
       const gap=(side-b.width)/2;
       const counters=[...document.querySelectorAll('#fighter-left .counter,#fighter-right .counter')];
@@ -40,8 +45,8 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
       Tips.show('Шаровая молния усиливает удар всех камней в 1,5 раза на этот ход.');
       const tip=box('#tip-banner'),clear=tip.height>0&&tip.bottom<=box('#fighter-left').top+1;
       q('#tip-banner').hidden=true;
-      const minimum=innerHeight/innerWidth>=1.84 ? .97 : .80;
-      return {...base,visible,clear,frame:Math.round(side),ok:clear&&visible&&fit&&side>=innerWidth*minimum&&side<=innerWidth-5&&Math.abs(b.width-b.height)<2&&b.top-gap>=box('#status').bottom-2&&b.bottom+gap<=last.top+1};
+      const minimum=innerHeight/innerWidth>=1.84 ? .98 : .86;
+      return {...base,visible,clear,namesFit,font:getComputedStyle(name).fontSize,frame:Math.round(side),ok:namesFit&&clear&&visible&&fit&&side>=innerWidth*minimum&&side<=innerWidth-5&&Math.abs(b.width-b.height)<2&&b.top-gap>=box('#status').bottom-2&&b.bottom+gap<=last.top+1};
      },battle);
      console.log(battle?'battle':'hall',JSON.stringify(m));
      if(!m.ok)failures.push(m);

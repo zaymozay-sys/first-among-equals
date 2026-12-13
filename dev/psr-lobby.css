@@ -497,9 +497,10 @@ body.mode-battle .psr-scroll-badges .elx-badge i {background:#302045;color:#fff4
  /* Reserve the HM frame, status, grid gaps and dock trim. Spend spare height
     on larger controls only after the framed square has reached the safe width. */
  html body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)){
-  --psr-edge:max(4px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --psr-edge:max(3px,env(safe-area-inset-left),env(safe-area-inset-right));
   --psr-limit:calc(var(--psr-fit-width) - 2*var(--psr-edge));
-  --psr-space:calc(var(--psr-fit-height) - var(--dock-top) - 76px - max(4px,env(safe-area-inset-bottom)));
+  --psr-trim:76px;
+  --psr-space:calc(var(--psr-fit-height) - var(--dock-top) - var(--psr-trim) - max(4px,env(safe-area-inset-bottom)));
   --psr-extra:max(0px,var(--psr-space) - var(--psr-limit) - 175px);
   --dock-fighter:calc(84px + min(16px,var(--psr-extra)*.2));
   --dock-spell-h:calc(28px + min(18px,var(--psr-extra)*.3));
@@ -510,14 +511,6 @@ body.mode-battle .psr-scroll-badges .elx-badge i {background:#302045;color:#fff4
  }
  body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle #battle-dock{padding:2px 5px;gap:2px}
  body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle #battle-dock>.tool-col+.tool-col{padding-top:2px}
- body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)){
-  --dock-fighter:clamp(84px,calc(var(--psr-fit-height)*.14),100px);
-  --dock-spell-h:clamp(28px,calc(var(--psr-fit-height)*.052),46px);
-  --dock-bag-h:clamp(35px,calc(var(--psr-fit-height)*.06),46px);
-  --dock-bag-rows:1;--dock-pet-row:0px;
-  --psr-free:calc(var(--psr-fit-height) - var(--dock-top) - var(--dock-fighter) - 2*var(--dock-spell-h) - var(--dock-bag-h) - 88px - max(4px,env(safe-area-inset-bottom)));
-  --board:calc(min(var(--psr-fit-width) - 16px,max(174px,var(--psr-free))) / 1.109);
- }
  body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)) #battle-dock #bagbar{
   display:flex;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;overflow-y:hidden;
   height:var(--dock-bag-h);scroll-snap-type:x proximity;scrollbar-width:none
@@ -662,4 +655,35 @@ html.text-large #psr-lobby #hunter-form .hunter-nations button{font-size:18px}
  #psr-lobby #psr-encounter-start{width:100%;min-height:44px}
  #psr-lobby .psr-route-tools{display:grid;grid-template-columns:minmax(0,1fr)}
  #psr-lobby .psr-route-tools input[type=number]{width:90px}
+}
+
+/* Сохраняем обе строки имени и отдельное место под полосу здоровья. */
+@media (orientation:portrait){
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#fighter-left,#fighter-right){
+  position:relative;column-gap:4px;grid-template-columns:34px minmax(0,1fr);
+ }
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle :is(#fighter-left,#fighter-right) .name{
+  min-width:0;height:24px;justify-content:flex-start;gap:0;
+ }
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle :is(#fighter-left,#fighter-right) .name .lv-dot{
+  position:absolute;left:0;top:0;width:18px;height:18px;font-size:10px;z-index:2;
+ }
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle :is(#fighter-left,#fighter-right) .name .fname{
+  display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  white-space:normal!important;text-wrap:balance;font-size:12px;line-height:12px;
+  max-height:24px;padding:0;width:100%;text-align:center;
+ }
+}
+/* 36 → 22 за строку хода, 8 → 4 за зазоры рамки. */
+@media (orientation:portrait) and (min-aspect-ratio:5/9){
+ html body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)){
+  --psr-trim:58px;
+ }
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)) .game:not(.duo-hidden) .arena{
+  grid-template-rows:var(--dock-fighter) var(--dock-pet-row) 22px calc(var(--board)*1.109 + 4px) auto var(--dock-actions) 0;
+ }
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)) .game:not(.duo-hidden) #status{
+  --st-h:22px;margin-top:0;line-height:22px;
+ }
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle:is(.solo-battle,:not(.duo-battle)) #status::before{display:none}
 }
