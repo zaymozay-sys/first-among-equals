@@ -57,6 +57,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
       const [small,fits]=await setName('АлександрАлександрович');
       assert.ok(fits&&small<12,JSON.stringify({small,fits,html:await name.evaluate(e=>[e.outerHTML,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight])}));
       assert.deepEqual(await setName('Лев'),[12,true]);
+      await p.waitForFunction(()=>!busy&&!over&&turnSide==='left'&&!document.querySelector('#overlay'));
       await p.evaluate(()=>{Tips.show('Длинная подсказка о действии заклинания. '.repeat(5));toggleAim('growth');});
       await p.waitForSelector('#psr-aim button',{timeout:3000});
       assert.ok(await p.isHidden('#tip-banner'));
