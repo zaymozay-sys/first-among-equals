@@ -12,6 +12,20 @@ const server=http.createServer((req,res)=>{
 (async()=>{let browser;await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
  const origin='http://127.0.0.1:'+server.address().port;
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ // A missing stylesheet must expose recovery even on short screens.
+ const recovery=await browser.newPage({viewport:{width:320,height:480},hasTouch:true});
+ try{
+  await recovery.route('**/psr-lobby.css*',route=>route.abort(),{times:1});
+  await recovery.goto(origin+sub);
+  await recovery.waitForSelector('#psr-loading[data-state=error]');
+  for(const id of ['retry','home']){
+   const b=await recovery.locator('#psr-loading-'+id).boundingBox();
+   assert.ok(b&&b.height>=44&&b.y>=0&&b.y+b.height<=480&&b.x>=0&&b.x+b.width<=320);
+  }
+  await recovery.tap('#psr-loading-retry');
+  await recovery.waitForSelector('#psr-loading[data-state=hidden]',{state:'attached'});
+  await recovery.waitForSelector('#arena-monster');
+ }finally{await recovery.close();}
  // Explicitly block the largest gameplay resources until the user-visible loader is proven painted.
  for(const width of [1440,390]){
   const slow=await browser.newPage({viewport:{width,height:900}});
