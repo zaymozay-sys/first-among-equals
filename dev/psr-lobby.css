@@ -802,3 +802,16 @@ body.psr-hunt-armory .icard-modal :is([data-psr-forge],[data-gem],[data-rune-ins
  max-width:100%;min-height:44px;height:auto;white-space:normal;line-height:1.3;text-wrap:pretty
 }
 #psr-lobby .hunter-supply button{min-height:44px;white-space:normal;height:auto}
+
+/* 1.0.9. Личные достижения и выбор цели из книги. */
+#psr-lobby .psr-book-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin:12px 0}
+#psr-lobby .psr-book-controls :is(input,select,button){min-width:0;width:100%;margin:0;box-sizing:border-box;min-height:44px;font:16px system-ui}
+#psr-lobby .psr-book-controls select{background:#151823;border:1px solid #aa8c60;border-radius:6px;padding:6px;color:#ffe4b2}
+#psr-lobby .hunt-book .hunt-record{min-width:0;align-items:stretch;text-align:left;gap:8px}
+#psr-lobby .hunt-book .hunt-record img{align-self:center;width:108px;height:108px}
+#psr-lobby .hunt-book .hunt-record button{margin-top:auto;min-height:44px;font-weight:600}
+#psr-lobby .hunt-record[data-earned=true]{border-color:#80b78b;background:linear-gradient(125deg,#183a31,#151825)}
+#psr-lobby .hunter-goals [hidden]{display:none}
+#psr-lobby :is(#psr-goal-filter,#psr-reset-confirm,#psr-reset-cancel,#psr-reset-talents){min-height:44px;white-space:normal;height:auto}
+#psr-lobby #psr-reset-confirm{background:linear-gradient(#79392a,#411c16);border-color:#d39767}
+#psr-lobby #psr-book-count{font-size:14px;color:#e5ca9e}
