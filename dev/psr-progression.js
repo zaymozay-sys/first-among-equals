@@ -39,6 +39,16 @@ const HuntRules=(()=>{
   {id:'troll',level:100,title:'Сокрушитель',label:'Тролль · ур. 100'}
  ];
  function unlocked(routes){return achievements(routes).filter(([,n,goal])=>n>=goal).map(([title])=>title);}
- return {xp,challenges,lineBonus,achievements,unlocked,trials};
+ // Old saves may contain isolated victories. Replays never erase them.
+ function canFight(wins,level){
+  return Number.isInteger(level)&&level>=1&&level<=100&&
+   (level===1||wins.includes(level)||wins.includes(level-1));
+ }
+ function nextLevel(wins=[]){
+  const done=new Set(wins);
+  for(let n=1;n<=100;n++)if(!done.has(n))return n;
+  return 100;
+ }
+ return {canFight,nextLevel,xp,challenges,lineBonus,achievements,unlocked,trials};
 })();
 if(typeof module!=='undefined')module.exports=HuntRules;

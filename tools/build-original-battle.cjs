@@ -211,6 +211,18 @@ game=replaceOnce(game,"  aimKind = kind;", "  aimKind = kind;\n  psrAimStrip();"
 game=replaceOnce(game,'      aimCell = cell;', '      aimCell = cell;\n      psrAimStrip(true);');
 game=game.replaceAll('  aiming = false;', "  aiming = false; if(host.main)document.getElementById('psr-aim')?.setAttribute('hidden','');");
 game=replaceOnce(game,'Коснитесь ещё раз, чтобы поджечь','Коснитесь цели ещё раз');
+// PSR has its own splash. Keep the arrows present for a nonempty belt.
+const arrowsStart=game.indexOf('(function bagArrows()');
+const arrowsEnd=game.indexOf('})();',arrowsStart);
+assert.ok(arrowsStart>=0&&arrowsEnd>arrowsStart);
+let arrows=game.slice(arrowsStart,arrowsEnd);
+arrows=replaceOnce(arrows,"if (document.querySelector('#splash:not(.hide)')) return;", "if(!bagEl.isConnected)return;");
+arrows=replaceOnce(arrows,'L.hidden = R.hidden = !can;',`L.hidden = R.hidden = !bagEl.querySelector('.bagitem');
+    L.disabled=R.disabled=!can;`);
+arrows=replaceOnce(arrows,'  const upd = () => {',`  L.setAttribute('aria-label','Эликсиры и свитки влево');
+  R.setAttribute('aria-label','Эликсиры и свитки вправо');
+  const upd = () => {`);
+game=game.slice(0,arrowsStart)+arrows+game.slice(arrowsEnd);
 fs.writeFileSync(gamePath,game);
 // Keep modern viewport sizing intact and fall back only on older WebViews.
 for(const f of [path.join(out,'psr-lobby.css'),...fs.readdirSync(path.join(out,'css')).filter(n=>n.endsWith('.css')).map(n=>path.join(out,'css',n))]){

@@ -41,7 +41,7 @@ const path = require('node:path');
      const record=JSON.parse(localStorage.getItem(key)||'null');
      console.info('ticket-check',!!record,record?.ticket?.id===new URLSearchParams(location.search).get('ticket'));
     }
-   },{version:1,id:'hunter',name:'Охотник',gender:'m',faction,xp:global.Hero.totalFor(level),wins:1,items,armory:{loadout}});
+   },{version:1,id:'hunter',name:'Охотник',gender:'m',faction,xp:global.Hero.totalFor(level),wins:level-1,routeWins:{[id]:Array.from({length:level-1},(_,i)=>i+1)},items,armory:{loadout}});
    await p.goto(url);
    await p.click('#arena-monster');
    await p.click('#psr-trials summary');

@@ -14,9 +14,11 @@ let s=reload();
 assert.ok(s.create({name:'Test',gender:'f',faction:'elf'}));
 for(const id of ['rat','wolf']){
  const levels=Array.from({length:100},(_,i)=>i+1);
- if(id==='rat')levels.reverse();
+ assert.equal(s.issue('monster',{id,level:2}),null);
+ assert.equal(s.issue('monster',{id,level:100}),null);
  for(const [i,level] of [...levels,levels.at(-1)].entries()){
   if(i>=99)s=reload();
+  if(i<98)assert.equal(s.issue('monster',{id,level:level+1}),null);
   const target={id,level},ticket=s.issue('monster',target),h=s.claim(ticket).hero;
   const before=s.materials().coins;
   const award=()=>s.award(h.id,h.xp,h.wins,0,1000,ticket,null,{coins:1,resources:[]},target);

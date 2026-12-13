@@ -170,9 +170,12 @@ const {chromium} = require('playwright-core');
       await dragon.click();
       assert.equal(await page.locator('#psr-encounter-name').textContent(),dragonName);
       await page.locator('#psr-encounter-level').fill('100');
+      assert.ok(await page.isDisabled('#psr-encounter-start'));
+      await page.click('#psr-available-level');
+      assert.equal(await page.inputValue('#psr-encounter-level'),'1');
       await page.locator('#psr-encounter-start').click();
       await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
-      assert.deepEqual(await page.evaluate(()=>[Profile.level(),fighters.right.monsterId,fighters.right.lvl]),[1,'dragon',100]);
+      assert.deepEqual(await page.evaluate(()=>[Profile.level(),fighters.right.monsterId,fighters.right.lvl]),[1,'dragon',1]);
       if(width<700){
         assert.equal(await page.evaluate(()=>document.body.classList.contains('old-dock')),false);
         assert.equal(await page.evaluate(()=>document.getElementById('dock-css').disabled),false);
@@ -196,6 +199,7 @@ const {chromium} = require('playwright-core');
       let loot;
       for (let attempt = 0; attempt < 20; attempt++) {
         await page.locator('#psr-hunt-rat').click();
+        await page.fill('#psr-encounter-level','1');
         await page.locator('#psr-encounter-start').click();
         await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
         loot = await page.evaluate(() => {
@@ -237,9 +241,11 @@ const {chromium} = require('playwright-core');
       await map.getByRole('button',{name:'Показать все зоны'}).click();
       await map.getByLabel('Только линии с победами').check();
       assert.equal(await map.locator('select option').count(),1);
+      assert.ok(await map.getByRole('button',{name:'Начать бой с выбранным монстром'}).isDisabled());
+      await map.getByRole('button',{name:'Ближайшая непройденная станция'}).click();
       await map.getByRole('button',{name:'Начать бой с выбранным монстром'}).click();
       await page.locator('html[data-psr-original=ready][data-psr-mode=monster]').waitFor();
-      assert.deepEqual(await page.evaluate(()=>[fighters.right.monsterId,fighters.right.lvl]),['rat',91]);
+      assert.deepEqual(await page.evaluate(()=>[fighters.right.monsterId,fighters.right.lvl]),['rat',2]);
       await page.evaluate(()=>PSRHome());
       await ready();
       await page.locator('#psr-public-back').click();

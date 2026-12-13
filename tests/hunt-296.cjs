@@ -13,6 +13,14 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
   }
   await page.click('#arena-monster');
   await page.click('#psr-hunt-create');
+  await page.evaluate(()=>{
+   const s=PSRProgressStore;
+   for(let level=1;level<10;level++){
+    const target={id:'rat',level},t=s.issue('monster',target),h=s.claim(t).hero;
+    if(!s.award(h.id,h.xp,h.wins,0,1000,t,null,{coins:1,resources:[]},target))throw Error('Missing prior win');
+   }
+  });
+  await page.click('#psr-public-back');await page.click('#arena-monster');
   assert.equal(await page.locator('.psr-hunt-card').count(),89);
   assert.equal(await page.locator('.hunt-cleared').count(),89);
   assert.match(await page.textContent('#psr-hunt-rat strong'),/[А-Яа-я]/);
@@ -69,7 +77,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
   await page.click('#psr-encounter-start');
   await ready();
   assert.doesNotMatch(await win(),/Первая победа/);
-  assert.deepEqual(await page.evaluate(()=>PSRProgressStore.routeWins()),{rat:[10]});
+  assert.deepEqual(await page.evaluate(()=>PSRProgressStore.routeWins()),{rat:[1,2,3,4,5,6,7,8,9,10]});
   assert.deepEqual(errors,[]);
   console.log('RU, board, shared profile lock, elite, first win, next fight and replay passed.');
  }finally{await browser.close();}

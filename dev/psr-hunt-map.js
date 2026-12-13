@@ -44,7 +44,7 @@ function PSRHuntMap(roster, victories, startBattle) {
  const next=button('Новая цель','Ближайшая непройденная станция',()=>{
   let found=null,distance=Infinity;
   for(const route of [selected,...visible.filter(r=>r!==selected)]){
-   for(let n=1;n<=max;n++)if(!route.wins.has(n)&&Math.abs(n-level)<distance){found={route,n};distance=Math.abs(n-level);}
+   for(let n=1;n<=max;n++)if(!route.wins.has(n)&&(n===1||route.wins.has(n-1))&&Math.abs(n-level)<distance){found={route,n};distance=Math.abs(n-level);}
    if(found)break;
   }
   if(!found){info.textContent='Все видимые линии пройдены';return;}
@@ -85,13 +85,16 @@ function PSRHuntMap(roster, victories, startBattle) {
   if(!route)return;
   selected=route;level=clamp(Math.round(Number(n)||1),1,max);
   [...legend.children].forEach((zone,i)=>zone.setAttribute('aria-pressed',String(i===Math.floor((level-1)/10))));
-  species.value=selected.id;station.value=level;action.disabled=false;
+  species.value=selected.id;station.value=level;
+  action.disabled=!HuntRules.canFight([...selected.wins],level);
+  action.textContent=action.disabled?'Уровень закрыт':'Начать бой';
   const image=portraitFor(route);
   portrait.hidden=!image;
   portrait.classList.toggle('psr-route-unwon',!route.wins.has(level));
   if(image)portrait.src=image.src;
   else portrait.removeAttribute('src');
   info.textContent=selected.name+' · уровень '+level+' · '+(selected.wins.has(level)?'Пройдено':'Нет записи о победе')+' · '+selected.wins.size+' / '+max+' уровней · '+PSRHuntPreview(selected.id,level,selected.wins.has(level));
+  if(action.disabled)info.textContent+=' · Сначала победите на уровне '+(level-1);
   if(center)reveal();
   schedule();
  }

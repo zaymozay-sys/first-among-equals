@@ -774,3 +774,31 @@ body.psr-original-battle #overlay.battle-result>.result-panel:has(.psr-result-sc
  #psr-lobby #psr-summary .hunter-actions{grid-template-columns:1fr}
  #psr-lobby #psr-summary .hunter-actions button{min-height:44px}
 }
+
+/* 1.0.8. Пояс расходников прокручивается по горизонтали в обеих ориентациях. */
+html body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) #battle-dock > .tool-col:has(> #bagbar:not(:empty)){
+ display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:center;gap:2px;overflow:hidden;min-width:0
+}
+html body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) #battle-dock .tool-col > #bagbar{
+ display:flex;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
+ touch-action:pan-x;justify-content:safe center!important;min-width:0;width:100%;box-sizing:border-box;scrollbar-width:none
+}
+html body.psr-original-battle.phone.mode-battle #battle-dock #bagbar .bagitem{flex-shrink:0}
+html body.psr-original-battle.phone.mode-battle #battle-dock .tool-col>.bag-arrow:not([hidden]){
+ display:grid!important;place-items:center;pointer-events:auto;width:30px;max-width:100%;margin:0;padding:0;cursor:pointer
+}
+#psr-lobby #psr-available-level[hidden]{display:none}
+#psr-lobby #psr-available-level{min-height:44px;width:100%;color:#ffe1a3}
+#psr-lobby .psr-hunt-detail [role=status]{color:#ffcca3}
+#psr-lobby #psr-encounter-start:disabled{opacity:.65;cursor:default}
+#psr-lobby .hunter-items article .hunter-saved-in{grid-column:1/-1;color:#ffdd97;overflow-wrap:break-word}
+#psr-lobby .hunter-fit .fit-card{container-type:inline-size}
+@container (max-width:330px){
+ #psr-lobby .hunter-fit .fit-grid{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+ #psr-lobby .hunter-fit .fit-grid>:nth-child(4n+1){grid-column:1/-1;color:#ffe4b2;padding-top:6px;border-top:1px solid #b98f5744}
+ #psr-lobby .hunter-fit .fit-grid>:first-child{display:none}
+}
+body.psr-hunt-armory .icard-modal :is([data-psr-forge],[data-gem],[data-rune-insert],[data-rune-up]){
+ max-width:100%;min-height:44px;height:auto;white-space:normal;line-height:1.3;text-wrap:pretty
+}
+#psr-lobby .hunter-supply button{min-height:44px;white-space:normal;height:auto}

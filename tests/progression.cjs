@@ -94,7 +94,12 @@ const {chromium}=require('playwright-core');
    }
    return result;
   };
-  await p.evaluate(win,{start:100,end:3});
+  // Legacy saves can have a gap below previously completed levels.
+  await p.evaluate(()=>{
+   const v=PSRProgressStore.read();
+   v.routeWins={rat:[1,...Array.from({length:98},(_,i)=>i+3)]};
+   window.testStorage.setItem('first-among-equals:preview-original:hunt:v1',JSON.stringify(v));
+  });
   assert.match(await p.evaluate(()=>PSRHuntPreview('rat',2,false)),/За всю линию/);
   assert.deepEqual(await p.evaluate(win,{start:2,end:2}),[500,511,100]);
   await p.reload();await p.waitForSelector('#arena-monster');
@@ -108,6 +113,7 @@ const {chromium}=require('playwright-core');
    await p.click('#psr-trial-'+trial.level);
    assert.equal(await p.inputValue('#psr-encounter-level'),String(trial.level));
    assert.ok((await p.textContent('.psr-hunt-threat')).includes(trial.title));
+   assert.ok(await p.isDisabled('#psr-encounter-start'));
    await p.click('#psr-encounter-close');
   }
   await p.click('#psr-public-back');

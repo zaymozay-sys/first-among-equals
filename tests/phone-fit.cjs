@@ -48,6 +48,22 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
       return {...base,visible,clear,namesFit,font:getComputedStyle(name).fontSize,frame:Math.round(side),ok:namesFit&&clear&&visible&&fit&&side>=innerWidth*minimum&&side<=innerWidth-5&&Math.abs(b.width-b.height)<2&&b.top-gap>=box('#status').bottom-2&&b.bottom+gap<=last.top+1};
      },battle);
      if(battle&&(width===320||height===1805)){
+      if(width===320){
+       await p.waitForFunction(()=>!busy&&!over);
+       await p.evaluate(()=>{
+        const belt=document.querySelector('#bagbar');
+        for(let i=0;i<20;i++){
+         const b=document.createElement('button');b.className='bagitem '+(i%2?'scroll':'elixir');b.textContent=String(i);belt.append(b);
+        }
+        belt._updateArrows();
+       });
+       await p.tap('#battle-dock .bag-arrow.r',{timeout:4000});
+       await p.waitForFunction(()=>document.querySelector('#bagbar').scrollLeft>5);
+       await p.waitForTimeout(500);
+       await p.tap('#battle-dock .bag-arrow.l');
+       await p.waitForFunction(()=>document.querySelector('#bagbar').scrollLeft<=1);
+       await p.evaluate(()=>renderBag());
+      }
       const name=p.locator('#fighter-left > .name > .fname');
       const setName=async text=>name.evaluate(async (el,text)=>{
        el.textContent=text;

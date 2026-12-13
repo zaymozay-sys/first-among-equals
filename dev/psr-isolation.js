@@ -72,6 +72,13 @@
   return wins;
  }
  // A pending ticket bridges navigation. Only its claimant can renew the battle.
+ function allowed(v,mode,opponent){
+  if(dev)return true;
+  if(mode!=='monster'||!opponent)return false;
+  const {id,level}=opponent;
+  if(/^guard-(10|[1-9])$/.test(id))return level===Hero.levelOf(v.xp).level;
+  return Object.hasOwn(Bestiary.MONSTERS,id)&&HuntRules.canFight(cleanRouteWins(v.routeWins)[id]||[],level);
+ }
  const busy=v=>!dev && !!v && !!(v.ticket||v.activeBattle) && v.busyUntil>Date.now();
  let ownId=null,heartbeat=null;
  function release(){
@@ -149,8 +156,8 @@
   },
   routeWins(){return cleanRouteWins(readProgress()?.routeWins);},
   create(hero){if(readProgress())return false;return writeProgress({version:1,id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),name:hero.name,faction:hero.faction,gender:hero.gender,xp:0,wins:0,ticket:null});},
-  issue(mode,opponent){const v=readProgress();if(!v||busy(v)||!(dev?['hero','monster']:['monster']).includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket,lastTarget:opponent,activeBattle:null,busyUntil:Date.now()+60000})?ticket.id:null;},
-  claim(id){const v=readProgress();if(!v||!v.ticket||v.ticket.id!==id)return null;const ticket=v.ticket;const hero={...v,ticket:null,activeBattle:ticket.id,busyUntil:Date.now()+180000};
+  issue(mode,opponent){const v=readProgress();if(!v||busy(v)||!allowed(v,mode,opponent)||!(dev?['hero','monster']:['monster']).includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket,lastTarget:opponent,activeBattle:null,busyUntil:Date.now()+60000})?ticket.id:null;},
+  claim(id){const v=readProgress();if(!v||!v.ticket||v.ticket.id!==id||!allowed(v,v.ticket.mode,v.ticket.opponent))return null;const ticket=v.ticket;const hero={...v,ticket:null,activeBattle:ticket.id,busyUntil:Date.now()+180000};
    if(!writeProgress(hero))return null;
    if(!dev)own(id);
    return {hero,ticket};},
