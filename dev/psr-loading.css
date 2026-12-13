@@ -19,3 +19,18 @@
 #psr-loading .psr-loading-brand:after{content:"";display:block;width:74%;height:1px;margin:14px auto 0;background:linear-gradient(90deg,transparent,#ffda85,transparent)}
 #psr-loading .psr-loading-ring{background:radial-gradient(circle,#173754 0%,#091727ce 52%,transparent 63%);border-radius:50%}
 @media(max-height:460px){#psr-loading{padding:8px}#psr-loading .psr-loading-inner{gap:6px}#psr-loading .psr-loading-ring{width:34dvh}}
+
+/* The ring and recovery buttons share the same visible viewport as the hall. */
+#psr-loading{
+ --screen-h:var(--psr-fit-height,100vh);--screen-w:var(--psr-fit-width,100vw);
+ padding:12px;align-items:safe center;overflow:auto
+}
+#psr-loading .psr-loading-inner{gap:clamp(7px,calc(var(--screen-h)*.025),20px)}
+#psr-loading .psr-loading-brand{font-size:clamp(19px,calc(var(--screen-w)*.062),32px);text-wrap:balance}
+#psr-loading .psr-loading-ring{width:min(190px,calc(var(--screen-w)*.43),calc(var(--screen-h)*.34))}
+#psr-loading #psr-loading-percent{font-size:clamp(20px,calc(var(--screen-h)*.057),42px)}
+#psr-loading .psr-loading-recovery{width:100%;display:grid;grid-template-columns:1.35fr 1fr;gap:8px}
+#psr-loading .psr-loading-recovery[hidden]{display:none}
+#psr-loading .psr-loading-recovery button{min-height:44px;padding:6px;border-radius:6px}
+#psr-loading #psr-loading-retry{background:linear-gradient(#855624,#462811);border-color:#f1ce86}
+#psr-loading[data-state=error] .psr-loading-ring{display:none}

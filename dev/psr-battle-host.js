@@ -337,11 +337,11 @@ function PSRPublicSelection(q){
   for(const [title,field] of [['Имя героя',name],['Народ',fac],['Пол',gender]]){
    const label=make('label',{for:field.id},title);label.append(field);fields.append(label);
   }
-  const cards=make('div',{class:'hunter-nations'}),trait=make('div',{class:'hunter-trait','aria-live':'polite'});
+  const cards=make('div',{class:'hunter-nations',role:'group','aria-label':'Выберите народ'}),trait=make('div',{class:'hunter-trait','aria-live':'polite'});
   const status=make('span',{role:'status'});
   function refresh(){
    const f=Factions.get(fac.value);
-   trait.replaceChildren(make('strong',{},f.ability.name),make('span',{},f.ability.desc));
+   trait.replaceChildren(make('small',{},f.name+' · Особенность народа'),make('strong',{},f.ability.name),make('span',{},f.ability.desc));
    for(const card of cards.children){
     card.setAttribute('aria-pressed',String(card.dataset.nation===fac.value));
     card.replaceChildren(portrait(card.dataset.nation,gender.value),make('span',{},Factions.get(card.dataset.nation).name));
@@ -596,18 +596,20 @@ function PSRPublicSelection(q){
   });
   const speed=button('psr-speed',AnimSpeed.label(),()=>{AnimSpeed.cycle();speed.textContent=AnimSpeed.label();});
   const size=button('psr-text',TextSize.label(),()=>{TextSize.toggle();size.textContent=TextSize.label();});
-  content.append(make('p',{},PSRProgressStore.backupStatus()),speed,size,sound,button('psr-hunt-map-open','Схема охоты',()=>openHuntMap(settings,'К настройкам')));
+  const options=make('div',{class:'psr-options'});
+  options.append(speed,size,sound,button('psr-hunt-map-open','Схема охоты',()=>openHuntMap(settings,'К настройкам')));
+  content.append(options,make('p',{class:'psr-save-note'},PSRProgressStore.backupStatus()));
  }
  function startMenu(){
   section('Главное меню','Выберите свой путь или изучите противников перед боем.');
-  const menu=make('div',{class:'psr-public-choices'});
+  const menu=make('div',{class:'psr-public-choices psr-destinations'});
   menu.append(button('psr-continue','Выбор противника',home),button('psr-start-hero','Герой',heroInfo),
    button('psr-start-settings','Настройки',settings),button('psr-start-book','Книга монстров',book));
   content.append(menu);
  }
  function battleMenu(){
   section('Выбор боя','Выберите режим или найдите противника на схеме.');
-  const menu=make('div',{class:'psr-public-choices'});
+  const menu=make('div',{class:'psr-public-choices psr-destinations'});
   menu.append(button('psr-fight-hunt','Путь охотника',hunt),
    button('psr-fight-map','Схема охоты',()=>openHuntMap(battleMenu,'К выбору боя')),
    button('psr-fight-pvp','Арена героев',pvp));
@@ -635,7 +637,7 @@ function PSRPublicSelection(q){
  }
  function pvp(){
   section('Арена героев','Сетевые поединки пока закрыты. Сравните условия двух режимов.');
-  const choices=make('div',{class:'psr-public-choices'});
+  const choices=make('div',{class:'psr-public-choices psr-duels'});
   for(const [id,title,desc,detail] of [
    ['equal','Арена равных','Одинаковые характеристики и экипировка.','Расходники действуют только в текущем поединке. Победы в охоте не дают преимущества.'],
    ['champion','Путь чемпиона','Своя экипировка и запас эликсиров.','Снаряжение и эликсиры накапливаются между боями. Прогресс хранится отдельно от охоты.']

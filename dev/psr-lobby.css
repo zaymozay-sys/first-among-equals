@@ -589,3 +589,55 @@ body.psr-original-battle #overlay.battle-result>.result-panel{
  body.phone #overlay.battle-result .result-summary{grid-template-columns:minmax(0,1fr)}
  body.phone #overlay.battle-result .result-actions .result-action{flex-direction:column}
 }
+
+/* Layout follows the panel's own width even in Android's wide viewport. */
+#psr-lobby #psr-public-content.psr-panel:has(#hunter-form,.psr-destinations,.psr-duels,.psr-options){
+ container-type:inline-size;max-width:860px;margin-inline:auto;padding:clamp(10px,calc(var(--psr-fit-width)*.035),24px)
+}
+#psr-lobby #hunter-form{grid-template-columns:minmax(0,1fr);margin-top:12px;gap:12px}
+#psr-lobby #hunter-form .hunter-nations{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#psr-lobby #hunter-form .hunter-nations button{min-width:0;grid-template-columns:minmax(0,1fr);padding:10px 4px;gap:6px;overflow-wrap:normal}
+#psr-lobby #hunter-form .hunter-portrait{width:min(78%,110px)}
+#psr-lobby #hunter-form .hunter-trait{padding:10px 14px;gap:3px;border-radius:0 7px 7px 0;background:linear-gradient(100deg,#56453066,#172638)}
+#hunter-form .hunter-trait small{color:#d8c49b;text-align:left;font-size:12px}
+#psr-lobby #hunter-form .hunter-fields{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));margin:0;gap:8px}
+#psr-lobby #hunter-form .hunter-fields label{grid-column:auto}
+#hunter-form [role=status]:empty{display:none}
+#hunter-form [role=status]{color:#ffcca3}
+#psr-lobby .psr-public-choices.psr-destinations,#psr-lobby .psr-public-choices.psr-duels,#psr-lobby .psr-options{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;clear:both
+}
+#psr-lobby .psr-destinations button{
+ min-width:0;min-height:122px;margin:0;padding:62px 9px 12px;color:#ffe8b4;border:3px double #b5975d;
+ background:linear-gradient(180deg,#07152508,#08132740 35%,#080f1ef5 91%),var(--hall-art) center 46%/cover;
+ font:700 19px/1.2 Georgia,serif;text-shadow:0 2px 3px #000;overflow-wrap:normal;text-wrap:balance
+}
+#psr-continue,#psr-fight-pvp{--hall-art:url('art/ui/bg-arena.webp')}
+#psr-start-hero{--hall-art:url('art/ui/bg-herocard.webp')}
+#psr-start-settings{--hall-art:url('art/ui/bg-home.webp')}
+#psr-start-book{--hall-art:url('art/ui/bg-library.webp')}
+#psr-fight-hunt,#psr-fight-last{--hall-art:url('art/ui/bg-hunter.webp')}
+#psr-fight-map{--hall-art:url('art/psr/arena-monsters.webp')}
+#psr-lobby .psr-options button{min-height:50px;margin:0;padding:10px;border:1px solid #ba985f;background:linear-gradient(#26394e,#121c2c);color:#ffedc8;font-size:16px;overflow-wrap:normal}
+#psr-lobby .psr-save-note{font-size:14px;color:#b9daca}
+#psr-lobby .psr-duels .psr-mode{min-width:0;min-height:clamp(192px,36cqw,310px);padding:16px;overflow-wrap:normal}
+#psr-lobby .psr-duels .psr-mode h3{font-size:clamp(20px,4cqw,28px)}
+@container(max-width:540px){
+ #psr-lobby #hunter-form .hunter-nations{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #psr-lobby #hunter-form .hunter-nations button{font-size:16px;padding:7px 3px}
+ #psr-lobby #hunter-form .hunter-portrait{width:min(70%,76px)}
+ #hunter-form [aria-pressed=true]:after{width:19px;height:19px;right:4px;top:4px;font-size:14px}
+ #psr-lobby #hunter-form .hunter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #psr-lobby #hunter-form .hunter-fields label:first-child{grid-column:1/-1}
+ #psr-lobby .psr-hunt-header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+ #psr-lobby .psr-hunt-header h2{grid-row:1;grid-column:1/-1;text-align:center;font-size:23px}
+ #psr-lobby .psr-hunt-header button{min-height:44px;margin:0}
+ #psr-lobby .psr-public-choices.psr-duels,#psr-lobby .psr-public-choices.psr-destinations,#psr-lobby .psr-options{grid-template-columns:minmax(0,1fr)}
+ #psr-lobby .psr-duels .psr-mode{min-height:158px;padding:36px 12px 12px;gap:4px}
+ #psr-lobby .psr-destinations button{min-height:76px;padding:12px 16px;text-align:left;font-size:18px;background-image:linear-gradient(100deg,#071120f5,#071120aa 60%,#07112033),var(--hall-art)}
+}
+@container(max-width:310px){
+ #psr-lobby #hunter-form .hunter-fields{grid-template-columns:minmax(0,1fr)}
+}
+html.text-large #psr-lobby :is(.hunter-trait,.psr-duels .psr-mode,.psr-options button,#hunter-form label){font-size:17px}
+html.text-large #psr-lobby #hunter-form .hunter-nations button{font-size:18px}
