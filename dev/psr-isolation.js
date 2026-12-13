@@ -132,6 +132,12 @@
   changeStock(heroId,battleId,type,k,delta){if(dev||!stockKey(type,k)||!Number.isSafeInteger(delta)||delta===0)return null;const v=readProgress();if(!v||v.id!==heroId||v.activeBattle!==battleId)return null;const stock=cleanStock(v.stock),n=(stock[type][k]||0)+delta;if(n<0||n>9999)return null;if(n)stock[type][k]=n;else delete stock[type][k];return writeProgress({...v,stock})?stock:null;},
   closeStockBattle(heroId,battleId){if(dev)return false;const v=readProgress();return !!(v&&v.id===heroId&&v.activeBattle===battleId&&writeProgress({...v,activeBattle:null}));},
   read:readProgress,
+  setTitle(heroId,title){
+   const v=readProgress();
+   if(dev||!v||busy(v)||v.id!==heroId)return false;
+   if(title!==''&&!HuntRules.unlocked(cleanRouteWins(v.routeWins)).includes(title))return false;
+   return writeProgress({...v,title});
+  },
   routeWins(){return cleanRouteWins(readProgress()?.routeWins);},
   create(hero){if(readProgress())return false;return writeProgress({version:1,id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),name:hero.name,faction:hero.faction,gender:hero.gender,xp:0,wins:0,ticket:null});},
   issue(mode,opponent){const v=readProgress();if(!v||busy(v)||!(dev?['hero','monster']:['monster']).includes(mode))return null;const ticket={id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')),mode,opponent};return writeProgress({...v,ticket,lastTarget:opponent,activeBattle:null,busyUntil:Date.now()+60000})?ticket.id:null;},

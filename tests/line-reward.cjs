@@ -27,3 +27,18 @@ for(const id of ['rat','wolf']){
  }
 }
 console.log('Two lines, 202 awards, reloads and replay checks passed');
+const hero=s.read().id;
+assert.equal(s.setTitle(hero,'Сокрушитель'),false);
+assert.equal(s.setTitle('other','Следопыт'),false);
+assert.equal(s.setTitle(hero,'Покоритель линии'),true);
+assert.equal(reload().read().title,'Покоритель линии');
+assert.equal(s.setTitle(hero,'Волчья хватка'),true);
+assert.equal(s.setTitle(hero,''),true);
+assert.equal(reload().read().title,'');
+const rules=require('../dev/psr-progression.js');
+assert.deepEqual(rules.unlocked({}),[]);
+assert.deepEqual(rules.unlocked({wolf:[49],troll:[99]}),['Следопыт']);
+assert.deepEqual(rules.unlocked({wolf:[50],troll:[100]}),['Следопыт','Волчья хватка','Сокрушитель']);
+assert(rules.unlocked(Object.fromEntries(Array.from({length:10},(_,i)=>[i,[10]]))).includes('Знаток зверей'));
+assert(rules.unlocked({rat:Array.from({length:10},(_,i)=>10*(i+1))}).includes('Гроза элиты'));
+console.log('Titles, old routes without move stats and exact trial levels passed');

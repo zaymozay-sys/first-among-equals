@@ -74,6 +74,17 @@ const {chromium}=require('playwright-core');
   assert.deepEqual(await p.evaluate(win,{start:2,end:2}),[500,511,100]);
   await p.reload();await p.waitForSelector('#arena-monster');
   assert.deepEqual(await p.evaluate(win,{start:2,end:2}),[0,1,100]);
+  await p.click('#psr-nav-hero');
+  await p.selectOption('#psr-title','Покоритель линии');
+  await p.reload();await p.click('#arena-monster');
+  assert.match(await p.textContent('#psr-hunt-progress'),/Покоритель линии/);
+  await p.click('#psr-trials summary');
+  for(const trial of rules.trials){
+   await p.click('#psr-trial-'+trial.level);
+   assert.equal(await p.inputValue('#psr-encounter-level'),String(trial.level));
+   assert.ok((await p.textContent('.psr-hunt-threat')).includes(trial.title));
+   await p.click('#psr-encounter-close');
+  }
   assert.deepEqual(errors,[]);
   console.log('Backup, awards, rollover, records, search and nearest station passed');
  }finally{await browser.close();}

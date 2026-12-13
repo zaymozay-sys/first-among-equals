@@ -280,3 +280,7 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
 #psr-lobby .psr-hunt-cover select{max-width:100%;background:#241c2a;color:#ffdc91;padding:6px;border-radius:6px}
 #psr-lobby .psr-route-encounter button:last-child{grid-column:1/-1}
 #psr-lobby .hunt-record img.psr-route-unwon{filter:grayscale(1)}
+#psr-trials{margin:12px auto;max-width:760px}
+#psr-trials summary{cursor:pointer;padding:10px;font-weight:bold}
+#psr-trials button{white-space:normal;height:auto;padding:12px;line-height:1.4}
+#psr-title{max-width:100%;font:inherit;padding:6px}

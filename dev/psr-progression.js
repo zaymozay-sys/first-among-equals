@@ -23,6 +23,22 @@ const HuntRules=(()=>{
  function lineBonus(levels=[],target,max){
   return levels.length===max-1&&!levels.includes(target)?500:0;
  }
- return {xp,challenges,lineBonus};
+ function achievements(routes){
+  const lines=Object.values(routes),levels=lines.flat();
+  return [
+   ['Следопыт',levels.length,1,'Первая станция'],
+   ['Знаток зверей',lines.length,10,'Разные виды'],
+   ['Гроза элиты',levels.filter(n=>n%10===0).length,10,'Элитные станции'],
+   ['Мастер охоты',levels.length,100,'Разные станции'],
+   ['Покоритель линии',lines.filter(line=>line.length===100).length,1,'Полные линии'],
+   ...trials.map(({id,level,title,label})=>[title,Number(!!routes[id]?.includes(level)),1,label])
+  ];
+ }
+ const trials=[
+  {id:'wolf',level:50,title:'Волчья хватка',label:'Волк · ур. 50'},
+  {id:'troll',level:100,title:'Сокрушитель',label:'Тролль · ур. 100'}
+ ];
+ function unlocked(routes){return achievements(routes).filter(([,n,goal])=>n>=goal).map(([title])=>title);}
+ return {xp,challenges,lineBonus,achievements,unlocked,trials};
 })();
 if(typeof module!=='undefined')module.exports=HuntRules;
