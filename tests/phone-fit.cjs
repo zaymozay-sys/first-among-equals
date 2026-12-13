@@ -19,7 +19,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
      await p.setViewportSize({width,height});
      const m=await p.evaluate(async battle=>{
       await document.fonts.ready;
-      if(battle){document.querySelector('#fighter-left .fname').textContent='Странствующий рыцарь';window.dispatchEvent(new Event('resize'));}
+      if(battle){document.querySelector('#fighter-left > .name > .fname').textContent='Странствующий рыцарь';window.dispatchEvent(new Event('resize'));}
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       const q=s=>document.querySelector(s),box=s=>q(s).getBoundingClientRect();
       const last=box(battle?'#battle-dock':'#psr-bottom-nav');
@@ -30,9 +30,9 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
        const labels=nav.every(b=>b.scrollWidth<=b.clientWidth+1);
        return {...base,crest:crest.height,labels,ok:fit&&labels&&crest.height>innerHeight*.28&&crest.top>=-1};
       }
-      const name=q('#fighter-left .fname');
+      const name=q('#fighter-left > .name > .fname');
       const namesFit=name.scrollHeight<=name.clientHeight+1&&name.scrollWidth<=name.clientWidth+1&&
-       box('#fighter-left .fname').bottom<=box('#fighter-left .hpbar').top+1;
+       box('#fighter-left > .name > .fname').bottom<=box('#fighter-left .hpbar').top+1;
       const b=box('#board'),side=b.width*1.109;
       const gap=(side-b.width)/2;
       const counters=[...document.querySelectorAll('#fighter-left .counter,#fighter-right .counter')];
@@ -48,7 +48,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
       return {...base,visible,clear,namesFit,font:getComputedStyle(name).fontSize,frame:Math.round(side),ok:namesFit&&clear&&visible&&fit&&side>=innerWidth*minimum&&side<=innerWidth-5&&Math.abs(b.width-b.height)<2&&b.top-gap>=box('#status').bottom-2&&b.bottom+gap<=last.top+1};
      },battle);
      if(battle&&(width===320||height===1805)){
-      const name=p.locator('#fighter-left .fname');
+      const name=p.locator('#fighter-left > .name > .fname');
       const setName=async text=>name.evaluate(async (el,text)=>{
        el.textContent=text;
        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));

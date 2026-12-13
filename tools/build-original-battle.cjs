@@ -158,7 +158,7 @@ if(host.main&&typeof ResizeObserver==='function'&&typeof MutationObserver==='fun
  });
  const resizeNames=new ResizeObserver(()=>fitFighterNames());
  function attachNames(){
-  for(const el of document.querySelectorAll('#fighter-left .fname,#fighter-right .fname')){
+  for(const el of document.querySelectorAll('#fighter-left > .name > .fname,#fighter-right > .name > .fname')){
    if(observedNames.has(el))continue;
    observedNames.add(el);
    watchNames.observe(el,{subtree:true,characterData:true,childList:true});
@@ -174,7 +174,7 @@ if(host.main&&typeof ResizeObserver==='function'&&typeof MutationObserver==='fun
   fitFighterNames();
  });
 }`);
-game=replaceOnce(game,'    const base = fs, step = 0.5 * u;',`    if(el.closest('#fighter-left,#fighter-right')&&document.body.classList.contains('phone')&&matchMedia('(orientation:portrait)').matches){
+game=replaceOnce(game,'    const base = fs, step = 0.5 * u;',`    if(el.matches('#fighter-left > .name > .fname,#fighter-right > .name > .fname')&&document.body.classList.contains('phone')&&matchMedia('(orientation:portrait)').matches){
       // Keep whole words first. Only the longest unbroken nicknames need two lines.
       for(const wrap of ['normal','anywhere']){
         el.style.setProperty('overflow-wrap',wrap,'important');
