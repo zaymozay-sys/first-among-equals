@@ -128,6 +128,23 @@ game=replaceOnce(game,"a.left+' '+(a.clock==='opponent'?'хода противн
 game=replaceOnce(game,"  const ef = Combat.useConsumable(f, key, MAGIC_TYPES);\n  if (!ef) return false;","  const persisted=psrTimed()&&side==='left';\n  if(persisted&&!PSRHuntStockChange('backpack',key,-1))return false;\n  const ef = Combat.useConsumable(f, key, MAGIC_TYPES);\n  if (!ef){if(persisted)PSRHuntStockChange('backpack',key,1);return false;}");
 game=replaceOnce(game,"  bag[key]--;\n  if (side === 'left') Profile.save();","  if(!persisted)bag[key]--;\n  if (side === 'left') Profile.save();");
 game=replaceOnce(game,"  o.querySelector('.to-map').addEventListener","  if(result==='win')PSRNextFight(o);else if(!interrupted)PSRRecordLoss();\n  o.querySelector('.to-map').addEventListener");
+// Collapse the record list without losing any of the original labels.
+game=replaceOnce(game,'${personalNotice}',`\${personalNotice ? '<details class="psr-records"><summary>Личные рекорды</summary>'+personalNotice+'</details>' : ''}`);
+game=replaceOnce(game,"  countUpMoney(o);","  const tip=document.getElementById('tip-banner');if(tip)tip.hidden=true;\n  countUpMoney(o);");
+const tipsPath=path.join(out,'js/tips.js');
+const shortTips={
+ four:'Четыре в ряд дают ещё ход и удваивают сбор.',
+ wrong:'Соберите хотя бы три в ряд, иначе потеряете здоровье.',
+ spell:'Заклинание готово. Нажмите на него под полем.',
+ short:'Собирайте камни нужных цветов для заклинания.',
+ lightning:'Шаровая молния усиливает удар всех камней в 1,5 раза на этот ход.',
+ idle:'Кнопка «Подсказка» покажет возможный ход.',
+ fury:'Ярость даёт шанс нанести двойной урон.',
+ ricochet:'Рикошет возвращает часть урона противнику.',
+ leech:'Регенерация восстанавливает здоровье при ударе.',
+ venom:'Яд наносит урон в начале хода противника.'
+};
+fs.writeFileSync(tipsPath,replaceOnce(fs.readFileSync(tipsPath,'utf8'),'show(t); return true;',`const compact=${JSON.stringify(shortTips)};show(document.body.classList.contains('phone')&&compact[id]||t); return true;`));
 fs.writeFileSync(gamePath,game);
 // Keep modern viewport sizing intact and fall back only on older WebViews.
 for(const f of [path.join(out,'psr-lobby.css'),...fs.readdirSync(path.join(out,'css')).filter(n=>n.endsWith('.css')).map(n=>path.join(out,'css',n))]){

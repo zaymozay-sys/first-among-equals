@@ -47,6 +47,17 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
    return reward;
   });
   assert.match(await win(),/Первая победа/);
+  for(const [width,height] of [[354,652],[320,568],[390,850]]){
+   await page.setViewportSize({width,height});
+   await page.waitForSelector('#psr-next-fight');
+   const layout=await page.evaluate(()=>{
+    const panel=document.querySelector('#overlay .result-panel'),next=panel.querySelector('#psr-next-fight');
+    const range=document.createRange();range.selectNodeContents(next);
+    return {fits:panel.scrollWidth<=panel.clientWidth+1&&next.scrollWidth<=next.clientWidth+1,
+     lines:range.getClientRects().length,xp:[...panel.querySelectorAll('.result-earned-xp,.psr-xp-line')].filter(n=>n.getClientRects().length).length};
+   });
+   assert.deepEqual(layout,{fits:true,lines:1,xp:1});
+  }
   const previous=new URL(page.url()).searchParams.get('ticket');
   await Promise.all([page.waitForURL(u=>u.searchParams.has('ticket')&&u.searchParams.get('ticket')!==previous),page.click('#psr-next-fight')]);
   await ready();

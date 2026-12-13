@@ -15,7 +15,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
     await p.goto(url+(battle?'?dev=1&mode=monster&monster=rat':''));
     await p.waitForSelector(battle?'#board .tile':'#arena-monster');
     await p.waitForSelector('#psr-loading[data-state=hidden]',{state:'attached'});
-    for(const [width,height] of wide?[[980,1628],[980,1870]]:[[354,588],[354,676],[320,568],[390,844],[412,732],[430,932]]){
+    for(const [width,height] of wide?[[980,1628],[980,1805],[980,1870]]:[[354,588],[354,652],[354,676],[320,568],[390,844],[412,732],[430,932]]){
      await p.setViewportSize({width,height});
      const m=await p.evaluate(async battle=>{
       await document.fonts.ready;
@@ -37,7 +37,11 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
        const border=parseFloat(getComputedStyle(card).borderBottomWidth)*(Number(document.documentElement.style.zoom)||1);
        return c.height>0&&c.bottom<=r.bottom-border+1&&c.left>=r.left&&c.right<=r.right;
       });
-      return {...base,visible,frame:Math.round(side),ok:visible&&fit&&side>=innerWidth*.75&&side<=innerWidth-5&&Math.abs(b.width-b.height)<2&&b.top-gap>=box('#status').bottom-2&&b.bottom+gap<=last.top+1};
+      Tips.show('Шаровая молния усиливает удар всех камней в 1,5 раза на этот ход.');
+      const tip=box('#tip-banner'),clear=tip.height>0&&tip.bottom<=box('#fighter-left').top+1;
+      q('#tip-banner').hidden=true;
+      const minimum=innerHeight/innerWidth>=1.84 ? .97 : .80;
+      return {...base,visible,clear,frame:Math.round(side),ok:clear&&visible&&fit&&side>=innerWidth*minimum&&side<=innerWidth-5&&Math.abs(b.width-b.height)<2&&b.top-gap>=box('#status').bottom-2&&b.bottom+gap<=last.top+1};
      },battle);
      console.log(battle?'battle':'hall',JSON.stringify(m));
      if(!m.ok)failures.push(m);

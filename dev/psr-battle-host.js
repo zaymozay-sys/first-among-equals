@@ -64,8 +64,7 @@ function PSRNextFight(panel){
  if(!target)return;
  const btn=document.createElement('button');
  btn.type='button';btn.id='psr-next-fight';
- btn.textContent='Следующий бой · ур. '+target.level+(target.level%10===0?' ★':'');
- if(target.level%10===0)btn.textContent+=' Элита';
+ btn.textContent=(target.level%10===0?'★ Элитный бой':'Следующий бой')+' · ур. '+target.level;
  btn.onclick=()=>{
   const ticket=PSRProgressStore.issue('monster',target);
   if(!ticket){btn.textContent='Бой недоступен. Вернитесь в зал';return;}
@@ -120,7 +119,7 @@ function PSRProgressReward(){
  if(loot&&!PSRDev)b.rewardRevision=next.armoryRevision||0;
  if(loot&&!Profile.data.items.some(i=>i.uid===loot.uid))Profile.data.items.push(loot);
  if(it&&it.rarity!=='common')setTimeout(()=>Sound.rare(),900);
- const lines=[(PSRDev?'Зачётный бой: опыт +':'Путь охотника: опыт +')+gained];
+ const lines=[PSRDev?'Зачётный бой: опыт +'+gained:'<span class="psr-xp-line">Опыт +'+gained+'</span>'];
  if(encounter&&!PSRDev&&next.challengeBonus)lines.push('Задания выполнены · +'+MonsterArt.moneyHtml(next.challengeBonus));
  if(!PSRDev&&next.lineBonus)lines.push('Все уровни пройдены · '+monster.name+' · +'+MonsterArt.moneyHtml(next.lineBonus));
  if(first){
@@ -136,9 +135,12 @@ function PSRProgressReward(){
  if(materials){
   lines.push('Монеты: '+MonsterArt.moneyHtml(materials.coins));
   if(materials.gem)lines.push('Самоцвет: '+Stones.name(materials.gem)+' ×'+materials.gemCount);
-  for(const r of materials.resources)lines.push(MonsterArt.resIcon(r.kind,r.tier)+' '+Bestiary.RESOURCES[r.kind].name+' ('+Tiers.get(r.tier).name+') ×'+r.n);
+  for(const r of materials.resources){
+   lines.push('<span class="psr-material">'+MonsterArt.resIcon(r.kind,r.tier)+
+    '<span>'+Bestiary.RESOURCES[r.kind].name+' <small>'+Tiers.get(r.tier).name+'</small></span><b>×'+r.n+'</b></span>');
+  }
  }
- return lines.join('<br>');
+ return PSRDev?lines.join('<br>'):lines.map(line=>'<div class="psr-reward">'+line+'</div>').join('\n');
 }
 // The HM profile is sandboxed in PSR. Commit the new slots to the hunt record instead.
 function PSREquipReward({loadout,stash}){
