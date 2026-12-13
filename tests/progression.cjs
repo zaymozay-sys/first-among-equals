@@ -74,6 +74,9 @@ const {chromium}=require('playwright-core');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=320));
   await p.click('#psr-public-back');await p.click('#arena-monster');
   await p.click('#psr-hunt-map-from-catalog');
+  await p.locator('.psr-route-legend button').nth(1).click();
+  assert.equal(await p.textContent('.psr-route-legend [aria-pressed=true]'),'11–20');
+  await p.locator('.psr-route-legend button').first().click();
   await p.getByRole('button',{name:'Ближайшая непройденная станция'}).click();
   assert.match(await p.textContent('.psr-route-map output'),/уровень 2 ·/);
   // The final missing station can be anywhere, including below the elite levels.

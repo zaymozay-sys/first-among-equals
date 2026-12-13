@@ -65,6 +65,7 @@ function PSRNextFight(panel){
  const btn=document.createElement('button');
  btn.type='button';btn.id='psr-next-fight';
  btn.textContent='Следующий бой · ур. '+target.level+(target.level%10===0?' ★':'');
+ if(target.level%10===0)btn.textContent+=' Элита';
  btn.onclick=()=>{
   const ticket=PSRProgressStore.issue('monster',target);
   if(!ticket){btn.textContent='Бой недоступен. Вернитесь в зал';return;}
@@ -730,6 +731,9 @@ function PSRPublicSelection(q){
    }
    card.append(art,make('strong',{},monster.name),make('small',{},(Math.abs(suggested-info.level)<=2?'По силам · ':'Совет: ')+'ур. '+suggested));
    if(Math.abs(suggested-info.level)<=2)card.classList.add("psr-suggested");
+   const cleared=new Set(routes[id]||[]).size;
+   const progress=make('span',{class:'hunt-cleared'},cleared?'Пройдено '+cleared+' / '+Hero.MAX_LEVEL:'Без побед');
+   card.append(progress);
    card.onclick=()=>showTarget(id);
    grid.append(card);
   }

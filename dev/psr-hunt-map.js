@@ -84,6 +84,7 @@ function PSRHuntMap(roster, victories, startBattle) {
  function select(route,n,center=false){
   if(!route)return;
   selected=route;level=clamp(Math.round(Number(n)||1),1,max);
+  [...legend.children].forEach((zone,i)=>zone.setAttribute('aria-pressed',String(i===Math.floor((level-1)/10))));
   species.value=selected.id;station.value=level;action.disabled=false;
   const image=portraitFor(route);
   portrait.hidden=!image;
@@ -99,7 +100,7 @@ function PSRHuntMap(roster, victories, startBattle) {
   visible=routes.filter(route=>(!query||route.name.toLocaleLowerCase().includes(query))&&(!winsOnly.checked||route.wins.size));
   species.replaceChildren(...visible.map(route=>{const option=make('option',route.name);option.value=route.id;return option;}));
   species.disabled=station.disabled=action.disabled=next.disabled=!visible.length;
-  if(!visible.length){portrait.hidden=true;info.textContent='Подходящие линии не найдены';schedule();return;}
+  if(!visible.length){for(const zone of legend.children)zone.setAttribute('aria-pressed','false');portrait.hidden=true;info.textContent='Подходящие линии не найдены';schedule();return;}
   if(query||winsOnly.checked)camera.scale=Math.max(camera.scale,.5);
   select(visible.includes(selected)?selected:visible[0],level,Boolean(query||winsOnly.checked));
  }

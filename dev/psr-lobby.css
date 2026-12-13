@@ -417,3 +417,25 @@ body.psr-hunt-armory :is([data-act=reset],[data-act=buyrow],[data-act=kennel],[d
  #psr-lobby button.psr-mode{min-height:190px}
  #psr-lobby :is(#psr-continue,#psr-start-book,#psr-fight-hunt,#psr-fight-pvp){min-height:88px;padding-top:38px}
 }
+
+/* Путь охотника */
+#psr-lobby .psr-hunt-card{
+ background:radial-gradient(ellipse at 50% 24%,#34566b,transparent 58%),linear-gradient(#142839,#09131e);
+ border-color:#9c8053;box-shadow:inset 0 0 16px #03091388;
+}
+#psr-lobby .psr-hunt-card:is(:hover,[aria-pressed=true]){
+ background:radial-gradient(ellipse at 50% 25%,#805832,#192332 72%);border-color:#ffe098
+}
+#psr-lobby .psr-hunt-card strong{font-family:Georgia,serif;color:#ffe4ad}
+#psr-lobby .hunt-cleared{font-size:12px;color:#cfdfec;width:94%;border-top:1px solid #bf9c614f;padding-top:5px}
+#psr-lobby .psr-route-legend button[aria-pressed=true]{
+ background:var(--route-zone);color:#101522;font-weight:800;outline:2px solid #ffe4ab;outline-offset:0
+}
+#psr-lobby :is(.psr-route-encounter,.psr-hunt-feature),html[data-psr-mode=monster] .result-panel .result-content{
+ background:linear-gradient(125deg,#20384b,#0b1521 75%);border:3px double #c49c60;color:#f8eaca
+}
+html[data-psr-mode=monster] .result-panel .result-content h3{color:#ffdc91;font-family:Georgia,serif}
+html[data-psr-mode=monster] #psr-next-fight{
+ display:block;width:100%;margin:8px 0;min-height:44px;background:linear-gradient(#266285,#102b43);
+ border:3px double #efc783;font:700 17px Georgia,serif;box-sizing:border-box
+}

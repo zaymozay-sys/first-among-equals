@@ -14,6 +14,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
   await page.click('#arena-monster');
   await page.click('#psr-hunt-create');
   assert.equal(await page.locator('.psr-hunt-card').count(),89);
+  assert.equal(await page.locator('.hunt-cleared').count(),89);
   assert.match(await page.textContent('#psr-hunt-rat strong'),/[А-Яа-я]/);
   await page.click('#psr-hunt-rat');
   await page.fill('#psr-encounter-level','10');
