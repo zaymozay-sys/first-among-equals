@@ -49,6 +49,11 @@ const HuntRules=(()=>{
   for(let n=1;n<=100;n++)if(!done.has(n))return n;
   return 100;
  }
- return {canFight,nextLevel,xp,challenges,lineBonus,achievements,unlocked,trials};
+ function pressure(routes,id,level){
+  if(routes[id]?.includes(level))return 0;
+  return Math.min(88,Object.values(routes).filter(wins=>wins.includes(level)).length);
+ }
+ function boostedHp(hp,n){return Math.round(hp*(400+n)/400);}
+ return {pressure,boostedHp,canFight,nextLevel,xp,challenges,lineBonus,achievements,unlocked,trials};
 })();
 if(typeof module!=='undefined')module.exports=HuntRules;

@@ -78,6 +78,8 @@ inv=replaceOnce(inv,"    {\n      const gl = Stones.gemList(entry), maxH","    i
 inv=replaceOnce(inv,"    if (mine && Profile.canUndoGear(uid)) runeBlock","    if (mine && document.body.classList.contains('psr-hunt-armory')) runeBlock+=PSRHuntForgeControls(entry);\n    if (mine && Profile.canUndoGear(uid)) runeBlock");
 fs.writeFileSync(invPath,inv);fs.writeFileSync(screensPath,screens);
 const gamePath=path.join(out,'js/game.js');let game=fs.readFileSync(gamePath,'utf8');
+game=replaceOnce(game,'  let sc = Bestiary.scaledAt(id, lvl, swarmSize, Profile.level());',
+ '  let sc = PSRHuntScale(id, lvl, Bestiary.scaledAt(id, lvl, swarmSize, Profile.level()));');
 game=replaceOnce(game,"LootCompare.mount(o.querySelector('.result-panel'), ids);","LootCompare.mount(o.querySelector('.result-panel'), ids, PSREquipReward);");
 // The public mobile build always uses HM's current combined battle dock.
 game=replaceOnce(game,"const compact = compactDock(), old = dockOld() && !compact, css = $('dock-css'), mb = $('dock-menu');","const compact = compactDock(), old = new URLSearchParams(location.search).get('dev') === '1' && dockOld() && !compact, css = $('dock-css'), mb = $('dock-menu');");

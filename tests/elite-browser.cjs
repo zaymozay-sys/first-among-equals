@@ -41,7 +41,7 @@ const path = require('node:path');
      const record=JSON.parse(localStorage.getItem(key)||'null');
      console.info('ticket-check',!!record,record?.ticket?.id===new URLSearchParams(location.search).get('ticket'));
     }
-   },{version:1,id:'hunter',name:'Охотник',gender:'m',faction,xp:global.Hero.totalFor(level),wins:level-1,routeWins:{[id]:Array.from({length:level-1},(_,i)=>i+1)},items,armory:{loadout}});
+   },{version:1,id:'hunter',name:'Охотник',gender:'m',faction,xp:global.Hero.totalFor(level),wins:level-1,routeWins:{...Object.fromEntries(global.Bestiary.ORDER.map(key=>[key,[level]])),[id]:Array.from({length:level-1},(_,i)=>i+1)},items,armory:{loadout}});
    await p.goto(url);
    await p.click('#arena-monster');
    await p.click('#psr-trials summary');
@@ -55,10 +55,12 @@ const path = require('node:path');
    }
    const state=await p.evaluate(()=>{
     const {left,right}=fighters;
-    return {id:right.monsterId,elite:right.elite,affixes:right.affixes,effect:World.AFFIXES[right.affixes[0]].name,
+    return {base:right.base,expected:Math.round(Math.round(Bestiary.scaledAt(right.monsterId,right.lvl,1,Profile.level()).hp*488/400)*World.ELITE.hp),id:right.monsterId,elite:right.elite,affixes:right.affixes,effect:World.AFFIXES[right.affixes[0]].name,
      worn:Object.values(left.gear).filter(Boolean).map(e=>[e.uid,e.plus]).sort()};
    });
    assert.equal(state.id,id);
+   assert.ok(preview.includes('Здоровье +22%'),preview);
+   assert.equal(state.base,state.expected);
    assert.ok(state.elite&&preview.includes(state.effect),preview);
    assert.deepEqual(state.affixes,[level===50?'petrify':'mire']);
    assert.deepEqual(state.worn,items.map(e=>[e.uid,5]).sort());

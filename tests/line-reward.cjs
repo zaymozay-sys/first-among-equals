@@ -38,6 +38,17 @@ assert.equal(s.setTitle(hero,'Волчья хватка'),true);
 assert.equal(s.setTitle(hero,''),true);
 assert.equal(reload().read().title,'');
 const rules=require('../dev/psr-progression.js');
+for(let level=1;level<=100;level++){
+ const routes={rat:[level,level]};
+ assert.equal(rules.pressure(routes,'rat',level),0);
+ assert.equal(rules.pressure(routes,'wolf',level),1);
+ assert.equal(rules.pressure(routes,'wolf',level===100?1:level+1),0);
+ for(let i=1;i<=90;i++)routes['species'+i]=[level];
+ assert.equal(rules.pressure(routes,'wolf',level),88);
+ assert.equal(rules.boostedHp(400,88),488);
+ assert.equal(rules.boostedHp(170,1),170);
+ assert.equal(rules.boostedHp(170,40),187);
+}
 assert.deepEqual(rules.unlocked({}),[]);
 assert.deepEqual(rules.unlocked({wolf:[49],troll:[99]}),['Следопыт']);
 assert.deepEqual(rules.unlocked({wolf:[50],troll:[100]}),['Следопыт','Волчья хватка','Сокрушитель']);

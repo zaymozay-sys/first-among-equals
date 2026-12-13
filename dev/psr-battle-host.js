@@ -46,6 +46,11 @@ function PSRFirstBonus(level){return Hero.tierFor(level)*(level%10===0?50:10);}
 function PSREliteAt(level){
  return !PSRDev&&level%10===0?World.AFFIX_IDS[(level/10-1)%World.AFFIX_IDS.length]:null;
 }
+function PSRHuntScale(id,level,stats){
+ const battle=PSRProgressBattle,target=battle?.ticket.opponent;
+ if(!battle?.pressure||target.id!==id||target.level!==level)return stats;
+ return {...stats,hp:HuntRules.boostedHp(stats.hp,battle.pressure)};
+}
 function PSRHuntPreview(id,level,won){
  const profile=PSRProgressStore.read(),hero=Hero.levelOf(profile?.xp||0).level;
  const base=Bestiary.coinsAt(id,Tiers.tierOfLevel(level),level);
@@ -56,8 +61,10 @@ function PSRHuntPreview(id,level,won){
  const effect=elite&&World.AFFIXES[World.affixFor(elite,Bestiary.MONSTERS[id].ability)];
  const difficulty=effect?'★ Элита · '+effect.name+' — '+effect.desc:level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
  const trial=HuntRules.trials.find(t=>t.id===id&&t.level===level);
- const bonus=HuntRules.lineBonus(PSRProgressStore.routeWins()[id],level,Hero.MAX_LEVEL);
- return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
+ const routes=PSRProgressStore.routeWins(),pressure=HuntRules.pressure(routes,id,level);
+ const health=pressure?' · Здоровье +'+String(pressure/4).replace('.',',')+'%':'';
+ const bonus=HuntRules.lineBonus(routes[id],level,Hero.MAX_LEVEL);
+ return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+health+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
 }
 // Keep the original listeners, including LootCompare's save callback.
 function PSRResultLayout(overlay){
@@ -309,6 +316,7 @@ function PSRStart(){
   const id=guard?'golem':Object.hasOwn(Bestiary.MONSTERS,requestedId)?requestedId:'rat';
   const lvl=PSRProgressBattle?(guard||PSRDev||opponent?.level==null?heroLevel:PSRLevel(opponent.level)):PSRLevel(q.get('monsterLevel'));
   const elite=guard?null:PSREliteAt(lvl);
+  if(PSRProgressBattle&&!PSRDev&&!guard&&opponent?.id===id)PSRProgressBattle.pressure=HuntRules.pressure(PSRProgressStore.routeWins(),id,lvl);
   MapView.startTraining(id,Tiers.tierOfLevel(lvl),{lvl,elite});
  }else{
   if(PSRDev)PSRSelection(q);else PSRPublicSelection(q);document.documentElement.dataset.psrOriginal='lobby';return;
