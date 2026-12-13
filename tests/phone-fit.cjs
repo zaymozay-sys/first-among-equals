@@ -19,6 +19,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
      await p.setViewportSize({width,height});
      const m=await p.evaluate(async battle=>{
       await document.fonts.ready;
+      if(battle){document.querySelector('#fighter-left .fname').textContent='Странствующий рыцарь';window.dispatchEvent(new Event('resize'));}
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       const q=s=>document.querySelector(s),box=s=>q(s).getBoundingClientRect();
       const last=box(battle?'#battle-dock':'#psr-bottom-nav');
@@ -30,8 +31,6 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
        return {...base,crest:crest.height,labels,ok:fit&&labels&&crest.height>innerHeight*.28&&crest.top>=-1};
       }
       const name=q('#fighter-left .fname');
-      name.textContent='Странствующий рыцарь';
-      fitFighterNames();
       const namesFit=name.scrollHeight<=name.clientHeight+1&&name.scrollWidth<=name.clientWidth+1&&
        box('#fighter-left .fname').bottom<=box('#fighter-left .hpbar').top+1;
       const b=box('#board'),side=b.width*1.109;
