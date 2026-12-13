@@ -59,6 +59,34 @@ function PSRHuntPreview(id,level,won){
  const bonus=HuntRules.lineBonus(PSRProgressStore.routeWins()[id],level,Hero.MAX_LEVEL);
  return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
 }
+// Keep the original listeners, including LootCompare's save callback.
+function PSRResultLayout(overlay){
+ const panel=overlay.querySelector('.result-panel');
+ const back=panel?.querySelector('.to-map');
+ if(!back||panel.querySelector('.psr-result-scroll'))return;
+ const scroll=document.createElement('div'),footer=document.createElement('footer');
+ scroll.className='psr-result-scroll';
+ scroll.tabIndex=0;
+ scroll.setAttribute('role','region');
+ scroll.setAttribute('aria-label','Итоги боя');
+ footer.className='psr-result-footer';
+ const next=panel.querySelector('#psr-next-fight');
+ if(next)footer.append(next);
+ footer.append(back);
+ const more=panel.querySelector('.rw-more-btn');
+ const fit=panel.querySelector('.loot-fit');
+ if(more&&fit)more.before(fit);
+ if(more){
+  more.textContent='Статистика и журнал';
+  more.addEventListener('click',()=>{
+   const expanded=more.getAttribute('aria-expanded')==='true';
+   more.textContent=expanded?'Свернуть подробности':'Статистика и журнал';
+   if(expanded)scroll.scrollTop+=more.getBoundingClientRect().top/(Number(document.documentElement.style.zoom)||1)-scroll.getBoundingClientRect().top/(Number(document.documentElement.style.zoom)||1);
+  });
+ }
+ scroll.append(...panel.children);
+ panel.append(scroll,footer);
+}
 function PSRNextFight(panel){
  const target=PSRProgressBattle?.nextTarget;
  if(!target)return;
@@ -67,7 +95,7 @@ function PSRNextFight(panel){
  btn.textContent=(target.level%10===0?'★ Элитный бой':'Следующий бой')+' · ур. '+target.level;
  btn.onclick=()=>{
   const ticket=PSRProgressStore.issue('monster',target);
-  if(!ticket){btn.textContent='Бой недоступен. Вернитесь в зал';return;}
+  if(!ticket){btn.classList.add('psr-unavailable');btn.textContent='Бой недоступен. Вернитесь в зал';return;}
   btn.disabled=true;
   window.PSRLoading.navigate(new URLSearchParams({ticket}).toString(),'Подготовка боя…');
  };
@@ -119,6 +147,8 @@ function PSRProgressReward(){
  if(loot&&!PSRDev)b.rewardRevision=next.armoryRevision||0;
  if(loot&&!Profile.data.items.some(i=>i.uid===loot.uid))Profile.data.items.push(loot);
  if(it&&it.rarity!=='common')setTimeout(()=>Sound.rare(),900);
+ const reward=(label,value)=>PSRDev?label+' '+value:
+  '<span class="psr-reward-row"><span>'+label+'</span> <b>'+value+'</b></span>';
  const lines=[PSRDev?'Зачётный бой: опыт +'+gained:'<span class="psr-xp-line">Путь охотника: опыт +'+gained+'</span>'];
  if(encounter&&!PSRDev&&next.challengeBonus)lines.push('Задания выполнены · +'+MonsterArt.moneyHtml(next.challengeBonus));
  if(!PSRDev&&next.lineBonus)lines.push('Все уровни пройдены · '+monster.name+' · +'+MonsterArt.moneyHtml(next.lineBonus));
@@ -126,14 +156,14 @@ function PSRProgressReward(){
   const before=HuntRules.unlocked(knownRoutes);
   for(const title of HuntRules.unlocked(next.routeWins))if(!before.includes(title))lines.push('Открыто звание «'+title+'»');
  }
- if(first)lines.push('Первая победа: +'+MonsterArt.moneyHtml(PSRFirstBonus(right.lvl)));
+ if(first)lines.push(reward('Первая победа:', '+'+MonsterArt.moneyHtml(PSRFirstBonus(right.lvl))));
  if(!PSRDev&&encounter&&right.lvl<Hero.MAX_LEVEL)b.nextTarget={id:monsterId,level:right.lvl+1};
  if(to>level)lines.push('<b class="lvlup">Новый уровень: '+to+'</b>');
- lines.push('Зачётных побед: '+next.wins);
+ lines.push(reward('Зачётных побед:',next.wins));
  if(!PSRDev&&b.hero.items?.length>=500)lines.push('Инвентарь полон · Предметы не выпадают');
  if(it)lines.push('<b>Добыча: </b>'+it.name+' ('+Tiers.get(it.tier).name+')');
  if(materials){
-  lines.push('Монеты: '+MonsterArt.moneyHtml(materials.coins));
+  lines.push(reward('Монеты:',MonsterArt.moneyHtml(materials.coins)));
   if(materials.gem)lines.push('Самоцвет: '+Stones.name(materials.gem)+' ×'+materials.gemCount);
   for(const r of materials.resources){
    lines.push('<span class="psr-material">'+MonsterArt.resIcon(r.kind,r.tier)+

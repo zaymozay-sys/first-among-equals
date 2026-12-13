@@ -178,6 +178,8 @@ const {chromium} = require('playwright-core');
         assert.equal(await page.evaluate(()=>document.getElementById('dock-css').disabled),false);
       }
       await page.evaluate(()=>{stopTurnTimer();showOverlay('Поражение',defeatAdvice());});
+      assert.equal(await page.locator('.psr-result-footer #psr-next-fight').count(),0);
+      assert.ok(await page.locator('.psr-result-footer .to-map').isVisible());
       const returnToHunt=page.locator('.battle-result .to-map');
       assert.equal(await returnToHunt.textContent(),'К выбору монстра');
       assert.doesNotMatch(await page.locator('.battle-result').textContent(),/на карту|на карте/i);

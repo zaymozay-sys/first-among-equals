@@ -37,8 +37,8 @@ const url=dir=>require('node:url').pathToFileURL(require('node:path').resolve(di
   assert.deepEqual(result,[true,true,true,true,true,true,4]);
   console.log('HM: both hands, rollback, multiple drops, bag and persistence passed');
   await hm.close();
-  for(const width of [390,1280]){
-   const page=await browser.newPage({locale:'ru-RU',viewport:{width,height:820}});
+  for(const width of [320,390,1280]){
+   const page=await browser.newPage({locale:'ru-RU',viewport:{width,height:width===320?568:820}});
    page.setDefaultTimeout(12000);
    const errors=[];
    page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
@@ -55,6 +55,19 @@ const url=dir=>require('node:url').pathToFileURL(require('node:path').resolve(di
    });
    assert.match(await page.textContent('.fit-grid'),/Было.*Станет/);
    assert.equal(await page.evaluate(()=>Profile.gear().main),null);
+   await page.click('.rw-more-btn');
+   await page.waitForSelector('.rw-more .result-summary');
+   await page.click('.rw-more .result-action');
+   await page.waitForSelector('.rw-more .analysis');
+   const layout=await page.evaluate(()=>{
+    const scroller=document.querySelector('.psr-result-scroll'),footer=document.querySelector('.psr-result-footer');
+    scroller.scrollTop=scroller.scrollHeight;
+    const r=footer.getBoundingClientRect();
+    return {visible:r.top>=0&&r.bottom<=innerHeight+1,clear:scroller.getBoundingClientRect().bottom<=r.top+1,
+     fits:scroller.scrollWidth<=scroller.clientWidth+1&&footer.scrollWidth<=footer.clientWidth+1};
+   });
+   assert.deepEqual(layout,{visible:true,clear:true,fits:true});
+   await page.click('.rw-more-btn');
    await page.selectOption('.fit-card select','off');
    await page.click('.fit-wear');
    assert.equal(await page.evaluate(()=>PSRProgressStore.armory().loadout.off),uid);

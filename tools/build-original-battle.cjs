@@ -133,7 +133,7 @@ game=replaceOnce(game,"  bag[key]--;\n  if (side === 'left') Profile.save();"," 
 game=replaceOnce(game,"  o.querySelector('.to-map').addEventListener","  if(result==='win')PSRNextFight(o);else if(!interrupted)PSRRecordLoss();\n  o.querySelector('.to-map').addEventListener");
 // Collapse the record list without losing any of the original labels.
 game=replaceOnce(game,'${personalNotice}',`\${personalNotice ? '<details class="psr-records"><summary>Личные рекорды</summary>'+personalNotice+'</details>' : ''}`);
-game=replaceOnce(game,"  countUpMoney(o);","  const tip=document.getElementById('tip-banner');if(tip)tip.hidden=true;\n  countUpMoney(o);");
+game=replaceOnce(game,"  countUpMoney(o);","  const tip=document.getElementById('tip-banner');if(tip)tip.hidden=true;\n  if(host.main)PSRResultLayout(o);\n  countUpMoney(o);");
 const tipsPath=path.join(out,'js/tips.js');
 const shortTips={
  four:'Четыре в ряд дают ещё ход и удваивают сбор.',
