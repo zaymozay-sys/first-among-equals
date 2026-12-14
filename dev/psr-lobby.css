@@ -815,3 +815,135 @@ body.psr-hunt-armory .icard-modal :is([data-psr-forge],[data-gem],[data-rune-ins
 #psr-lobby :is(#psr-goal-filter,#psr-reset-confirm,#psr-reset-cancel,#psr-reset-talents){min-height:44px;white-space:normal;height:auto}
 #psr-lobby #psr-reset-confirm{background:linear-gradient(#79392a,#411c16);border-color:#d39767}
 #psr-lobby #psr-book-count{font-size:14px;color:#e5ca9e}
+
+/* Painted rooms share the original hall's midnight blue and burnished brass. */
+body.psr-lobby:not(.psr-hall-view)::before{
+ background:linear-gradient(180deg,#05091244,#050a12bf 75%),var(--psr-room) center/cover no-repeat;
+}
+#psr-lobby #psr-public-content.psr-panel{
+ --gold:#efd29a;--edge:#997044;--night:#0c1420;
+ position:relative;isolation:isolate;border:1px solid var(--edge);border-radius:12px;
+ background:linear-gradient(100deg,#09101cf7 4%,#0b1521d9 48%,#08101a88),linear-gradient(0deg,#0b131f 0%,#0b131ff5 calc(100% - 310px),transparent),var(--psr-room) center top/100% auto no-repeat,#0a111b;
+ box-shadow:0 20px 65px #000c,inset 0 0 0 4px #0c1019,inset 0 0 0 5px #d0a65d52;
+ color:#ece4d7;
+}
+#psr-public-content.psr-panel:before,#psr-public-content.psr-panel:after{
+ content:"";position:absolute;pointer-events:none;left:50%;width:min(42%,260px);height:12px;transform:translateX(-50%);
+ background:linear-gradient(90deg,transparent,#f4d492 44%,#ae763c 47%,#fff3be 50%,#ae763c 53%,#f4d492 56%,transparent);
+ clip-path:polygon(0 44%,42% 44%,46% 20%,48% 44%,50% 0,52% 44%,54% 20%,58% 44%,100% 44%,100% 56%,58% 56%,54% 80%,52% 56%,50% 100%,48% 56%,46% 80%,42% 56%,0 56%);
+}
+#psr-public-content.psr-panel:before{top:-6px}
+#psr-public-content.psr-panel:after{bottom:-6px}
+#psr-lobby #psr-public-content.psr-panel>h2,#psr-lobby .psr-hunt-header h2{
+ font:700 clamp(21px,2.25vw,34px)/1.16 Georgia,serif;letter-spacing:.015em;color:#ffe7b6;text-shadow:0 2px 5px #000;
+}
+#psr-lobby #psr-public-content :is(input,select){
+ background-color:#09111e;color:#fff0d6;border:1px solid #8c734d;border-radius:6px;box-shadow:inset 0 2px 6px #0008;
+}
+#psr-lobby #psr-public-content :is(button,input,select,summary):focus-visible,.fi-pop button:focus-visible{
+ outline:3px solid #8ce6ff;outline-offset:3px;
+}
+#psr-lobby #psr-public-content.psr-panel .psr-small-action:not(.psr-destinations button,.psr-options button,.psr-mode,[data-nation],[aria-pressed=true]):not(.psr-hunt-card):not(:disabled){
+ color:#ffebc1;border:1px solid #b5925c;border-radius:6px;
+ background:linear-gradient(#ffffff0e,#0002),linear-gradient(115deg,#27374a,#172331 60%,#263448);
+ box-shadow:inset 0 0 0 2px #08101a,inset 0 0 0 3px #ffe5ae26,0 3px 8px #0005;
+}
+#psr-lobby #psr-public-content :is(#psr-encounter-start,#psr-hunt-create,#psr-retry):not(:disabled){
+ background:linear-gradient(180deg,#ffe6a2,#dfac58 60%,#c08a40);color:#201609;
+ border:1px solid #ffe7ac;font-weight:750;text-shadow:0 1px #fff4;box-shadow:inset 0 0 0 2px #805726,0 3px 14px #0009;
+}
+#psr-lobby .hunt-banner{
+ display:grid;grid-template-columns:68px minmax(110px,1fr) minmax(0,180px);gap:16px;align-items:center;
+ background:linear-gradient(90deg,#101d2ef5,#101d2ec9 55%,#0d1722e6),url(art/ui/bg-hunter.webp) center 48%/cover;
+ border-block:1px solid #b8965c80;padding:12px 16px;margin:14px 0;
+}
+#psr-lobby .hunt-banner .hunter-portrait{width:100%;filter:drop-shadow(0 4px 6px #0008)}
+#psr-lobby .hunt-banner :is(#psr-hunt-progress,#psr-hunt-stock){display:grid;gap:4px;margin:0;font-size:14px;color:#ebe2d1;overflow-wrap:anywhere}
+#psr-lobby .hunt-banner strong{font:700 22px/1.2 Georgia,serif;color:#ffdf9f}
+#psr-lobby .hunt-banner progress{width:100%;max-width:440px;height:7px;border:none;border-radius:8px;overflow:hidden;background:#080f18}
+#psr-lobby .hunt-banner progress::-webkit-progress-bar{background:#050d19}
+#psr-lobby .hunt-banner progress::-webkit-progress-value{background:linear-gradient(90deg,#297eb0,#78e1e9)}
+#psr-lobby .hunt-banner small{color:#aad9e8}
+#psr-lobby .psr-hunt-tools{display:flex;flex-wrap:wrap;gap:8px}
+#psr-lobby .psr-hunt-tools button{flex:1 1 auto;min-height:44px}
+#psr-lobby .psr-hunt-gallery .psr-hunt-card{
+ background:radial-gradient(ellipse at 50% 31%,#47627777,transparent 60%),linear-gradient(#172a3c,#09111e 83%);
+ border:1px solid #94784f;border-radius:48% 48% 8px 8px / 22% 22% 8px 8px;
+ box-shadow:inset 0 0 0 3px #09111d,inset 0 0 0 4px #dbb37347,0 4px 12px #0008;
+}
+#psr-lobby .psr-hunt-card .psr-hunt-card-art{filter:drop-shadow(0 6px 5px #0009)}
+#psr-lobby .psr-hunt-feature{
+ background:linear-gradient(100deg,#080f1c88,#0c1726f5 55%),url(art/ui/bg-best.webp) center/cover;
+ box-shadow:inset 0 0 0 3px #091220,inset 0 0 0 4px #d9ae6980,0 20px 68px #000d;
+}
+#psr-lobby .psr-hunt-detail .psr-hunt-threat{display:flex;flex-wrap:wrap;gap:5px;font-size:13px;line-height:1.35}
+#psr-lobby .psr-hunt-threat strong{flex-basis:100%;color:#ffe0a3}
+#psr-lobby .psr-hunt-threat span{padding:4px 7px;border-radius:4px;background:#16293d;color:#d9eaf3;border:1px solid #49607480}
+#psr-lobby #psr-public-content :is(.hunter-items article,.hunt-book article,.psr-talent-card,.hunter-supply,.hunter-trait,.hunter-identity){
+ background:linear-gradient(125deg,#213247ea,#101927ed);border:1px solid #a080506e;border-radius:8px;box-shadow:inset 0 1px #fff1,0 4px 12px #02060d66;
+}
+#psr-lobby #psr-public-content .hunter-nations [aria-pressed=true]{outline:2px solid #ffde8a;outline-offset:1px;box-shadow:0 0 18px #ecac4860}
+body.psr-original-battle .fi-pop.at-card,body.psr-original-battle .hunter-fit{
+ background:linear-gradient(145deg,#17283afc,#09111cfc);border:1px solid #c6a267;box-shadow:inset 0 0 0 3px #141417,0 10px 36px #000a;color:#faf0d8;
+}
+body.psr-original-battle .fi-pop .psr-intel-note{color:#abdceb;font-size:13px}
+@media(hover:hover){
+ #psr-lobby #psr-public-content.psr-panel button:not(:disabled):hover{filter:brightness(1.16);border-color:#ffdf91}
+}
+@media(max-width:640px){
+ #psr-lobby .hunt-banner{grid-template-columns:60px minmax(0,1fr);gap:8px;padding:10px;margin:10px 0}
+ #psr-lobby .hunt-banner strong{font-size:19px}
+ #psr-lobby .hunt-banner #psr-hunt-stock{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:12px}
+ #psr-lobby .psr-hunt-tools button{font-size:14px;min-height:44px}
+ #psr-lobby .psr-hunt-detail .psr-hunt-threat{font-size:12px}
+ #psr-lobby #psr-public-content.psr-panel{background-size:auto,auto,auto 300px}
+}
+#psr-lobby #psr-public-content.psr-panel[data-room]{
+ background-image:linear-gradient(90deg,#080f1af5,#08101bbd 54%,#11141a36),linear-gradient(0deg,#0b131f 0%,#0b131ff0 calc(100% - 225px),transparent),var(--psr-room);
+}
+#psr-lobby #psr-public-content.psr-panel>p{color:#f5eddd;text-shadow:0 1px 4px #000,0 1px 8px #000}
+#psr-lobby .hunt-book article,#psr-lobby .psr-ranking article{border-inline-start:3px solid #b1935a}
+#psr-lobby .hunter-nations button:focus-visible{outline-offset:3px}
+#psr-lobby .psr-hunt-header{justify-content:space-between}
+#psr-lobby .psr-hunt-header h2{flex:1;text-align:center}
+#psr-lobby .psr-hunt-header #psr-hunt-map-from-catalog{margin:0}
+#psr-lobby .psr-hunt-feature::backdrop{background:#020712c9;backdrop-filter:blur(4px)}
+#psr-lobby .psr-hunt-feature #psr-encounter-name{color:#ffe3a9;text-shadow:0 3px 6px #000}
+#psr-lobby .psr-hunt-feature .psr-level-steps button{min-height:44px}
+#psr-lobby .psr-hunt-feature .psr-hunt-detail>p:last-child{color:#cec4b0}
+body.psr-original-battle #overlay .psr-result-scroll .psr-reward-row{padding:5px 8px;border-bottom:1px solid #b88d483b}
+body.psr-original-battle #overlay .psr-result-footer{border-top:1px solid #bf985a88;background:linear-gradient(#101c2b,#0a111c)}
+body.psr-original-battle #overlay .psr-result-footer #psr-next-fight{background:linear-gradient(#ffe4a3,#cb9545);color:#1c1409;text-shadow:none}
+@media(max-width:700px){
+ #psr-lobby #psr-public-content.psr-panel .psr-hunt-header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+ #psr-lobby #psr-public-content.psr-panel .psr-hunt-header h2{grid-row:1;grid-column:1/-1}
+ #psr-lobby .psr-hunt-feature .psr-hunt-detail h4{text-align:center}
+ #psr-lobby .psr-hunt-feature .psr-hunt-detail .psr-hunt-threat{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){
+ #psr-lobby *,#psr-lobby *::before,#psr-lobby *::after{transition:none!important;animation:none!important}
+}
+@media(orientation:portrait){
+ body.psr-original-battle.bt-gold.ui-columns.phone.mode-battle :is(#fighter-left,#fighter-right) .name .fname{min-width:0;min-height:24px;line-height:12px!important;letter-spacing:0}
+}
+#psr-lobby .hunt-banner{container-type:inline-size}
+#psr-lobby .hunt-banner :is(#psr-hunt-progress,#psr-hunt-stock){min-width:0}
+#psr-lobby .hunt-banner progress{min-width:0}
+@container(max-width:525px){
+ #psr-lobby .hunt-banner #psr-hunt-stock{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:12px}
+ #psr-lobby .hunt-banner #psr-hunt-progress{grid-column:2/-1}
+}
+#psr-lobby #psr-public-content>.hunt-record{
+ --seal:url(art/ui/medal-daily.webp);
+ background:var(--seal) 16px center / 64px 64px no-repeat,linear-gradient(100deg,#192a40fa,#162439cc),url(art/ui/bg-library.webp) center/cover;
+ padding:14px 14px 14px 92px;text-align:left;align-items:stretch;border:1px solid #ac8755;
+}
+#psr-lobby #psr-public-content>.hunt-record+.hunt-record{--seal:url(art/ui/medal-chests.webp)}
+#psr-lobby #psr-public-content>.hunt-record progress{width:100%}
+#psr-lobby .hunter-goals article{position:relative;padding-left:64px;min-height:76px}
+#psr-lobby .hunter-goals article:before{position:absolute;content:"";left:8px;top:50%;transform:translateY(-50%);width:48px;height:48px;background:var(--distinction,none) center/contain no-repeat;filter:grayscale(.75);opacity:.72}
+#psr-lobby .hunter-goals article[data-earned=true]:before{filter:drop-shadow(0 2px 5px #efbe5555);opacity:1}
+#psr-lobby .psr-ranking .hunt-record img{object-fit:contain;filter:drop-shadow(0 5px 8px #0009)}
+@media(max-width:480px){
+ #psr-lobby #psr-public-content>.hunt-record{padding-left:66px;background-position:8px center,center,center;background-size:49px 49px,cover,cover}
+}
