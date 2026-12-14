@@ -280,6 +280,8 @@ game=replaceOnce(game,'async function resolveBoard(side, cascadeMult = 1)','asyn
 game=replaceOnce(game,'const amount = tile.value * bon[i];','const amount = tide && tile.ti !== ONYX ? tide[i] : tile.value * bon[i];');
 game=replaceOnce(game,'if (tile.type === home) charge += amount;', 'if (tile.type === home) charge += tile.value * bon[i];');
 game=replaceOnce(game,'Ход тратится, каскады действуют как обычно.', 'Ход тратится. Бонус линии до ×2. Первые 24 маны полностью, далее половина. До 40 за все каскады. Повтор после хода соперника.');
+// Apply only to enemy move selection, never to the combat level.
+game=replaceOnce(game,'softLevel(f.level) + Combat.intelBonus(f)', 'PSRMoveIntelligence(softLevel(f.level)) + Combat.intelBonus(f)');
 fs.writeFileSync(gamePath,game);
 // Keep modern viewport sizing intact and fall back only on older WebViews.
 for(const f of [path.join(out,'psr-lobby.css'),...fs.readdirSync(path.join(out,'css')).filter(n=>n.endsWith('.css')).map(n=>path.join(out,'css',n))]){
