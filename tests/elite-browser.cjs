@@ -64,6 +64,17 @@ const path = require('node:path');
    assert.ok(state.elite&&preview.includes(state.effect),preview);
    assert.deepEqual(state.affixes,[level===50?'petrify':'mire']);
    assert.deepEqual(state.worn,items.map(e=>[e.uid,5]).sort());
+   assert.ok(preview.includes('+20%'),preview);
+   const tide=await p.evaluate(async()=>{
+    const f=fighters.left;
+    (f.prepUsed ||= {}).tide=true;
+    const before=JSON.stringify(f.counts);
+    const result=await castTide('left',Combat.tidePairs(typOf())[0]);
+    const collect=Combat.tideCollector();
+    const wave=()=>collect([0,1,2],[5,5,5],[6,6,6],3,false).reduce((a,b)=>a+b,0);
+    return [result,JSON.stringify(f.counts)===before,wave(),wave(),wave()];
+   });
+   assert.deepEqual(tide,[0,true,27,13,0]);
    assert.deepEqual(errors,[]);
    console.log(level,faction,state.effect,state.worn.length);
    await p.close();

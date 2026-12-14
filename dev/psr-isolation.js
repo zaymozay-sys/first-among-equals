@@ -61,6 +61,20 @@
   for(const uid of ids)if(!worn.has(uid)&&!seen.has(uid)){const n=stash.indexOf(null);if(n<0)stash.push(uid);else stash[n]=uid;}
   const level=Hero.levelOf(hero.xp).level,talents=Talents.clean(raw?.talents,level);if(strict){const old=Talents.clean(hero.armory?.talents,level),wanted=raw?.talents??old;if(typeof wanted!=='object'||!wanted||Array.isArray(wanted)||Object.keys(wanted).some(k=>!Talents.IDS.includes(k)||!Number.isInteger(wanted[k])||wanted[k]<0||wanted[k]>Talents.RANK_MAX)||Talents.spent(wanted)>Talents.pointsFor(level)||Talents.IDS.some(k=>(wanted[k]||0)<(old[k]||0))||Talents.spent(wanted)-Talents.spent(old)>1)return null;return {loadout,equipmentPresets,favoriteItems,stash,talents:Talents.clean(wanted,level)};}return {loadout,equipmentPresets,favoriteItems,stash,talents};
  }
+ function duplicates(v){
+  const items=cleanHuntItems(v.items,v);
+  if(items.length!==v.items?.length)return [];
+  const a=huntArmory(v.armory,v,items,true);
+  if(!a)return [];
+  const keep=new Set([...a.favoriteItems,...Object.values(a.loadout),...a.equipmentPresets.flatMap(p=>Object.values(p.slots))]);
+  const seen=new Set(),drop=[];
+  for(const e of v.items){
+   if(keep.has(e.uid)||e.plus||e.cut||e.gems?.length||e.runes?.length||e.protected||e.locked||e.favorite||e.hole||e.gem)continue;
+   const key=e.id+':'+e.tier;
+   if(seen.has(key))drop.push(e.uid);else seen.add(key);
+  }
+  return drop;
+ }
  const armoryRevision=v=>Number.isSafeInteger(v.armoryRevision)&&v.armoryRevision>=0?v.armoryRevision:0;
  function cleanRouteWins(raw){
   const wins={};
@@ -108,6 +122,16 @@
   },
   busy(){return busy(readProgress());},
   armory(){const v=readProgress();if(!v||dev)return null;const items=cleanHuntItems(v.items,v);return {heroId:v.id,revision:armoryRevision(v),items,...huntArmory(v.armory,v,items)};},
+  duplicateIds(){const v=readProgress();return !dev&&v?duplicates(v):[];},
+  discardDuplicates(heroId,revision,ids){
+   const v=readProgress();
+   if(dev||!v||v.id!==heroId||v.ticket||v.activeBattle||armoryRevision(v)!==revision)return false;
+   const drop=duplicates(v);
+   if(!drop.length||JSON.stringify(drop)!==JSON.stringify(ids))return false;
+   const removed=new Set(drop),items=v.items.filter(e=>!removed.has(e.uid));
+   const armory=huntArmory(v.armory,v,items,true);
+   return !!armory&&writeProgress({...v,items,armory,armoryRevision:revision+1});
+  },
   saveArmory(heroId,revision,raw){const v=readProgress();if(dev||!v||v.id!==heroId||busy(v)||armoryRevision(v)!==revision)return null;const items=cleanHuntItems(v.items,v),armory=huntArmory(raw,v,items,true);if(!armory)return null;const next={...v,armory,armoryRevision:revision+1,activeBattle:null};if(!writeProgress(next))return null;return {heroId,revision:revision+1,items,...armory};},
   materials(){return cleanMaterials(dev?null:readProgress()?.materials);},
   resetTalents(heroId,revision,price){

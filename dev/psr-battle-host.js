@@ -51,20 +51,27 @@ function PSRHuntScale(id,level,stats){
  if(!battle?.pressure||target.id!==id||target.level!==level)return stats;
  return {...stats,hp:HuntRules.boostedHp(stats.hp,battle.pressure)};
 }
+// Elite encounters occur on every tenth level. Apply after the random roll.
+function PSRHuntCoins(coins,level,faction,elite=PSREliteAt(level)){
+ return Math.round(coins*Factions.perk(faction,'coins')*(elite?1.2:1));
+}
 function PSRHuntPreview(id,level,won){
  const profile=PSRProgressStore.read(),hero=Hero.levelOf(profile?.xp||0).level;
  const base=Bestiary.coinsAt(id,Tiers.tierOfLevel(level),level);
- const coins=factor=>Tiers.moneyText(Math.round(Math.round(base*factor)*Factions.perk(profile?.faction||'human','coins')));
+ const coins=factor=>Tiers.moneyText(PSRHuntCoins(Math.round(base*factor),level,profile?.faction||'human'));
  const baseXp=Hero.xpReward(Bestiary.MONSTERS[id],Tiers.tierOfLevel(level),hero,level);
  const xp=HuntRules.xp(baseXp,hero,level,Hero.levelOf(profile?.xp||0).need);
  const elite=PSREliteAt(level);
  const effect=elite&&World.AFFIXES[World.affixFor(elite,Bestiary.MONSTERS[id].ability)];
- const difficulty=effect?'★ Элита · '+effect.name+' — '+effect.desc:level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
+ const difficulty=effect?'★ Элита (+20% монет) · '+effect.name+' — '+effect.desc:level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
  const trial=HuntRules.trials.find(t=>t.id===id&&t.level===level);
  const routes=PSRProgressStore.routeWins(),pressure=HuntRules.pressure(routes,id,level);
  const health=pressure?' · Здоровье +'+String(pressure/4).replace('.',',')+'%':'';
  const bonus=HuntRules.lineBonus(routes[id],level,Hero.MAX_LEVEL);
- return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+health+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
+ const resin=Bestiary.MONSTERS[id].drops.find(([kind])=>kind==='resin');
+ const resinInfo=resin?(Tiers.tierOfLevel(level)<=Hero.tierFor(hero)-2?' · Смола не выпадает — противник слишком слаб':' · Смола '+Number((100*resin[1]/(Balance.gameLength||1)).toFixed(1)).toLocaleString('ru-RU')+'%'):'';
+
+ return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+health+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+resinInfo+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
 }
 // Keep the original listeners, including LootCompare's save callback.
 function PSRResultLayout(overlay){
@@ -116,7 +123,7 @@ function PSRGearChance(hero){
 function PSRHuntGearRoll(hero,battleId,rand=Math.random){
  const level=Hero.levelOf(hero.xp).level,t=Hero.tierFor(level);
  if(rand()>=PSRGearChance(hero))return null;
- const pool=[];for(const it of Gear.itemsFor(hero.faction)){if(!PSRGearSlots.some(s=>Gear.fits(s,it.type)))continue;for(let n=0;n<({common:6,rare:3,epic:1}[it.rarity]||0);n++)pool.push(it);}
+ const pool=[];for(const it of Gear.itemsFor(hero.faction)){if(!PSRGearSlots.some(s=>Gear.fits(s,it.type)))continue;for(let n=0;n<({common:6,rare:3,epic:2}[it.rarity]||0);n++)pool.push(it);}
  if(!pool.length)return null;
  const pick=pool[Math.floor(rand()*pool.length)],tier=rand()<.3?Math.max(1,t-1):t;
  return {uid:'hunt-'+battleId,id:pick.id,tier};
@@ -140,7 +147,7 @@ function PSRProgressReward(){
   const guard=monsterId==='golem'?PSRHuntGuard(b.ticket.opponent?.id,level):0;
   const gem=guard||(Stones.valid(monster.scorp)&&Math.random()<Stones.scorpChance(1)?monster.scorp:null);
   const gemCount=guard?Stones.dropCount(Math.random()):gem?1:0;
-  materials={coins:Math.round(drops.coins*Factions.perk(b.hero.faction,'coins')),resources:drops.resources,gem,gemCount};
+  materials={coins:PSRHuntCoins(drops.coins,right.lvl,b.hero.faction,!!right.elite),resources:drops.resources,gem,gemCount};
  }
  const encounter=b.ticket.mode==='monster'&&b.ticket.opponent?.id===monsterId?{id:monsterId,level:right.lvl,moves}:null;
  const knownRoutes=PSRProgressStore.routeWins();
@@ -213,9 +220,9 @@ function PSRRestoreMaterials(){
 }
 function PSRHuntWorkshopPrice(id,level,faction){
  const tier=Hero.tierFor(level);
- if(id==='punch')return level>=PSRUnlock.sockets?Stones.punchPrice(tier):null;
+ if(id==='punch')return level>=PSRUnlock.sockets?Math.min(Stones.punchPrice(tier),Math.ceil(15*Bestiary.coinsAt('wolf',tier,10*tier-5))):null;
  if(level<PSRUnlock.runes||!Runes.SHOP.includes(id))return null;
- return Math.round(Math.round(140*Factions.perk(faction,'shop'))*Tiers.PRICE_MULT[Runes.clampRank(tier)-1]);
+ return PSRRunePrice(tier,faction);
 }
 function PSRHuntForgeControls(entry){
  if(!entry||!PSRArmorySession||!Inventory.inArmory||PSRProgressBattle)return '';
@@ -528,6 +535,15 @@ function PSRPublicSelection(q){
    }
   }
   query.oninput=filter.onchange=sort.onchange=render;
+  const ids=PSRProgressStore.duplicateIds();
+  if(ids.length){
+   const clear=button('psr-clear-duplicates','Убрать повторы · '+ids.length,()=>{
+    if(!window.confirm('Удалить лишние копии без возврата и компенсации? Количество — '+ids.length+'. По одному экземпляру каждого вида и цвета останется. Избранное, надетое, комплекты и улучшения сохранятся.'))return;
+    if(!PSRProgressStore.discardDuplicates(state.heroId,state.revision,ids))window.alert('Состав сумки изменился или сохранение недоступно. Проверьте вещи ещё раз.');
+    equipment();
+   });
+   content.append(clear);
+  }
   content.append(controls,count,list,dialog);render();
  }
  function workshop(message=''){
@@ -552,7 +568,7 @@ function PSRPublicSelection(q){
    card.classList.add('hunter-supply');
    const title=make('h3',{},name);
    if(id!=='punch')title.insertAdjacentHTML('afterbegin',Runes.icon(id));
-   const hint=id==='punch'?'Открывает гнездо для самоцвета':Runes.descAt(id,Hero.tierFor(level))+(id==='rune-might'?' · Одноручное оружие':'');
+   const hint=id==='punch'?'Открывает гнездо. Для установки нужна смола. Чаще всего она выпадает у Смоляного пня.':Runes.descAt(id,Hero.tierFor(level))+(id==='rune-might'?' · Одноручное оружие':'');
    card.append(title,make('p',{class:'hunter-effect'},hint),make('small',{},'В запасе · '+count),buy);
    if(buy.disabled)card.append(make('small',{class:'hunter-short'},'Не хватает '+Tiers.moneyText(price-stock.coins)));
    grid.append(card);

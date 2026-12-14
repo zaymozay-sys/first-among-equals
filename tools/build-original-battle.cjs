@@ -64,6 +64,8 @@ fs.writeFileSync(path.join(out,'version.json'),JSON.stringify({v:version,date:re
  // PSR-only legacy screen adaptation after verifying the original source hashes.
 const invPath=path.join(out,'js/inventory.js'),screensPath=path.join(out,'js/screens.js');
 let inv=fs.readFileSync(invPath,'utf8'),screens=fs.readFileSync(screensPath,'utf8');
+inv=replaceOnce(inv,"Math.round(140 * Tiers.PRICE_MULT[heroRank - 1] * Factions.perk(Profile.data.faction, 'shop'))","PSRRunePrice(heroRank,Profile.data.faction)");
+inv=replaceOnce(inv,"Math.round(140 * Tiers.PRICE_MULT[rk - 1] * Factions.perk(Profile.data.faction, 'shop'))","PSRRunePrice(rk,Profile.data.faction)");
 inv=replaceOnce(inv,",['repair',_t(\"Нужен ремонт\")]",'');
 inv=replaceOnce(inv,"const durability=document.createElement('small'); durability.textContent=_t(\"Прочность {0}/{1}\",[item.dur,item.maxDur]); if(item.dur<item.maxDur) durability.className='stash-wear'; info.append(durability);",'/* PSR: no equipment durability */');
 screens=replaceOnce(screens,"const forgeOpen = (id) => { const t =", "const forgeOpen = (id) => { if (id === 'repair') return false; const t =");
@@ -90,7 +92,7 @@ game=replaceOnce(game,'Найдите противника по силам — �
 game=replaceOnce(game,' — этому учит Бобёр в Библиотеке.', '.');
 game=replaceOnce(game,'Загляните в посёлок: купите оружие и броню — и возвращайтесь.', 'Проверьте снаряжение или выберите монстра уровнем ниже.');
 game=replaceOnce(game,'а слабое существо рядом даст опыт.', 'а за опыт можно сразиться с более слабым монстром.');
-game=replaceOnce(game,"function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;","function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;\n  if (typeof PSRProgressBattle !== 'undefined' && PSRProgressBattle) return PSRProgressReward();");
+game=replaceOnce(game,"function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;","function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;\n  if (!PSRDev || PSRProgressBattle) return PSRProgressReward();");
 game=replaceOnce(game,'  while (bon) {\n    step++;','  while (bon) {\n    step++;\n'+ "    // PSR: real maximal lines before the original wave is cleared. Never grant on monster turns.\n    if (!PSRDev && PSRProgressBattle && host.main && !PET && side === 'left') {\n      const loot=PSRConsumables.drops(typOf(),Hero.levelOf(PSRProgressBattle.hero.xp).level,()=>BattleRand.next());\n      for(const item of loot){\n        const elixir=Object.hasOwn(Elixirs.KINDS,item.kind),k=Gear.COLORED.includes(item.kind)?Gear.tierKey(item.kind,item.tier):item.kind;\n        if(!(elixir?Profile.addElixir(item.kind,item.tier):Profile.addConsumable(k))){note('Расходник не сохранён: проверьте хранилище или откройте новый бой.');continue;}\n        const name=elixir?Elixirs.KINDS[item.kind].name:Gear.CONSUMABLES[item.kind].name;\n        const rects=Array.from({length:item.length},(_,i)=>item.axis==='vertical'?grid[item.start+i][item.line].el.getBoundingClientRect():grid[item.line][item.start+i].el.getBoundingClientRect());\n        try{PSRDropFX.play(item,rects,bagEl,elixir?Elixirs.icon(item.kind,item.tier):itemIcon(k),name,step);}catch(e){console.warn('PSR reward presentation',e);}\n        logEvent('left','Получен расходник: '+name,'extra');\n      }\n      if(loot.length)renderBag();\n    }");
 game=game.split("Elixirs.describe(e.kind, e.tier)").join("psrElxDescribe(e.kind, e.tier)");
 game=game.split("Elixirs.describe(k, el[k].tier)").join("psrElxDescribe(k, el[k].tier)");
@@ -161,7 +163,7 @@ if(host.main&&typeof ResizeObserver==='function'&&typeof MutationObserver==='fun
   }
   fitFighterNames();
  });
- const resizeNames=new ResizeObserver(()=>fitFighterNames());
+ const resizeNames=new ResizeObserver(()=>requestAnimationFrame(fitFighterNames));
  function attachNames(){
   for(const el of document.querySelectorAll('#fighter-left > .name > .fname,#fighter-right > .name > .fname')){
    if(observedNames.has(el))continue;
@@ -226,17 +228,58 @@ arrows=replaceOnce(arrows,'  const upd = () => {',`  L.setAttribute('aria-label'
   const upd = () => {`);
 game=game.slice(0,arrowsStart)+arrows+game.slice(arrowsEnd);
 // Limit coloured mana for every wave triggered by Tide, preserving damage and faction charge.
-game=replaceOnce(game,"Один случайный цвет на поле, кроме обсидиана, целиком перекрашивается в другой случайный цвет.", "Случайный цвет, кроме обсидиана, меняется на другой. Бонус линии к мане во всех каскадах ограничен ×2.");
+game=replaceOnce(game,"Один случайный цвет на поле, кроме обсидиана, целиком перекрашивается в другой случайный цвет.", "Случайный цвет, кроме обсидиана, меняется на другой. Бонус линии до ×2. Первые 24 маны полностью, далее половина. До 40 за все каскады. Повтор после хода соперника.");
+// Port HM 2.9.7's accumulator without changing the pinned upstream.
+const combatPath=path.join(out,'js/combat.js');
+let combat=fs.readFileSync(combatPath,'utf8');
+combat=replaceOnce(combat,'  const tidePairs =',`  // One accumulator per cast. Round only cumulative totals, including across cascades.
+  function tideYield(raw) {
+    return Math.min(40, Math.min(raw, 24) + Math.floor(Math.max(0, raw - 24) / 2));
+  }
+  function tideCollector(yieldFor = tideYield) {
+    let raw = 0;
+    return (types, values, bonuses, onyx, wisp) => {
+      const weights = bonuses.map((b, i) => !b || types[i] === onyx || (wisp && values[i] < 3) ? 0 : values[i] * Math.min(2, b));
+      const total = weights.reduce((a,b) => a + b, 0);
+      if (!total) return weights;
+      const grant = yieldFor(raw + total) - yieldFor(raw);
+      raw += total;
+      // Split each wave proportionally between colours, independently of board order.
+      const sums = [0,0,0];
+      weights.forEach((n,i) => { if (n) sums[types[i]] += n; });
+      let prefix = 0;
+      const remaining = sums.map(n => {
+        const before = Math.round(prefix * grant / total);
+        prefix += n;
+        return Math.round(prefix * grant / total) - before;
+      });
+      return weights.map((n,i) => {
+        if (!n) return 0;
+        const amount = Math.min(n, remaining[types[i]]);
+        remaining[types[i]] -= amount;
+        return amount;
+      });
+    };
+  }
+  const tidePairs =`);
+combat=replaceOnce(combat,'tidePairs, hit,','tidePairs, tideYield, tideCollector, hit,');
+combat=replaceOnce(combat,'function preparedSpellAvailable(f, kind) {', "function preparedSpellAvailable(f, kind) { if(kind==='tide' && f.prepUsed?.tide)return false;");
+fs.writeFileSync(combatPath,combat);
+game=replaceOnce(game,'function showTidePicker() {', "function showTidePicker() { if(!Combat.preparedSpellAvailable(fighters.left,'tide'))return;");
+game=replaceOnce(game,'async function castTide(side, choice) {', "async function castTide(side, choice) { if(!Combat.preparedSpellAvailable(fighters[side],'tide'))return 0;");
+game=replaceOnce(game,"spendMagic(side, -1, 'tide');","(fighters[side].prepUsed ||= {}).tide = true; spendMagic(side, -1, 'tide');");
+game=replaceOnce(game,"const tip = LIVE && kind === 'tide'", "const tip = kind === 'tide' && fighters.left.prepUsed?.tide ? _t('Прилив снова доступен после хода противника.') : LIVE && kind === 'tide'");
+game=replaceOnce(game,'const bumped = new Set();', "const tide = collectTide?.(typOf(), valOf(), bon, ONYX, side === 'left' && fighters.right.ability === 'wisp'); const bumped = new Set();");
 const tideStart=game.indexOf('async function castTide(');
 const tideEnd=game.indexOf('async function castTemper(',tideStart);
 assert(tideStart>=0&&tideEnd>tideStart);
-game=game.slice(0,tideStart)+replaceOnce(game.slice(tideStart,tideEnd),'return afterSpell(side);','return afterSpell(side, true, 1, 2);')+game.slice(tideEnd);
-game=replaceOnce(game,'async function afterSpell(side, finish = true, cascadeMult = 1)','async function afterSpell(side, finish = true, cascadeMult = 1, manaCap = Infinity)');
-game=replaceOnce(game,'await resolveBoard(side, cascadeMult);','await resolveBoard(side, cascadeMult, manaCap);');
-game=replaceOnce(game,'async function resolveBoard(side, cascadeMult = 1)','async function resolveBoard(side, cascadeMult = 1, manaCap = Infinity)');
-game=replaceOnce(game,'const amount = tile.value * bon[i];','const amount = tile.value * (MAGIC_TYPES.includes(tile.type) ? Math.min(bon[i], manaCap) : bon[i]);');
+game=game.slice(0,tideStart)+replaceOnce(game.slice(tideStart,tideEnd),'return afterSpell(side);','return afterSpell(side, true, 1, Combat.tideCollector());')+game.slice(tideEnd);
+game=replaceOnce(game,'async function afterSpell(side, finish = true, cascadeMult = 1)','async function afterSpell(side, finish = true, cascadeMult = 1, collectTide = null)');
+game=replaceOnce(game,'await resolveBoard(side, cascadeMult);','await resolveBoard(side, cascadeMult, collectTide);');
+game=replaceOnce(game,'async function resolveBoard(side, cascadeMult = 1)','async function resolveBoard(side, cascadeMult = 1, collectTide = null)');
+game=replaceOnce(game,'const amount = tile.value * bon[i];','const amount = tide && tile.ti !== ONYX ? tide[i] : tile.value * bon[i];');
 game=replaceOnce(game,'if (tile.type === home) charge += amount;', 'if (tile.type === home) charge += tile.value * bon[i];');
-game=replaceOnce(game,'Ход тратится, каскады действуют как обычно.', 'Ход тратится. Бонус линии к мане ограничен ×2 во всех каскадах. Номинал камня сохраняется.');
+game=replaceOnce(game,'Ход тратится, каскады действуют как обычно.', 'Ход тратится. Бонус линии до ×2. Первые 24 маны полностью, далее половина. До 40 за все каскады. Повтор после хода соперника.');
 fs.writeFileSync(gamePath,game);
 // Keep modern viewport sizing intact and fall back only on older WebViews.
 for(const f of [path.join(out,'psr-lobby.css'),...fs.readdirSync(path.join(out,'css')).filter(n=>n.endsWith('.css')).map(n=>path.join(out,'css',n))]){

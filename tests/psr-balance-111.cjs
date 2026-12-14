@@ -32,11 +32,12 @@ for(const faction of factions)for(let level=10;level<=100;level+=10){
 }
 console.log({steps,free});
 const game=read('js/game.js');
-assert.equal(game.split('afterSpell(side, true, 1, 2)').length,2);
-assert.match(game,/await resolveBoard\(side, cascadeMult, manaCap\)/);
-const amount=game.match(/const amount = tile.value \* \(MAGIC_TYPES[^;]+;/)[0];
-const evaluate=vm.runInNewContext('(tile,bon,manaCap=Infinity)=>{const i=0;'+amount+'return amount}',{MAGIC_TYPES:['ruby','emerald','sapphire']});
-for(const type of ['ruby','emerald','sapphire','onyx'])for(const value of [1,3,5])for(const b of [1,2,3,10]){
- assert.equal(evaluate({type,value},[b]),value*b);
- assert.equal(evaluate({type,value},[b],2),value*(type==='onyx'?b:Math.min(2,b)));
+assert.equal(game.split('afterSpell(side, true, 1, Combat.tideCollector())').length,2);
+assert.ok(game.includes('await resolveBoard(side, cascadeMult, collectTide)'));
+const collect=require('../original-battle-dist/js/combat.js').tideCollector;
+const amount=game.match(/const amount = tide && tile.ti[^;]+;/)[0];
+const evaluate=vm.runInNewContext('(tile,bon,tide)=>{const i=0;'+amount+'return amount}',{ONYX:3});
+for(const ti of [0,1,2,3])for(const value of [1,3,5])for(const b of [1,2,3,10]){
+ assert.equal(evaluate({ti,value},[b]),value*b);
+ assert.equal(evaluate({ti,value},[b],collect()([ti],[value],[b],3,false)),value*(ti===3?b:Math.min(2,b)));
 }
