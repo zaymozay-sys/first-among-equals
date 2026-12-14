@@ -52,8 +52,8 @@ function PSRHuntScale(id,level,stats){
  return {...stats,hp:HuntRules.boostedHp(stats.hp,battle.pressure)};
 }
 // Elite encounters occur on every tenth level. Apply after the random roll.
-function PSRHuntCoins(coins,level,faction){
- return Math.round(coins*Factions.perk(faction,'coins')*(PSREliteAt(level)?1.2:1));
+function PSRHuntCoins(coins,level,faction,elite=PSREliteAt(level)){
+ return Math.round(coins*Factions.perk(faction,'coins')*(elite?1.2:1));
 }
 function PSRHuntPreview(id,level,won){
  const profile=PSRProgressStore.read(),hero=Hero.levelOf(profile?.xp||0).level;
@@ -144,7 +144,7 @@ function PSRProgressReward(){
   const guard=monsterId==='golem'?PSRHuntGuard(b.ticket.opponent?.id,level):0;
   const gem=guard||(Stones.valid(monster.scorp)&&Math.random()<Stones.scorpChance(1)?monster.scorp:null);
   const gemCount=guard?Stones.dropCount(Math.random()):gem?1:0;
-  materials={coins:PSRHuntCoins(drops.coins,right.lvl,b.hero.faction),resources:drops.resources,gem,gemCount};
+  materials={coins:PSRHuntCoins(drops.coins,right.lvl,b.hero.faction,!!right.elite),resources:drops.resources,gem,gemCount};
  }
  const encounter=b.ticket.mode==='monster'&&b.ticket.opponent?.id===monsterId?{id:monsterId,level:right.lvl,moves}:null;
  const knownRoutes=PSRProgressStore.routeWins();
