@@ -68,7 +68,10 @@ function PSRHuntPreview(id,level,won){
  const routes=PSRProgressStore.routeWins(),pressure=HuntRules.pressure(routes,id,level);
  const health=pressure?' · Здоровье +'+String(pressure/4).replace('.',',')+'%':'';
  const bonus=HuntRules.lineBonus(routes[id],level,Hero.MAX_LEVEL);
- return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+health+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
+ const resin=Bestiary.MONSTERS[id].drops.find(([kind])=>kind==='resin');
+ const resinInfo=resin?(Tiers.tierOfLevel(level)<=Hero.tierFor(hero)-2?' · Смола не выпадает — противник слишком слаб':' · Смола '+Number((100*resin[1]/(Balance.gameLength||1)).toFixed(1)).toLocaleString('ru-RU')+'%'):'';
+
+ return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+health+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+resinInfo+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
 }
 // Keep the original listeners, including LootCompare's save callback.
 function PSRResultLayout(overlay){
@@ -556,7 +559,7 @@ function PSRPublicSelection(q){
    card.classList.add('hunter-supply');
    const title=make('h3',{},name);
    if(id!=='punch')title.insertAdjacentHTML('afterbegin',Runes.icon(id));
-   const hint=id==='punch'?'Открывает гнездо для самоцвета':Runes.descAt(id,Hero.tierFor(level))+(id==='rune-might'?' · Одноручное оружие':'');
+   const hint=id==='punch'?'Открывает гнездо. Для установки нужна смола. Чаще всего она выпадает у Смоляного пня.':Runes.descAt(id,Hero.tierFor(level))+(id==='rune-might'?' · Одноручное оружие':'');
    card.append(title,make('p',{class:'hunter-effect'},hint),make('small',{},'В запасе · '+count),buy);
    if(buy.disabled)card.append(make('small',{class:'hunter-short'},'Не хватает '+Tiers.moneyText(price-stock.coins)));
    grid.append(card);
