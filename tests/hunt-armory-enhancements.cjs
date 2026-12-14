@@ -215,7 +215,7 @@ const {chromium} = require('playwright-core');
             return {entry, enough: !!entry && PSRProgressStore.materials().coins >= PSRTemperCost(entry).coins};
           } finally { Math.random = random; }
           function assertReward() {
-            if (!grantRewardsBase().includes('Добыча')) throw new Error('Hunt reward did not produce gear');
+            const report=grantRewardsBase(); if (!report.includes('Добыча')) throw new Error('Hunt reward did not produce gear: '+report);
           }
         });
         await page.evaluate(() => PSRHome());
