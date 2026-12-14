@@ -27,7 +27,7 @@ const candidate=make('psr',host+'\n'+shared,read('public/shared/board-surface.js
  for(const width of [1440,390,320]){
   const size=width>700?540:width-64,results=[];
   for(const [name,url] of [['hm',original],['psr',candidate]]){
-   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
+   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'no-preference'}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
    await page.evaluate(size=>document.documentElement.style.setProperty('--fixture-size',size+'px'),size);
    await page.locator('#board .tile').last().waitFor();await page.evaluate(()=>document.fonts.ready);
    const styles=await page.evaluate(()=>{
@@ -35,6 +35,12 @@ const candidate=make('psr',host+'\n'+shared,read('public/shared/board-surface.js
     return {board:pick('#board',['border-radius','overflow','background-size','filter']),frame:pick('#board',['top','left','width','height','background-size','z-index'],'::after'),tile:pick('.tile',['width','height','transition-duration','transition-timing-function']),gem:pick('.tile .gem',['width','height','margin-top','margin-left','transition-duration']),badge:pick('.tile .mult',['font-size','line-height','font-weight','color','background-color','border-radius','border-top-color']),cell:pick('.cell-bg i',['background-color','border-top-color','opacity']),corner:pick('.tile.corner-tl .mult',['right','bottom','left','top']),seams:document.querySelectorAll('.turn-glow .seam').length};
    });
    assert.deepEqual(errors,[]);if(process.env.CI){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/parity-'+name+'-'+width+'.png',clip:{x:0,y:0,width:Math.min(width,size+60),height:size+60}});}
+   if(name==='psr'){
+    await page.emulateMedia({reducedMotion:'reduce'});
+    for(const selector of ['.tile','.tile .gem']){
+     assert.equal(await page.locator(selector).first().evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+    }
+   }
    results.push(styles);await page.close();
   }
   assert.deepEqual(results[1],results[0],'HM/PSR computed board properties at '+width);
