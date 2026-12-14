@@ -51,11 +51,13 @@ function PSRHuntScale(id,level,stats){
  if(!battle?.pressure||target.id!==id||target.level!==level)return stats;
  return {...stats,hp:HuntRules.boostedHp(stats.hp,battle.pressure)};
 }
-// Elite encounters occur on every tenth level. Apply after the random roll.
-function PSRMoveIntelligence(base){
- const n=PSRProgressBattle?.pressure;
- return n?HuntRules.huntIntelligence(base,n):base;
+function PSRMonsterMind(base,bonus,n=PSRProgressBattle?.pressure||0){
+ const cap=v=>Math.max(1,Math.min(100,Math.round(v)));
+ const normal=cap(base+bonus);
+ const total=cap(HuntRules.huntIntelligence(base,n)+bonus);
+ return {total,gain:total-normal};
 }
+// Elite encounters occur on every tenth level. Apply after the random roll.
 function PSRHuntCoins(coins,level,faction,elite=PSREliteAt(level)){
  return Math.round(coins*Factions.perk(faction,'coins')*(elite?1.2:1));
 }
@@ -71,7 +73,7 @@ function PSRHuntPreview(id,level,won){
  const trial=HuntRules.trials.find(t=>t.id===id&&t.level===level);
  const routes=PSRProgressStore.routeWins(),pressure=HuntRules.pressure(routes,id,level);
  const ai=Bestiary.scaledAt(id,level,1,hero).ai;
- const extra=HuntRules.huntIntelligence(ai,pressure)-ai;
+ const extra=PSRMonsterMind(ai,Combat.intelBonus({stoneMode:true,tier:Tiers.tierOfLevel(level)}),pressure).gain;
  const intelligence=extra>0?' · Интеллект +'+extra:'';
  const health=pressure?' · Здоровье +'+String(pressure/4).replace('.',',')+'%':'';
  const bonus=HuntRules.lineBonus(routes[id],level,Hero.MAX_LEVEL);
