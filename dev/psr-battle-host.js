@@ -713,6 +713,25 @@ function PSRPublicSelection(q){
   const options=make('div',{class:'psr-options'});
   options.append(speed,size,sound,button('psr-hunt-map-open','Схема охоты',()=>openHuntMap(settings,'К настройкам')));
   content.append(options,make('p',{class:'psr-save-note'},PSRProgressStore.backupStatus()));
+  const transfer=make('div',{class:'psr-options'}),message=make('p',{class:'psr-save-note','aria-live':'polite'});
+  const download=button('psr-export-save','Скачать сохранение',()=>{
+   const json=PSRProgressStore.exportSave();
+   if(!json){message.textContent='Нет героя для экспорта или ещё идёт бой.';return;}
+   const url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=make('a',{href:url,download:'psr-hunt-save.json'});
+   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   message.textContent='Сохраните файл. Он нужен для переноса на другой сайт.';
+  });
+  const input=make('input',{type:'file',accept:'.json,application/json',id:'psr-import-file',hidden:''});
+  input.onchange=async()=>{
+   const file=input.files?.[0];if(!file)return;
+   try{
+    if(file.size>2*1024*1024||!PSRProgressStore.importSave(await file.text()))throw Error('invalid');
+    message.textContent='Герой восстановлен. Перейдите в Путь охотника.';
+   }catch{message.textContent='Не удалось загрузить файл. Импорт возможен только без существующего героя.';}
+   input.value='';
+  };
+  transfer.append(download,button('psr-import-save','Загрузить сохранение',()=>input.click()),input);
+  content.append(transfer,message);
  }
  function startMenu(){
   section('Главное меню','Выберите свой путь или изучите противников перед боем.');

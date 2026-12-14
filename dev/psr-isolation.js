@@ -112,6 +112,34 @@
  }
  if(!dev)window.addEventListener('pagehide',release);
  window.PSRProgressStore=Object.freeze({
+  // Offline-only transport. Never overwrite an existing record or import a training save.
+  exportSave(){
+   const v=readProgress();
+   if(dev||!v||busy(v))return null;
+   return JSON.stringify({format:'first-among-equals-hunt',version:1,profile:{...v,ticket:null,activeBattle:null,busyUntil:0}},null,2);
+  },
+  importSave(text){
+   if(dev||typeof text!=='string'||text.length>2*1024*1024)return false;
+   try{
+    if(!native||native.getItem(progressKey)!==null||native.getItem(backupKey)!==null)return false;
+    const data=JSON.parse(text,(k,v)=>{if(['__proto__','prototype','constructor'].includes(k))throw Error('unsafe key');return v;});
+    if(data?.format!=='first-among-equals-hunt'||data.version!==1)return false;
+    const v=data.profile;
+    if(!v||!validProgress(v)||!v.id||v.xp>Hero.totalFor(Hero.MAX_LEVEL))return false;
+    if(v.items!==undefined&&(!Array.isArray(v.items)||v.items.length>500))return false;
+    const items=cleanHuntItems(v.items,v);
+    if(items.length!==(v.items||[]).length)return false;
+    if(!huntArmory(v.armory,v,items,true))return false;
+    // Validate known structured fields before persisting the complete record.
+    for(const k of ['armory','materials','stock','routeWins','stats','challenges'])if(v[k]!=null&&(typeof v[k]!=='object'||Array.isArray(v[k])))return false;
+    cleanMaterials(v.materials);cleanStock(v.stock);cleanRouteWins(v.routeWins);
+    for(const [id,s] of Object.entries(v.stats||{})){
+     if(!Object.hasOwn(Bestiary.MONSTERS,id)||!s||typeof s!=='object'||Array.isArray(s))return false;
+     for(const k of ['wins','losses','best'])if(s[k]!=null&&(!Number.isSafeInteger(s[k])||s[k]<0))return false;
+    }
+    return writeProgress({...v,ticket:null,activeBattle:null,busyUntil:0});
+   }catch{return false;}
+  },
   backupStatus(){return !dev&&readRecord(backupKey)?(readRecord(progressKey)?'Есть локальная копия':'Используется резервная копия'):'Резервная копия отсутствует';},
   lose(battleId,id){
    const v=readProgress();
