@@ -357,7 +357,12 @@ function PSRPublicSelection(q){
  const root=make('main',{id:'psr-lobby'}),head=make('header',{class:'psr-heading'});head.append(make('h1',{},'Первый среди равных'));root.append(head);document.body.append(root);
  function button(id,label,fn){const b=make('button',{type:'button',id,class:'psr-small-action'},label);b.onclick=fn;return b;}
  const content=make('section',{id:'psr-public-content',class:'psr-panel'});root.append(content);
- function leaveHall(){document.body.classList.remove('psr-hall-view');head.hidden=false;content.classList.add('psr-panel');}
+ const views={'Герои':'herocard','Снаряжение':'forge','Таланты':'castle','Мастерская художника':'artistWorkshop','Летопись':'library','Задания':'help','Книга монстров':'best','Рейтинг':'valor','Настройки':'wiki','Выбор боя':'arena','Арена героев':'arena','Арена равных':'arena','Путь чемпиона':'castle','Главное меню':'castle'};
+ function setScene(id){
+  content.dataset.room=id;
+  document.body.style.setProperty('--psr-room','url("art/ui/bg-'+id+'.webp")');
+ }
+ function leaveHall(){setScene('hunter');document.body.classList.remove('psr-hall-view');head.hidden=false;content.classList.add('psr-panel');}
  function home(){
   document.body.classList.add('psr-hall-view');head.hidden=true;content.classList.remove('psr-panel');content.replaceChildren();
   const hall=make('section',{id:'psr-arena-hall','aria-label':'Выбор противника'}),scene=make('div',{class:'psr-approved-scene psr-public-scene'}),art=make('img',{id:'psr-approved-art',src:'art/psr/approved-hall.webp',width:'1672',height:'941',alt:'Первый среди равных — выбор противника'});
@@ -388,13 +393,15 @@ function PSRPublicSelection(q){
   const screenButton=button('psr-fullscreen','⛶ Полный экран',async()=>{await toggleFullscreen();PSRScreenLabel();});
   scene.append(art,crest,mobileTitle,hero,monster,nav,screenButton);hall.append(scene);content.append(hall);PSRScreenLabel();
  }
- function section(title,desc){leaveHall();content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home));if(desc)content.append(make('p',{},desc));}
+ function section(title,desc){leaveHall();setScene(views[title]||"castle");content.replaceChildren(make('h2',{},title),button('psr-public-back','Назад',home));if(desc)content.append(make('p',{},desc));}
+ const makeHuntPortrait=portrait;
  function portrait(faction,gender){
   const pic=make('span',{class:'hunter-portrait'});
   pic.innerHTML=Art.portrait(Factions.heroKind(faction,gender));
   return pic;
  }
  function createHunter(){
+  setScene("faction");
   const form=make('form',{id:'hunter-form'}),fields=make('div',{class:'hunter-fields'});
   const name=make('input',{id:'psr-hunt-name',maxlength:32,value:'Герой',autocomplete:'off'});
   const fac=make('select',{id:'psr-hunt-faction'}),gender=make('select',{id:'psr-hunt-gender'});
@@ -632,6 +639,8 @@ function PSRPublicSelection(q){
   const progress=make('div',{class:'hunter-goals'});
   for(const [title,n,goal,label] of goals){
    const row=make('article',{'data-earned':String(n>=goal)});
+   const medal={'Следопыт':'visit','Знаток зверей':'tactician','Гроза элиты':'elite','Мастер охоты':'flawless','Покоритель линии':'lines','Волчья хватка':'swift','Сокрушитель':'giant'}[title];
+   if(medal)row.style.setProperty('--distinction','url("art/ui/medal-'+medal+'.webp")');
    row.append(make('strong',{},(n>=goal?'✓ ':'')+title),make('small',{},label+' · '+Math.min(n,goal)+' / '+goal),
     make('progress',{'aria-label':title,value:Math.min(n,goal),max:goal}));
    progress.append(row);
@@ -752,7 +761,7 @@ function PSRPublicSelection(q){
   content.append(records);
   ids.forEach((id,i)=>{
    const row=make('article',{class:'hunt-record'});
-   row.append(make('strong',{},(i+1)+'. '+Bestiary.MONSTERS[id].name),
+   row.append(make('img',{src:Art.url('monsters/'+id),alt:'',loading:'lazy'}),make('strong',{},(i+1)+'. '+Bestiary.MONSTERS[id].name),
     make('span',{},'Станции · '+routes[id].length+' / 100 · Высший уровень '+Math.max(...routes[id])+' · Рекорд ходов '+(profile?.stats?.[id]?.best||'—')));
    row.append(make('progress',{value:routes[id].length,max:100,'aria-label':Bestiary.MONSTERS[id].name}),routeButton(id,routes[id]));
    records.append(row);
@@ -792,9 +801,16 @@ function PSRPublicSelection(q){
  if(info.level>=PSRUnlock.runes)actions.append(button('psr-hunt-workshop','Мастерская художника',()=>workshop()));
  const routes=PSRProgressStore.routeWins();
  const honor=HuntRules.unlocked(routes).includes(v.title)?' · '+v.title:'';
- content.append(make('p',{id:'psr-hunt-progress'},v.name+honor+' · уровень '+info.level+' · опыт '+(info.level>=Hero.MAX_LEVEL?'максимум':info.into+' / '+info.need)+' · победы '+v.wins),
-  make('p',{id:'psr-hunt-stock'},'Расходники в сумке: '+[...Object.values(stock.elixirs),...Object.values(stock.backpack)].reduce((a,n)=>a+n,0)),actions);
-
+ const summary=make('div',{class:'hunt-banner'});
+ const details=make('div',{id:'psr-hunt-progress'});
+ const xp=make('progress',{max:info.level>=Hero.MAX_LEVEL?1:info.need,value:info.level>=Hero.MAX_LEVEL?1:info.into,'aria-label':'Опыт героя'});
+ details.append(make('strong',{},v.name+honor),make('span',{},'Уровень '+info.level+' · Победы '+v.wins),xp,
+  make('small',{},'Опыт '+(info.level>=Hero.MAX_LEVEL?'максимум':info.into+' / '+info.need)));
+ const stockCount=[...Object.values(stock.elixirs),...Object.values(stock.backpack)].reduce((a,n)=>a+n,0);
+ const resources=make('div',{id:'psr-hunt-stock'});
+ resources.append(make('span',{},'Расходники в сумке: '+stockCount),make('span',{},'Снаряжение '+(v.items?.length||0)+' / 500'));
+ summary.append(makeHuntPortrait(v.faction,v.gender),details,resources);
+ content.append(summary,actions);
  const gallery=make('section',{class:'psr-hunt-gallery','aria-labelledby':'psr-gallery-title'});
  const title=make('h3',{id:'psr-gallery-title'},'Выбор монстра');
  const feature=make('dialog',{class:'psr-hunt-feature','aria-labelledby':'psr-encounter-name'});
@@ -854,7 +870,9 @@ function PSRPublicSelection(q){
   threat.classList.toggle('above-hero',difference>0);
   portrait.innerHTML=Art.hasMonster(picked)?Art.monster(picked,tier.color):'';
   threat.textContent=difference>0?'На '+difference+' ур. выше героя':difference<0?'На '+(-difference)+' ур. ниже героя':'На одном уровне с героем';
-  threat.textContent+=' · '+PSRHuntPreview(picked,target,PSRProgressStore.routeWins()[picked]?.includes(target));
+  const parts=PSRHuntPreview(picked,target,PSRProgressStore.routeWins()[picked]?.includes(target)).split(' · ');
+  const risk=make('strong',{},threat.textContent);
+  threat.replaceChildren(risk,...parts.map(t=>make('span',{},t)));
  }
  function pick(id){
   picked=id;
