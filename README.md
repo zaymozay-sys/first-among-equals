@@ -1,4 +1,4 @@
-# Первый среди равных 1.1.1
+# Первый среди равных 1.1.2
 
 [GitHub Releases](https://github.com/zaymozay-sys/first-among-equals/releases) · [История версий](CHANGELOG.md) · [План](docs/roadmap.md)
 
