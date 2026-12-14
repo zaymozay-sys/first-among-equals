@@ -85,3 +85,7 @@ assert.equal(s.resetTalents(hero,5,300),false);
 assert.equal(reload().materials().coins,21);
 assert.deepEqual(structuredClone(reload().read().armory),{talents:{},favoriteItems:['hunt-0']});
 console.log('Respec, insufficient funds, stale revision, replay and battle locks passed');
+for(const [n,bonus] of [[0,0],[8,0],[9,1],[22,2],[44,5],[66,7],[88,10],[99,10]]){
+ assert.equal(rules.huntIntelligence(12,n),12+bonus);
+ assert.equal(rules.huntIntelligence(98,n),Math.min(100,98+bonus));
+}

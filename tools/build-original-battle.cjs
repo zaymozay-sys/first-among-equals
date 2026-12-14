@@ -280,6 +280,21 @@ game=replaceOnce(game,'async function resolveBoard(side, cascadeMult = 1)','asyn
 game=replaceOnce(game,'const amount = tile.value * bon[i];','const amount = tide && tile.ti !== ONYX ? tide[i] : tile.value * bon[i];');
 game=replaceOnce(game,'if (tile.type === home) charge += amount;', 'if (tile.type === home) charge += tile.value * bon[i];');
 game=replaceOnce(game,'Ход тратится, каскады действуют как обычно.', 'Ход тратится. Бонус линии до ×2. Первые 24 маны полностью, далее половина. До 40 за все каскады. Повтор после хода соперника.');
+// Only tutorial logic should see hunt wins. HM profile wins also grant starter gear.
+const tutorialStart=game.indexOf('const softStart =');
+const tutorialEnd=game.indexOf('\n',game.indexOf('const softLevel ='));
+const tutorial=game.slice(tutorialStart,tutorialEnd);
+assert.equal(tutorial.split('Profile.data.wins').length,4);
+game=game.slice(0,tutorialStart)+tutorial.replaceAll('Profile.data.wins','(PSRProgressBattle?.hero?.wins ?? Profile.data.wins)')+game.slice(tutorialEnd);
+// Apply only to enemy move selection, never to the combat level.
+game=replaceOnce(game,'softLevel(f.level) + Combat.intelBonus(f)', 'PSRMonsterMind(softLevel(f.level),Combat.intelBonus(f)).total');
+const familyRow='row(_t("Семейство"), mon.family);';
+game=replaceOnce(game,familyRow,`if(!f.shadowHero && !PET && host.main){
+      const mind=PSRMonsterMind(softLevel(f.level),Combat.intelBonus(f));
+      row('Интеллект',mind.total+' / 100');
+      if(mind.gain)rows.push('<p class="psr-intel-note">В том числе +'+mind.gain+' за победы на этом уровне.</p>');
+    }
+    `+familyRow);
 fs.writeFileSync(gamePath,game);
 // Keep modern viewport sizing intact and fall back only on older WebViews.
 for(const f of [path.join(out,'psr-lobby.css'),...fs.readdirSync(path.join(out,'css')).filter(n=>n.endsWith('.css')).map(n=>path.join(out,'css',n))]){

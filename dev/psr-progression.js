@@ -54,6 +54,10 @@ const HuntRules=(()=>{
   return Math.min(88,Object.values(routes).filter(wins=>wins.includes(level)).length);
  }
  function boostedHp(hp,n){return Math.round(hp*(400+n)/400);}
- return {pressure,boostedHp,canFight,nextLevel,xp,challenges,lineBonus,achievements,unlocked,trials};
+ function huntIntelligence(base,n=0){
+  const bonus=Math.floor(Math.min(88,Math.max(0,n))*10/88);
+  return Math.min(100,base+bonus);
+ }
+ return {pressure,boostedHp,huntIntelligence,canFight,nextLevel,xp,challenges,lineBonus,achievements,unlocked,trials};
 })();
 if(typeof module!=='undefined')module.exports=HuntRules;
