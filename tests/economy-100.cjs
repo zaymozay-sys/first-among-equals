@@ -32,6 +32,7 @@ for(let l=1;l<=100;l++){
   assert.equal(ctx.PSRHuntGuard('guard-'+tier,l),l>=20?tier:0);
   const base=Bestiary.coinsAt('wolf',tier,l);
   const coins=n=>ctx.PSRHuntCoins(n,l,faction);
+  assert.equal(ctx.PSRHuntCoins(100,l,faction,false),Math.round(100*Factions.perk(faction,"coins")));
   let gross=0,count=0;
   for(let i=0;i<1000;i++){
    const drop=ctx.PSRHuntGearRoll(hero,i,rand);
