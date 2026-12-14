@@ -52,6 +52,10 @@ function PSRHuntScale(id,level,stats){
  return {...stats,hp:HuntRules.boostedHp(stats.hp,battle.pressure)};
 }
 // Elite encounters occur on every tenth level. Apply after the random roll.
+function PSRMoveIntelligence(base){
+ const n=PSRProgressBattle?.pressure;
+ return n?HuntRules.huntIntelligence(base,n):base;
+}
 function PSRHuntCoins(coins,level,faction,elite=PSREliteAt(level)){
  return Math.round(coins*Factions.perk(faction,'coins')*(elite?1.2:1));
 }
@@ -66,12 +70,15 @@ function PSRHuntPreview(id,level,won){
  const difficulty=effect?'★ Элита (+20% монет) · '+effect.name+' — '+effect.desc:level>hero+2?'Высокий риск':level<hero-2?'Легко':'По силам';
  const trial=HuntRules.trials.find(t=>t.id===id&&t.level===level);
  const routes=PSRProgressStore.routeWins(),pressure=HuntRules.pressure(routes,id,level);
+ const ai=Bestiary.scaledAt(id,level,1,hero).ai;
+ const extra=HuntRules.huntIntelligence(ai,pressure)-ai;
+ const intelligence=extra>0?' · Интеллект +'+extra:'';
  const health=pressure?' · Здоровье +'+String(pressure/4).replace('.',',')+'%':'';
  const bonus=HuntRules.lineBonus(routes[id],level,Hero.MAX_LEVEL);
  const resin=Bestiary.MONSTERS[id].drops.find(([kind])=>kind==='resin');
  const resinInfo=resin?(Tiers.tierOfLevel(level)<=Hero.tierFor(hero)-2?' · Смола не выпадает — противник слишком слаб':' · Смола '+Number((100*resin[1]/(Balance.gameLength||1)).toFixed(1)).toLocaleString('ru-RU')+'%'):'';
 
- return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+health+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+resinInfo+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
+ return (trial&&!won?'Звание «'+trial.title+'» · ':'')+difficulty+health+intelligence+' · Опыт до '+xp+' · '+coins(.8)+' – '+coins(1.2)+resinInfo+(profile?.items?.length>=500?' · Инвентарь полон (500/500) · Предметы не выпадают':' · Шанс предмета '+Math.round(PSRGearChance(profile)*100)+' %')+(won?'':' · Первая победа +'+Tiers.moneyText(PSRFirstBonus(level)))+(bonus?' · За всю линию +'+Tiers.moneyText(bonus):'');
 }
 // Keep the original listeners, including LootCompare's save callback.
 function PSRResultLayout(overlay){
