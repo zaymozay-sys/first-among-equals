@@ -2,6 +2,10 @@
 // Pure transaction for the hunt armory, using the pinned original HM rules.
 // The caller must supply the owned item, trusted inventory and approved unlock configuration.
 // The same quote is used by the item card and the transaction.
+function PSRRunePrice(tier,faction){
+ const base=Math.min(140*Tiers.PRICE_MULT[tier-1],8*Bestiary.coinsAt('wolf',tier,tier*10-5));
+ return Math.round(base*Factions.perk(faction,'shop'));
+}
 function PSRTemperCost(entry){
  const step=Gear.temperCost(entry);
  if(!step||!step.coins)return step;
@@ -44,7 +48,7 @@ module.exports = function applyHuntEnhancement({entry, hero, stock, action, unlo
    if(!Object.hasOwn(Runes.CATALOG,old)||!credit(next.runes,old)||!Runes.remove(item,slot))return fail('rune-remove');
   }else{
    if(!old||!Runes.improves(old,Runes.rankOf(item,slot),rank))return fail('rune-rank');
-   const price=Math.round(140*Tiers.PRICE_MULT[rank-1]*Factions.perk(hero.faction,'shop'));
+   const price=PSRRunePrice(rank,hero.faction);
    if(!pay(price)||!Runes.upgrade(item,slot,rank))return fail('rune-cost');
   }
  }else if(['drill','gem-insert','gem-remove','cut'].includes(action.kind)){
