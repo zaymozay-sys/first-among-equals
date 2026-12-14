@@ -19,6 +19,9 @@ if(!Object.hasOwn) Object.defineProperty(Object,'hasOwn',{value:(obj,k)=>Object.
 </script>`);
 html=html.replace(/<link rel="manifest"[^>]*>/,'').replace(/<script src="js\/(?:update|devjump)\.js[^"]*"><\/script>/g,'');
 html=replaceOnce(html,'<title>Хрупкий мир — три в ряд</title>','<title>Первый среди равных</title>');
+html=html.replace(/<link rel="icon"[^>]*>/g,'').replace(/<link rel="apple-touch-icon"[^>]*>/g,'');
+html=html.replace('</head>','<link rel="icon" type="image/webp" sizes="32x32" href="psr-favicon.webp"></head>');
+fs.copyFileSync(path.join(root,'dev/psr-favicon.webp'),path.join(out,'psr-favicon.webp'));
 html=replaceOnce(html,'<body class="mode-map">','<body class="mode-map psr-original-battle">\n'+fs.readFileSync(path.join(root,'dev/psr-loading.html'),'utf8')+'\n<script>'+fs.readFileSync(path.join(root,'dev/psr-loading.js'),'utf8')+'</script>');
 html=replaceOnce(html,viewportTag,viewportTag+'\n<style>'+fs.readFileSync(path.join(root,'dev/psr-loading.css'),'utf8')+'</style>');
 html=html.replace('</head>','<link rel="stylesheet" href="psr-lobby.css"><link rel="stylesheet" href="psr-drop-fx.css"><style>body.psr-original-battle #map-view,body.psr-original-battle #splash{display:none!important}</style></head>');

@@ -54,6 +54,14 @@ const url=dir=>require('node:url').pathToFileURL(require('node:path').resolve(di
     return PSRProgressStore.equipment()[0].uid;
    });
    assert.match(await page.textContent('.fit-grid'),/Было.*Станет/);
+   const chip=page.locator('.result-panel .loot-chip[data-uid="'+uid+'"]');
+   await chip.waitFor({state:'visible'});
+   assert.ok(await chip.locator('img,svg').count(),'reward art');
+   await chip.click();
+   await page.waitForSelector('.item-info-back .ic-nums');
+   await page.click('.item-info-back [data-act="close"]');
+   assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'psr-favicon.webp');
+   assert.equal(await page.evaluate(async()=>{const img=new Image();img.src=document.querySelector('link[rel="icon"]').href;await img.decode();return img.naturalWidth;}),32);
    assert.equal(await page.evaluate(()=>Profile.gear().main),null);
    await page.click('.rw-more-btn');
    await page.waitForSelector('.rw-more .result-summary');

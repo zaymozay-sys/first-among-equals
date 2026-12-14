@@ -175,7 +175,10 @@ function PSRProgressReward(){
  if(to>level)lines.push('<b class="lvlup">Новый уровень: '+to+'</b>');
  lines.push(reward('Зачётных побед:',next.wins));
  if(!PSRDev&&b.hero.items?.length>=500)lines.push('Инвентарь полон · Предметы не выпадают');
- if(it)lines.push('<b>Добыча: </b>'+it.name+' ('+Tiers.get(it.tier).name+')');
+ if(it){
+  const label=it.name+' ('+Tiers.get(it.tier).name+')',safe=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  lines.push('<span class="psr-reward-row"><b>Добыча:</b><button type="button" class="loot-chip item r-'+it.rarity+'" data-uid="'+safe(loot.uid)+'" title="'+safe(label)+'" aria-label="'+safe(label)+'" style="--t:'+Tiers.get(it.tier).color+'">'+itemIcon(it.type,'',it.id)+'</button></span>');
+ }
  if(materials){
   lines.push(reward('Монеты:',MonsterArt.moneyHtml(materials.coins)));
   if(materials.gem)lines.push('Самоцвет: '+Stones.name(materials.gem)+' ×'+materials.gemCount);
