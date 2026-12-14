@@ -225,6 +225,18 @@ arrows=replaceOnce(arrows,'  const upd = () => {',`  L.setAttribute('aria-label'
   R.setAttribute('aria-label','Эликсиры и свитки вправо');
   const upd = () => {`);
 game=game.slice(0,arrowsStart)+arrows+game.slice(arrowsEnd);
+// Limit coloured mana for every wave triggered by Tide, preserving damage and faction charge.
+game=replaceOnce(game,"Один случайный цвет на поле, кроме обсидиана, целиком перекрашивается в другой случайный цвет.", "Случайный цвет, кроме обсидиана, меняется на другой. Бонус линии к мане во всех каскадах ограничен ×2.");
+const tideStart=game.indexOf('async function castTide(');
+const tideEnd=game.indexOf('async function castTemper(',tideStart);
+assert(tideStart>=0&&tideEnd>tideStart);
+game=game.slice(0,tideStart)+replaceOnce(game.slice(tideStart,tideEnd),'return afterSpell(side);','return afterSpell(side, true, 1, 2);')+game.slice(tideEnd);
+game=replaceOnce(game,'async function afterSpell(side, finish = true, cascadeMult = 1)','async function afterSpell(side, finish = true, cascadeMult = 1, manaCap = Infinity)');
+game=replaceOnce(game,'await resolveBoard(side, cascadeMult);','await resolveBoard(side, cascadeMult, manaCap);');
+game=replaceOnce(game,'async function resolveBoard(side, cascadeMult = 1)','async function resolveBoard(side, cascadeMult = 1, manaCap = Infinity)');
+game=replaceOnce(game,'const amount = tile.value * bon[i];','const amount = tile.value * (MAGIC_TYPES.includes(tile.type) ? Math.min(bon[i], manaCap) : bon[i]);');
+game=replaceOnce(game,'if (tile.type === home) charge += amount;', 'if (tile.type === home) charge += tile.value * bon[i];');
+game=replaceOnce(game,'Ход тратится, каскады действуют как обычно.', 'Ход тратится. Бонус линии к мане ограничен ×2 во всех каскадах. Номинал камня сохраняется.');
 fs.writeFileSync(gamePath,game);
 // Keep modern viewport sizing intact and fall back only on older WebViews.
 for(const f of [path.join(out,'psr-lobby.css'),...fs.readdirSync(path.join(out,'css')).filter(n=>n.endsWith('.css')).map(n=>path.join(out,'css',n))]){

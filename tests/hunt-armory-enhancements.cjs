@@ -80,7 +80,9 @@ const {chromium} = require('playwright-core');
       await card.locator('[data-rune-insert=rune-vitality]').click();
       await card.locator('[data-gem=drill]').click();
       await card.locator('[data-gem-insert="4"]').click();
+      const expectedCoins=await page.evaluate(()=>PSRProgressStore.materials().coins-PSRTemperCost(PSRProgressStore.armory().items[0]).coins);
       await card.locator('[data-psr-forge=temper]').click();
+      assert.equal(await page.evaluate(()=>PSRProgressStore.materials().coins),expectedCoins);
       await card.locator('[data-psr-forge="cut:5"]').click();
       await card.locator('[data-psr-forge=tier]').click();
       await card.locator('[data-ic=equip]').click();
@@ -210,7 +212,7 @@ const {chromium} = require('playwright-core');
             Math.random = () => 0;
             assertReward();
             const state = PSRProgressStore.armory(), entry = state.items[0];
-            return {entry, enough: !!entry && PSRProgressStore.materials().coins >= Gear.temperCost(entry).coins};
+            return {entry, enough: !!entry && PSRProgressStore.materials().coins >= PSRTemperCost(entry).coins};
           } finally { Math.random = random; }
           function assertReward() {
             if (!grantRewardsBase().includes('Добыча')) throw new Error('Hunt reward did not produce gear');

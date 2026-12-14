@@ -220,7 +220,7 @@ function PSRHuntWorkshopPrice(id,level,faction){
 function PSRHuntForgeControls(entry){
  if(!entry||!PSRArmorySession||!Inventory.inArmory||PSRProgressBattle)return '';
  const level=Profile.level(),stock=PSRProgressStore.materials();
- const temper=Gear.temperCost(entry);
+ const temper=PSRTemperCost(entry);
  const upgrade=entry.tier<Tiers.MAX&&Hero.canWear(entry.tier+1,level)&&Gear.upgradeCost(entry);
  const rows=[];
  const button=(kind,label,disabled)=>`<button type="button" data-psr-forge="${kind}" ${disabled?'disabled':''}>${label}</button>`;

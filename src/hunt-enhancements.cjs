@@ -1,7 +1,14 @@
 'use strict';
 // Pure transaction for the hunt armory, using the pinned original HM rules.
 // The caller must supply the owned item, trusted inventory and approved unlock configuration.
-// No browser storage, live Profile writes, free catalogue items or new economic prices.
+// The same quote is used by the item card and the transaction.
+function PSRTemperCost(entry){
+ const step=Gear.temperCost(entry);
+ if(!step||!step.coins)return step;
+ const reference=Bestiary.coinsAt('wolf',entry.tier,entry.tier*10-5);
+ const cap=Math.ceil(reference*[1,2,3,5,8][step.plus-1]);
+ return {...step,coins:Math.min(step.coins,cap)};
+}
 module.exports = function applyHuntEnhancement({entry, hero, stock, action, unlock}) {
  const fail=reason=>({ok:false,reason});
  const clone=x=>JSON.parse(JSON.stringify(x));
@@ -19,7 +26,7 @@ module.exports = function applyHuntEnhancement({entry, hero, stock, action, unlo
  const pay=n=>{if(!integer(n)||next.coins<n)return false;next.coins-=n;return true;};
  const rank=Hero.tierFor(hero.level),slot=action.slot;
  if(action.kind==='temper'){
-  const cost=Gear.temperCost(item);if(!cost||!pay(cost.coins))return fail('temper-cost-or-limit');item.plus=cost.plus;
+  const cost=PSRTemperCost(item);if(!cost||!pay(cost.coins))return fail('temper-cost-or-limit');item.plus=cost.plus;
  }else if(action.kind==='tier'){
   if(item.tier>=Tiers.MAX||!Hero.canWear(item.tier+1,hero.level))return fail('tier-level-or-limit');
   const cost=Gear.upgradeCost(item,action.choice);

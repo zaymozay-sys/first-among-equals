@@ -1,0 +1,30 @@
+name: PSR balance candidate QA
+on:
+  push:
+    branches: [test/balance-111]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: f0856afb33fdc06596e7a9174c5725818c4c2168
+          path: upstream-hm
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install Pillow==11.3.0
+      - run: npm install --no-save --package-lock=false playwright-core@1.51.1
+      - run: node tools/build-original-battle.cjs upstream-hm
+      - run: node tests/psr-balance-111.cjs upstream-hm
+      - run: node tests/hunt-armory-enhancements.cjs
