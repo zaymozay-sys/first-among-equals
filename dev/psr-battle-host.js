@@ -535,6 +535,15 @@ function PSRPublicSelection(q){
    }
   }
   query.oninput=filter.onchange=sort.onchange=render;
+  const ids=PSRProgressStore.duplicateIds();
+  if(ids.length){
+   const clear=button('psr-clear-duplicates','Убрать повторы · '+ids.length,()=>{
+    if(!window.confirm('Удалить лишние копии без возврата и компенсации? Количество — '+ids.length+'. По одному экземпляру каждого вида и цвета останется. Избранное, надетое, комплекты и улучшения сохранятся.'))return;
+    if(!PSRProgressStore.discardDuplicates(state.heroId,state.revision,ids))window.alert('Состав сумки изменился или сохранение недоступно. Проверьте вещи ещё раз.');
+    equipment();
+   });
+   content.append(clear);
+  }
   content.append(controls,count,list,dialog);render();
  }
  function workshop(message=''){
