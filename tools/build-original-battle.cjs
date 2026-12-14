@@ -283,6 +283,15 @@ game=replaceOnce(game,'async function resolveBoard(side, cascadeMult = 1)','asyn
 game=replaceOnce(game,'const amount = tile.value * bon[i];','const amount = tide && tile.ti !== ONYX ? tide[i] : tile.value * bon[i];');
 game=replaceOnce(game,'if (tile.type === home) charge += amount;', 'if (tile.type === home) charge += tile.value * bon[i];');
 game=replaceOnce(game,'Ход тратится, каскады действуют как обычно.', 'Ход тратится. Бонус линии до ×2. Первые 24 маны полностью, далее половина. До 40 за все каскады. Повтор после хода соперника.');
+// Apply the same visible-turn safety as the HM maintenance branch, without changing the pinned upstream.
+const restrictedEnginePath=path.join(out,'js/engine.js');
+let restrictedEngine=fs.readFileSync(restrictedEnginePath,'utf8');
+restrictedEngine=replaceOnce(restrictedEngine,"  const hasMoves = (typ) => legalMoves(typ, true).length > 0;","  const hasMoves = (typ) => legalMoves(typ, true).length > 0;\n\n"+fs.readFileSync(path.join(root,'dev/restriction-engine.inc'),'utf8'));
+restrictedEngine=replaceOnce(restrictedEngine,"resolve, legalMoves, hasMoves, fourPlusMoves","resolve, legalMoves, hasMoves, restrictionRepair, fourPlusMoves");
+fs.writeFileSync(restrictedEnginePath,restrictedEngine);
+game=replaceOnce(game,"function veil(count) {",fs.readFileSync(path.join(root,'dev/restriction-game.inc'),'utf8')+"function veil(count) {");
+game=replaceOnce(game,"function startTurnTimer() {\n  stopTurnTimer();","function startTurnTimer() {\n  if (turnSide === 'left' && !over) protectRestrictedTurn('left');\n  stopTurnTimer();");
+game=replaceOnce(game,"    await enemyUseItems();\n\n    const f = fighters.right;","    await enemyUseItems();\n    protectRestrictedTurn('right');\n\n    const f = fighters.right;");
 fs.writeFileSync(gamePath,game);
 // Keep modern viewport sizing intact and fall back only on older WebViews.
 for(const f of [path.join(out,'psr-lobby.css'),...fs.readdirSync(path.join(out,'css')).filter(n=>n.endsWith('.css')).map(n=>path.join(out,'css',n))]){
