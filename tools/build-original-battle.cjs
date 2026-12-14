@@ -64,6 +64,8 @@ fs.writeFileSync(path.join(out,'version.json'),JSON.stringify({v:version,date:re
  // PSR-only legacy screen adaptation after verifying the original source hashes.
 const invPath=path.join(out,'js/inventory.js'),screensPath=path.join(out,'js/screens.js');
 let inv=fs.readFileSync(invPath,'utf8'),screens=fs.readFileSync(screensPath,'utf8');
+inv=replaceOnce(inv,"Math.round(140 * Tiers.PRICE_MULT[heroRank - 1] * Factions.perk(Profile.data.faction, 'shop'))","PSRRunePrice(heroRank,Profile.data.faction)");
+inv=replaceOnce(inv,"Math.round(140 * Tiers.PRICE_MULT[rk - 1] * Factions.perk(Profile.data.faction, 'shop'))","PSRRunePrice(rk,Profile.data.faction)");
 inv=replaceOnce(inv,",['repair',_t(\"Нужен ремонт\")]",'');
 inv=replaceOnce(inv,"const durability=document.createElement('small'); durability.textContent=_t(\"Прочность {0}/{1}\",[item.dur,item.maxDur]); if(item.dur<item.maxDur) durability.className='stash-wear'; info.append(durability);",'/* PSR: no equipment durability */');
 screens=replaceOnce(screens,"const forgeOpen = (id) => { const t =", "const forgeOpen = (id) => { if (id === 'repair') return false; const t =");
@@ -161,7 +163,7 @@ if(host.main&&typeof ResizeObserver==='function'&&typeof MutationObserver==='fun
   }
   fitFighterNames();
  });
- const resizeNames=new ResizeObserver(()=>fitFighterNames());
+ const resizeNames=new ResizeObserver(()=>requestAnimationFrame(fitFighterNames));
  function attachNames(){
   for(const el of document.querySelectorAll('#fighter-left > .name > .fname,#fighter-right > .name > .fname')){
    if(observedNames.has(el))continue;
