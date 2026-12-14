@@ -39,6 +39,8 @@ const {chromium}=require('playwright-core');
   await p.addInitScript(()=>{window.testStorage=window.localStorage;});
   await p.goto('http://127.0.0.1:'+server.address().port+'/index.html');
   await p.click('#arena-monster');await p.click('#psr-hunt-create');
+  assert.match(await p.evaluate(()=>PSRHuntPreview('pinestump',1,false)),/Смола 78%/);
+  assert.doesNotMatch(await p.evaluate(()=>PSRHuntPreview('wolf',1,false)),/Смола/);
   assert.deepEqual(await p.evaluate(()=>['human','dwarf','elf','lizard'].map(faction=>{
    const roll=(wins,items)=>!!PSRHuntGearRoll({xp:0,faction,wins,items},'fixture',()=>.99);
    return [roll(6,[]),roll(7,[]),roll(7,[{}]),roll(8,[]),PSRGearChance({items:Array(500)}),PSRGearChance({items:Array(499)})>0];
