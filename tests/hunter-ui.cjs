@@ -29,6 +29,22 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('origin
     v.armory={favoriteItems:['hunt-shield'],talents:{defense:1}};
     fixtureStorage.setItem('first-among-equals:preview-original:hunt:v1',JSON.stringify(v));
    });
+   if(width===320){
+    const result=await p.evaluate(()=>{
+     const key='first-among-equals:preview-original:hunt:v1',v=PSRProgressStore.read(),original=JSON.stringify(v);
+     try{
+      for(let i=0;i<498;i++)v.items.push({uid:'hunt-copy-'+i,id:'guard-shield',tier:1});
+      v.items[3].plus=1;v.items[4].gems=[0];v.items[5].runes=['rune-vitality'];
+      v.armory.loadout={off:'hunt-copy-4'};
+      v.armory.equipmentPresets=[{name:'Тест',slots:{off:'hunt-copy-5'}}];
+      fixtureStorage.setItem(key,JSON.stringify(v));
+      const s=PSRProgressStore,a=s.armory(),ids=s.duplicateIds();
+      const discard=(rev,list)=>s.discardDuplicates(a.heroId,rev,list);
+      return [ids.length,discard(a.revision+1,ids),discard(a.revision,['hunt-shield']),discard(a.revision,ids),discard(a.revision,ids),s.armory().items.map(i=>i.uid)];
+     }finally{fixtureStorage.setItem(key,original);}
+    });
+    assert.deepEqual(result,[492,false,false,true,false,['hunt-helmet','hunt-shield',...Array.from({length:6},(_,i)=>'hunt-copy-'+i)]]);
+   }
    await p.click('#psr-public-back');await p.click('#psr-nav-hero');await fits();
    for(const i of [0,1,2]){
     await p.click('#hunter-stats-'+i);
