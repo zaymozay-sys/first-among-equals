@@ -27,7 +27,7 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: 97df67b4a98a0170c672e8c82318f0c7a3160fea
+          ref: 45050a8242cea95eea696123231ef0b0d6743bd8
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -59,6 +59,8 @@ jobs:
       - run: node tests/hunt-armory-enhancements.cjs
         working-directory: original-preview-source
       - run: node tests/hunt-296.cjs
+        working-directory: original-preview-source
+      - run: node tests/psr-balance-111.cjs ../upstream-hm
         working-directory: original-preview-source
       - run: node tests/line-reward.cjs
         working-directory: original-preview-source
