@@ -59,6 +59,7 @@ const path = require('node:path');
      worn:Object.values(left.gear).filter(Boolean).map(e=>[e.uid,e.plus]).sort()};
    });
    assert.equal(state.id,id);
+   assert.deepEqual(await p.evaluate(()=>[PSRMoveIntelligence(30),PSRMoveIntelligence(96)]),[40,100]);
    assert.ok(preview.includes('Здоровье +22%'),preview);
    assert.equal(state.base,state.expected);
    assert.ok(state.elite&&preview.includes(state.effect),preview);
