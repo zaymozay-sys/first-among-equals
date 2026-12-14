@@ -27,7 +27,7 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: 533261f624025a7b387257a9ce61637d62a1de96
+          ref: 8950ca28a62179ce1ffac80c93ce4ccd90515a79
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -43,6 +43,8 @@ jobs:
       - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
       - run: node tools/check-version.cjs original-preview-source
       - run: node tests/visible-turn.cjs
+        working-directory: original-preview-source
+      - run: node tests/save-transfer.cjs
         working-directory: original-preview-source
       - run: node tests/phone-fit.cjs
         working-directory: original-preview-source
