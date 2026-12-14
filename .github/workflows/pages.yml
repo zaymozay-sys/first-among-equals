@@ -27,7 +27,7 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: 8950ca28a62179ce1ffac80c93ce4ccd90515a79
+          ref: 827ce39c6642646b85d1c09b4ae9bb0bc9c9785b
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -76,7 +76,7 @@ jobs:
           mkdir -p preview-dist/preview-original
           mv legacy-dist preview-dist/legacy
           cp -a original-preview-source/original-battle-dist/. preview-dist/
-          sha256sum preview-dist/version.json preview-dist/js/version.js preview-dist/js/tips.js preview-dist/psr-lobby.css preview-dist/js/inventory.js preview-dist/js/loot-compare.js preview-dist/css/loot-compare.css preview-dist/js/game.js preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js preview-dist/psr-progression.js preview-dist/psr-isolation.js | sed 's@preview-dist/@@' > live.sha256
+          sha256sum preview-dist/version.json preview-dist/js/version.js preview-dist/js/tips.js preview-dist/psr-lobby.css preview-dist/js/inventory.js preview-dist/js/loot-compare.js preview-dist/css/loot-compare.css preview-dist/js/game.js preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js preview-dist/psr-progression.js preview-dist/psr-isolation.js preview-dist/psr-favicon.webp | sed 's@preview-dist/@@' > live.sha256
           cp -a original-preview-source/original-battle-dist/. preview-dist/preview-original/
       - uses: actions/upload-artifact@v4
         with:
@@ -129,7 +129,7 @@ jobs:
           mkdir -p js css
           for i in {1..12}; do
             ok=1
-            for file in version.json js/version.js js/tips.js psr-lobby.css js/inventory.js js/loot-compare.js css/loot-compare.css js/game.js index.html psr-battle-host.js psr-hunt-map.js psr-progression.js psr-isolation.js; do
+            for file in version.json js/version.js js/tips.js psr-lobby.css js/inventory.js js/loot-compare.js css/loot-compare.css js/game.js index.html psr-battle-host.js psr-hunt-map.js psr-progression.js psr-isolation.js psr-favicon.webp; do
               route="$file"
               if [ "$file" = index.html ]; then route=""; fi
               curl --fail --silent --show-error --location --max-time 15 "${URL%/}/$route?check=$GITHUB_SHA-$i" -o "$file" || ok=0
