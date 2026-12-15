@@ -47,3 +47,16 @@ jobs:
           chmod -R a+rX "$tmp"
           sudo -u psr_api env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/integration.cjs" psr
           sudo -u hm_api env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/integration.cjs" hm
+          cp ops/psr/{README.md,*.service,preflight.sh} "$tmp/"
+          rm "$tmp/integration.cjs"
+          find "$tmp/accounts" -type f ! -name login.cjs ! -name api.cjs ! -name cloud.cjs ! -name mail.cjs -delete
+          sudo env PATH="$PATH" bash "$tmp/preflight.sh"
+          tar -C "$tmp" -czf wip-api.tar.gz .
+          sha256sum wip-api.tar.gz > wip-api.sha256
+          sha256sum -c wip-api.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wip-api
+          path: |
+            wip-api.tar.gz
+            wip-api.sha256

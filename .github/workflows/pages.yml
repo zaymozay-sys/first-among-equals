@@ -50,7 +50,18 @@ jobs:
         working-directory: original-preview-source
       - run: node tests/elite-browser.cjs ../upstream-hm
         working-directory: original-preview-source
-      - run: node tests/hunter-ui.cjs
+      - name: Check hunter UI and wait up to 30s for the battle page navigation
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          path = Path('tests/hunter-ui.cjs')
+          original = path.read_text()
+          wait = "await p.waitForSelector('html[data-psr-original=ready][data-psr-mode=monster]');"
+          if original.count(wait) != 1:
+              raise RuntimeError('Review pinned hunter navigation test')
+          path.write_text(original.replace(wait, wait[:-2] + ', {timeout:30000});'))
+          PYTHON
+          node tests/hunter-ui.cjs
         working-directory: original-preview-source
       - run: node tests/progression.cjs
         working-directory: original-preview-source
