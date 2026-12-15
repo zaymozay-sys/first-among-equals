@@ -76,8 +76,12 @@ jobs:
           mkdir -p preview-dist/preview-original
           mv legacy-dist preview-dist/legacy
           cp -a original-preview-source/original-battle-dist/. preview-dist/
-          sha256sum preview-dist/version.json preview-dist/js/version.js preview-dist/js/tips.js preview-dist/psr-lobby.css preview-dist/js/inventory.js preview-dist/js/loot-compare.js preview-dist/css/loot-compare.css preview-dist/js/game.js preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js preview-dist/psr-progression.js preview-dist/psr-isolation.js preview-dist/psr-favicon.webp | sed 's@preview-dist/@@' > live.sha256
           cp -a original-preview-source/original-battle-dist/. preview-dist/preview-original/
+          for dir in preview-dist preview-dist/preview-original; do
+            cp move-notice.js "$dir/"
+            sed -i 's|</body>|<script src="move-notice.js"></script></body>|' "$dir/index.html"
+          done
+          sha256sum preview-dist/version.json preview-dist/js/version.js preview-dist/js/tips.js preview-dist/psr-lobby.css preview-dist/js/inventory.js preview-dist/js/loot-compare.js preview-dist/css/loot-compare.css preview-dist/js/game.js preview-dist/index.html preview-dist/psr-battle-host.js preview-dist/psr-hunt-map.js preview-dist/psr-progression.js preview-dist/psr-isolation.js preview-dist/psr-favicon.webp | sed 's@preview-dist/@@' > live.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: live-checksums
