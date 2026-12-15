@@ -94,6 +94,7 @@ jobs:
           persist-credentials: false
       - name: Connect cloud saves only in the VPS client and test battle rewards
         run: |
+          node --test tests/cloud-devices.mjs
           python3 cloud-source/server/accounts/bundle.py original-preview-source/original-battle-dist
           node cloud-source/server/accounts/game-test.cjs psr original-preview-source/original-battle-dist
       - name: Package verified PSR client
