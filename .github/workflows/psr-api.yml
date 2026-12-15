@@ -34,14 +34,16 @@ jobs:
           done
           sudo bash "$PWD/cloud-source/ops/database-v1.sh" install
           sudo useradd --system psr_api
+          sudo useradd --system hm_api
           hba=$(sudo -u postgres psql -Atc 'show hba_file')
           ident=$(sudo -u postgres psql -Atc 'show ident_file')
-          sudo sed -i '1i local wip_auth,wip_psr wip_auth,wip_psr peer map=psr_service' "$hba"
-          printf 'psr_service psr_api wip_auth\npsr_service psr_api wip_psr\npsr_service wip_auth wip_auth\npsr_service wip_psr wip_psr\n' | sudo tee -a "$ident"
+          sudo sed -i '1i local wip_auth,wip_psr,wip_hm wip_auth,wip_psr,wip_hm peer map=psr_service' "$hba"
+          printf 'psr_service hm_api wip_auth\npsr_service hm_api wip_hm\npsr_service wip_hm wip_hm\npsr_service psr_api wip_auth\npsr_service psr_api wip_psr\npsr_service wip_auth wip_auth\npsr_service wip_psr wip_psr\n' | sudo tee -a "$ident"
           sudo -u postgres psql -c 'select pg_reload_conf()'
           tmp=$(mktemp -d)
           cp ops/psr/*.cjs "$tmp/"
           cp -r cloud-source/server/accounts "$tmp/"
           npm install --prefix "$tmp" --ignore-scripts pg@8.13.1 nodemailer@8
           chmod -R a+rX "$tmp"
-          sudo -u psr_api env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/integration.cjs"
+          sudo -u psr_api env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/integration.cjs" psr
+          sudo -u hm_api env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/integration.cjs" hm

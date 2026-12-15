@@ -1,0 +1,20 @@
+[Unit]
+Description=HM account API
+After=postgresql.service network-online.target
+Wants=network-online.target
+[Service]
+User=hm_api
+Environment=WIP_GAME=hm
+WorkingDirectory=/opt/psr-api
+ExecStart=/usr/bin/node /opt/psr-api/runtime.cjs
+LoadCredential=key:/etc/psr-api/key
+LoadCredential=smtp:/etc/psr-api/smtp
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+Restart=on-failure
+RestartSec=60
+UMask=0077
+[Install]
+WantedBy=multi-user.target

@@ -6,20 +6,21 @@ const login=require('./accounts/login.cjs');
 const mail=require('./accounts/mail.cjs');
 const api=require('./accounts/api.cjs');
 
-async function build(key,transport){
+async function build(key,transport,id='psr'){
+  if(!['psr','hm'].includes(id))throw Error('game');
   function pool(user){
     const db=new Pool({user,database:user,host:'/var/run/postgresql',max:4,
       connectionTimeoutMillis:4000,statement_timeout:8000});
     db.on('error',()=>console.error('PostgreSQL connection interrupted'));
     return db;
   }
-  const auth=pool('wip_auth'), game=pool('wip_psr');
+  const auth=pool('wip_auth'), game=pool('wip_'+id);
   const close=()=>Promise.all([auth.end(),game.end()]);
   try{
     await auth.query('SELECT id FROM identity_v1.accounts LIMIT 0');
     await game.query('SELECT revision FROM cloud_v1.saves LIMIT 0');
     const sessions=login(auth,key,mail(transport));
-    const handler=await api(game,'psr',sessions);
+    const handler=await api(game,id,sessions);
     const server=http.createServer({requestTimeout:20000,headersTimeout:10000},handler);
     server.once('close',close);
     return server;
@@ -36,8 +37,9 @@ async function main(){
     disableFileAccess:true,disableUrlAccess:true
   });
   await transport.verify();
-  const server=await build(Buffer.from(key,'hex'),transport);
-  server.listen(18141,'127.0.0.1');
+  const id=process.env.WIP_GAME||'psr';
+  const server=await build(Buffer.from(key,'hex'),transport,id);
+  server.listen(id==='hm'?18142:18141,'127.0.0.1');
   process.once('SIGTERM',()=>server.close());
 }
-if(require.main===module)main().catch(()=>{console.error('PSR startup failed: check credentials, SMTP and database access');process.exitCode=1});
+if(require.main===module)main().catch(()=>{console.error('WIP startup failed: check credentials, SMTP and database access');process.exitCode=1});
