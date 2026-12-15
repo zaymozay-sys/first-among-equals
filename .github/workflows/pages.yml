@@ -86,6 +86,16 @@ jobs:
         with:
           name: live-checksums
           path: live.sha256
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: debe1cb01ac3d480022c1d3b18918b408588ae86
+          path: cloud-source
+          persist-credentials: false
+      - name: Connect cloud saves only in the VPS client and test battle rewards
+        run: |
+          python3 cloud-source/server/accounts/bundle.py original-preview-source/original-battle-dist
+          node cloud-source/server/accounts/game-test.cjs psr original-preview-source/original-battle-dist
       - name: Package verified PSR client
         if: github.ref == 'refs/heads/main'
         run: |
