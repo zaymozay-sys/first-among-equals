@@ -89,7 +89,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: zaymozay-sys/world-in-pieces
-          ref: cc14bb3a04d68a2903912e462b063579e4e06a54
+          ref: 23e5facd532b798d44df2d4ee436fc1344d7f3ad
           path: cloud-source
           persist-credentials: false
       - name: Connect cloud saves only in the VPS client and test battle rewards
