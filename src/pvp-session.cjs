@@ -3,12 +3,14 @@
 const {createDevelopmentRules}=require('./development-rules.cjs');
 const {createBattleRules}=require('./pvp-battle.cjs');
 let D;
-function createPvpSession({seed=1,level=1,faction='human',opponentFaction='human',nowMs=1000}={}){
+function createPvpSession({seed=1,level=1,faction='human',opponentFaction='human',nowMs=1000,saved=null}={}){
   D ||= createDevelopmentRules({pvpRulesFactory:options=>createBattleRules({...options,ruleId:'psr-equal-pvp-1'})});
   const rules=D.pvp,protocol=D.pvpProtocol;
   const hero=faction=>{const f=D.hero({level,faction});f.bag={};return f;};
-  let record=protocol.createMatch({matchId:'equal-'+seed,leftId:'left',rightId:'right',state:rules.createBattle({left:hero(faction),right:hero(opponentFaction),seed,first:'left',nowMs})});
-  let serial=0;
+  if(saved&& (saved.version!==1||saved.record?.state?.ruleId!==rules.ruleId||saved.record?.matchId!=='equal-'+seed||!Number.isSafeInteger(saved.serial)||saved.serial<0))throw Error('Unsupported saved PvP session');
+  let record=saved?structuredClone(saved.record):protocol.createMatch({matchId:'equal-'+seed,leftId:'left',rightId:'right',state:rules.createBattle({left:hero(faction),right:hero(opponentFaction),seed,first:'left',nowMs})});
+  let serial=saved?saved.serial:0;
+  const snapshot=()=>structuredClone({version:1,record,serial});
   function view(side='left'){
     return {...protocol.view(record,side),options:rules.options(record.state,side)};
   }
@@ -34,6 +36,6 @@ function createPvpSession({seed=1,level=1,faction='human',opponentFaction='human
     record={...record,state:next};
     return true;
   }
-  return Object.freeze({view,command,expire,surrender,legalMoves:()=>rules.legalMoves(record.state)});
+  return Object.freeze({view,command,expire,surrender,snapshot,legalMoves:()=>rules.legalMoves(record.state)});
 }
 module.exports={createPvpSession};
