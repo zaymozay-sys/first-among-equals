@@ -60,7 +60,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   const tideNoDrops=tidePolicy==='no-drops'||tidePolicy.startsWith('both'),tideUnchanged=tidePolicy==='unchanged'||tidePolicy.startsWith('both');
   if(!['local','legacy-enemy'].includes(chaosMode))throw new TypeError('Invalid chaos mode');
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
-  if(!ruleId.includes('experiment')||monstersEnabled||timerEnabled||penaltiesEnabled)throw Error('Offline symmetric experiment only');
+  if(!ruleId.includes('experiment')||monstersEnabled||((timerEnabled||penaltiesEnabled)&&(ruleId!=='faction-experiment-account-timed-v2'||process.env.WIP_TEST_DATABASE!=='disposable')))throw Error('Offline symmetric experiment or disposable timed arena only');
   const cfg=tactical?{...Tactical.config,...tactical}:null;
   let hitFx=null;
   const adjust=(a,t,n)=>{
