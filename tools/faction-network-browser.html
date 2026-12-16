@@ -95,6 +95,7 @@ async function send(){
  try{
   const cmd=pending,before=data.state;
   const res=await fetch('/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(cmd)}),out=await res.json();
+  if(res.status>=500)throw Error(out.reason||'Сервер временно недоступен');
   pending=null;
   if(res.ok&&out.client){
    data=out.client;resetSelection();showFx({ok:true,events:[]},{...cmd,side:before.you},before);
