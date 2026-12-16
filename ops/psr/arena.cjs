@@ -2,7 +2,8 @@
 
 
 // Attach only to the PSR API. No player identifiers ever leave the server.
-module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/pvp-session.cjs').createPvpSession,store=null){
+module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/pvp-session.cjs').createPvpSession,store=null,tacticalQA=false){
+  if(tacticalQA&&process.env.WIP_TEST_DATABASE!=='disposable')throw Error('Disposable QA only');
   function restore(saved){
     const q=createQueue(),rooms=new Map(),choices=new Map(saved?.choices||[]);
     if(saved){
@@ -121,19 +122,20 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         if(!match||match.id!==data.id)return reply(409);
         const entry=rooms.get(match),game=entry.game,v=game.view();
         const {a,b,revision}=data;
-        if(v.result||revision!==v.revision||match.players[v.turn==='left'?0:1]!==user)return reply(409);
-        const action=data.action,side=v.turn;
+        if(!tacticalQA&&(v.result||revision!==v.revision||match.players[v.turn==='left'?0:1]!==user))return reply(409);
+        const action=data.action,side=tacticalQA?(match.players.indexOf(user)===0?'left':'right'):v.turn;
+        if(tacticalQA&&(!/^[A-Za-z0-9_-]{1,80}$/.test(data.requestId||'')||typeof data.requestId!=='string'))return reply(422);
         let payload;
         if(action==='move'){
-          if(!game.legalMoves().some(m=>m.a===a&&m.b===b||m.a===b&&m.b===a))return reply(422);
+          if(!tacticalQA&&!game.legalMoves().some(m=>m.a===a&&m.b===b||m.a===b&&m.b===a))return reply(422);
           payload={a,b};
         }else if(action==='cast'){
           payload={spell:data.spell};
           for(const k of ['cell','from','to'])if(data[k]!==undefined)payload[k]=data[k];
         }else if(action==='item')payload={key:data.key};
-        else payload=data.cell===undefined?{}:{cell:data.cell};
-        const out=game.command(action==='move'?'swap':action,payload,side,revision,time);
-        if(!out.ok)return reply(422,{reason:out.reason});
+        else {payload={};for(const k of tacticalQA?['cell','dir','cells']:['cell'])if(data[k]!==undefined)payload[k]=data[k];}
+        const out=game.command(action==='move'?'swap':action,payload,side,revision,time,data.requestId);
+        if(!out.ok)return reply(tacticalQA&&['stale-revision','wrong-turn','request-id-conflict','battle-ended'].includes(out.reason)?409:422,{reason:out.reason});
         if(game.view().result)entry.end=time+300000;
       }else if(data?.action!=='status')return reply(400);
       // Only search/status can create a public pairing; cancellation cannot.
@@ -149,7 +151,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       if(room){
         const entry=rooms.get(room),seat=room.players.indexOf(user),v=entry.game.view(seat===0?'left':'right');
         return reply(200,{state:'paired',mode:room.kind,id:room.id,seat:room.players.indexOf(user),
-          revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
+          ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
       }
       if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
