@@ -1,0 +1,79 @@
+name: QA tactical staging package
+on:
+  pull_request:
+    paths:
+      - 'ops/psr/staging-*'
+      - 'ops/psr/psr-stage.service'
+      - 'tools/build-tactical-staging.py'
+      - '.github/workflows/qa-tactical-staging.yml'
+      - 'docs/tactical-staging-handoff.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbe62ea279031ec4fb539c57ed3a6e917d7c14ec
+          path: original-preview-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: f0856afb33fdc06596e7a9174c5725818c4c2168
+          path: upstream-hm
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: 23e5facd532b798d44df2d4ee436fc1344d7f3ad
+          path: cloud-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install Pillow==11.3.0
+      - run: node original-preview-source/tools/build-original-battle.cjs upstream-hm
+      - run: python3 tools/build-tactical-staging.py . cloud-source original-preview-source/original-battle-dist staging-bundle
+      - name: Verify generated server and client
+        run: |
+          node --check staging-bundle/server/staging-runtime.cjs
+          node --check staging-bundle/client/psr-isolation.js
+          npm install --prefix staging-bundle/server --ignore-scripts --save-exact pg@8.13.1 nodemailer@8
+          test -f staging-bundle/server/package-lock.json
+          test -f staging-bundle/client/index.html
+          test -f staging-bundle/client/arena-art/gems/board.webp
+      - name: Test isolated stage database and API
+        run: |
+          sudo systemctl start postgresql
+          sudo useradd --system wip_psr_stage
+          sudo -u postgres createuser wip_psr_stage
+          sudo -u postgres createdb -O wip_psr_stage wip_psr_stage
+          tmp=$(mktemp -d)
+          cp -a staging-bundle/server/. "$tmp/"
+          cp ops/psr/staging-integration.cjs "$tmp/"
+          chmod -R a+rX "$tmp"
+          sudo -u wip_psr_stage psql -X -w -U wip_psr_stage -d wip_psr_stage -h /var/run/postgresql -f "$tmp/staging-schema.sql"
+          sudo -u wip_psr_stage env WIP_TACTICAL_STAGE=isolated "$(command -v node)" "$tmp/staging-integration.cjs"
+      - name: Package artifact without publishing
+        run: |
+          mkdir staging-release
+          tar -C staging-bundle -czf staging-release/psr-stage.tar.gz .
+          cd staging-release
+          sha256sum psr-stage.tar.gz > psr-stage.sha256
+          sha256sum -c psr-stage.sha256
+          tar -tzf psr-stage.tar.gz >/dev/null
+          cp ../staging-bundle/manifest.json .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psr-tactical-stage
+          path: staging-release/
