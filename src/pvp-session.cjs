@@ -4,7 +4,7 @@ const {createDevelopmentRules}=require('./development-rules.cjs');
 const {createBattleRules}=require('./pvp-battle.cjs');
 let D;
 function createPvpSession({seed=1,level=1,faction='human',opponentFaction='human',nowMs=1000,saved=null}={}){
-  D ||= createDevelopmentRules({pvpRulesFactory:options=>createBattleRules({...options,ruleId:'psr-equal-pvp-1'})});
+  D ||= createDevelopmentRules({pvpRulesFactory:options=>createBattleRules({...options,ruleId:'psr-equal-pvp-2',tidePolicy:'both'})});
   const rules=D.pvp,protocol=D.pvpProtocol;
   const hero=faction=>{const f=D.hero({level,faction});f.bag={};return f;};
   if(saved&& (saved.version!==1||saved.record?.state?.ruleId!==rules.ruleId||saved.record?.matchId!=='equal-'+seed||!Number.isSafeInteger(saved.serial)||saved.serial<0))throw Error('Unsupported saved PvP session');

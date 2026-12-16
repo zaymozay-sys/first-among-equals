@@ -1,6 +1,6 @@
 {
   "repository": "zaymozay-sys/game-core",
-  "commit": "be7a8708c3f4a55d5d2f35a9385d71c25e6b2bf9",
+  "commit": "ef89f8b38e777fb7c3ba53cecce4b75e4284dbb4",
   "files": {
     "vendor/game-core/LICENSE": {
       "source": "LICENSE",
@@ -20,7 +20,7 @@
     },
     "vendor/game-core/src/battle.cjs": {
       "source": "src/battle.cjs",
-      "blob": "ba0e87b2c37e0b4fe419780b96d3a469e8a4d1ea"
+      "blob": "98e7df376be9a3f85603e9ce94a7a927cbdfb9ac"
     },
     "vendor/game-core/src/combat.cjs": {
       "source": "src/combat.cjs",

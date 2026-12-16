@@ -79,6 +79,7 @@ jobs:
         working-directory: original-preview-source
       - run: node tests/line-reward.cjs
         working-directory: original-preview-source
+      - run: node tools/apply-approved-tide.cjs original-preview-source/original-battle-dist
       - run: node tests/pages-original-preview.cjs
         env:
           PREVIEW_ORIGINAL_DIR: original-preview-source/original-battle-dist

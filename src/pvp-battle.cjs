@@ -55,7 +55,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   if(!ch||![ch.x3,ch.x5].every(x=>Number.isFinite(x)&&x>=0)||ch.x3+ch.x5>1)throw new TypeError('Invalid board chances');
   if(typeof ruleId!=='string'||!ruleId)throw new TypeError('Missing rule id');
   if(!['standard','no-drops','unchanged','both','both-no-extra'].includes(tidePolicy))throw new TypeError('Invalid experimental Tide policy');
-  if(tidePolicy!=='standard'&&!ruleId.includes('experiment'))throw new TypeError('Experimental Tide requires separate rule ID');
+  if(tidePolicy!=='standard'&&!ruleId.includes('experiment')&&!(tidePolicy==='both'&&ruleId==='psr-equal-pvp-2'))throw new TypeError('Experimental Tide requires separate rule ID');
   const tideNoDrops=tidePolicy==='no-drops'||tidePolicy.startsWith('both'),tideUnchanged=tidePolicy==='unchanged'||tidePolicy.startsWith('both');
   if(!['local','legacy-enemy'].includes(chaosMode))throw new TypeError('Invalid chaos mode');
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
