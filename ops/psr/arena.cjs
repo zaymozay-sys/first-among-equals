@@ -2,8 +2,27 @@
 
 
 // Attach only to the PSR API. No player identifiers ever leave the server.
-module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/pvp-session.cjs').createPvpSession){
-  const q=createQueue(),rooms=new Map(),choices=new Map();
+module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/pvp-session.cjs').createPvpSession,store=null){
+  function restore(saved){
+    const q=createQueue(),rooms=new Map(),choices=new Map(saved?.choices||[]);
+    if(saved){
+      if(saved.version!==1)throw Error('Unsupported arena snapshot');
+      const matches=new Map();
+      for(const item of saved.rooms){
+        const room=Object.freeze({...item.room,players:Object.freeze(item.room.players)});
+        if(matches.has(room.id))throw Error('Duplicate saved room');
+        matches.set(room.id,room);
+        const game=createSession({seed:room.seed,saved:item.game});
+        rooms.set(room,{game,factions:item.factions,votes:item.votes,end:item.end===null?Infinity:item.end});
+      }
+      q.restore(saved.queue,matches);
+    }
+    return {q,rooms,choices};
+  }
+  function snapshot({q,rooms,choices}){
+    return {version:1,queue:q.snapshot(),choices:[...choices],rooms:[...rooms].map(([room,entry])=>({room,game:entry.game.snapshot(),factions:entry.factions,votes:entry.votes,end:Number.isFinite(entry.end)?entry.end:null}))};
+  }
+  const memory=store?null:restore(null);
   // Rating source is intentionally fixed until Work supplies a trusted durable store.
   // The deployment archive flattens queue/elo alongside arena; source checkout keeps them in src.
   const eloPath=require('node:fs').existsSync(require('node:path').join(__dirname,'elo.cjs'))?'./elo.cjs':'../../src/elo.cjs';
@@ -11,23 +30,25 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
   const validFaction=f=>['human','dwarf','elf','lizard'].includes(f);
   return async(req,res)=>{
     if(req.url!=='/api/v1/arena')return handler(req,res);
-    const reply=(status,data={})=>{
+    const respond=(status,data={})=>{
       res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'private, no-store'});
       res.end(JSON.stringify(data));
     };
-    if(req.method!=='POST'||req.headers.origin!=='https://wiparena.ru')return reply(403);
-    if(req.headers['content-type']!=='application/json')return reply(415);
+    if(req.method!=='POST'||req.headers.origin!=='https://wiparena.ru')return respond(403);
+    if(req.headers['content-type']!=='application/json')return respond(415);
     const token=(req.headers.cookie||'').match(/(?:^|;\s*)__Host-wip=([a-f0-9]{64})(?:;|$)/)?.[1];
-    if(!token)return reply(401);
+    if(!token)return respond(401);
     try{
       let body='';
       for await(const chunk of req.iterator({destroyOnReturn:false})){
         body+=chunk;
-        if(body.length>512){req.resume();return reply(413)}
+        if(body.length>512){req.resume();return respond(413)}
       }
       const data=JSON.parse(body);
       const user=await identify(token,'psr');
-      if(!user)return reply(401);
+      if(!user)return respond(401);
+      function dispatch({q,rooms,choices}){
+      const reply=(status,data={})=>({status,data});
       const time=now();
       // Resolve elapsed deadlines before handling any request, even after both clients disconnect.
       // Use each original deadline, not poll arrival time, so polling cannot extend a turn.
@@ -133,6 +154,12 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
       return reply(200,{state:'idle'});
-    }catch(e){return reply(e instanceof SyntaxError?400:503)}
+      }
+      const result=store?await store.run(saved=>{
+        const state=restore(saved),response=dispatch(state);
+        return {response,snapshot:snapshot(state)};
+      }):dispatch(memory);
+      return respond(result.status,result.data);
+    }catch(e){return respond(e instanceof SyntaxError?400:503)}
   };
 };
