@@ -12,8 +12,10 @@ window.openFriendRoom=function(){
   #friend-room .magic{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
   #friend-room .magic button{display:flex;align-items:center;gap:5px;margin:0;padding:5px;color:#f5e4be;background:#222937;font-size:12px;text-align:left;min-height:44px}
   #friend-room .magic img{width:32px;height:32px;object-fit:contain}
-  #friend-room .turn-clock{margin:5px 0 10px;font-weight:700;font-variant-numeric:tabular-nums;color:#f3d49b}
-  #friend-room .turn-clock[data-urgent=true]{color:#ff9c8c}
+  #friend-room .turn-timer .tt-n{font-variant-numeric:tabular-nums}
+  #friend-room .turn-timer.low{color:#ff5d5d}
+  #friend-room .turn-clock-meta{font-size:12px;margin-bottom:4px}
+  @media(max-width:680px){#friend-room .turn-timer .tt-lead{display:none}#friend-room .turn-timer.low{color:#ff8c7a}}
   #friend-room .result-panel{margin:10px 0;padding:12px;border:1px solid #c7a363;background:#222735;border-radius:9px}
   #friend-room .result-title{font:700 24px Georgia;color:#f3d49b}
   #friend-room .item-bag{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;font-size:13px}
@@ -57,7 +59,7 @@ window.openFriendRoom=function(){
   <section hidden><input readonly aria-label="Код приглашения"><button data-action="copy">Скопировать код</button>
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
   <section hidden class="search-panel"><p>Поиск живого соперника</p><button class="secondary" data-action="cancel-search">Отменить поиск</button></section>
-  <div class="turn-clock" hidden aria-label="Оставшееся время хода"></div><div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
+  <div class="turn-timer turn-clock" hidden></div><div class="turn-clock-meta" hidden></div><div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
   <button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting,searching]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
@@ -112,13 +114,21 @@ window.openFriendRoom=function(){
     card.replaceChildren(portrait,title,bar,hp,counts,feedback);
   }
   let retries=0,timer,busy=false,id,last,revision,selected;
-  const clock=box.querySelector('.turn-clock');
+  const clock=box.querySelector('.turn-clock'),clockMeta=box.querySelector('.turn-clock-meta');
   let clockEnd=null,clockSide='',clockSkips='';
   function paintClock(){
-    if(clockEnd===null){clock.hidden=true;return;}
+    if(clockEnd===null){clock.hidden=clockMeta.hidden=true;return;}
     const seconds=Math.max(0,Math.ceil((clockEnd-performance.now())/1000));
-    clock.hidden=false;clock.dataset.urgent=String(seconds<=5);
-    clock.textContent=clockSide+' · '+seconds+' с'+clockSkips+(seconds===0?' · обновляем…':'');
+    // The VPS bundle imports the exact renderer from original js/game.js.
+    // Standalone automated browser fixture has no original game scripts.
+    if(typeof window.PSRRenderNetworkTurnTimer==='function')window.PSRRenderNetworkTurnTimer(clock,seconds);
+    else {
+      clock.hidden=false;clock.setAttribute('role','timer');clock.setAttribute('aria-label','Ход истекает через '+seconds+' с');
+      const lead=elem('span','tt-lead','Ход истекает через '),n=elem('b','tt-n',seconds+' с');
+      lead.setAttribute('aria-hidden','true');n.setAttribute('aria-hidden','true');clock.replaceChildren(lead,n);
+      clock.classList.toggle('low',seconds<=10);
+    }
+    clockMeta.hidden=false;clockMeta.textContent=clockSide+clockSkips+(seconds===0?' · обновляем…':'');
   }
   function syncClock(data){
     clockEnd=!data.result&&Number.isFinite(data.deadlineMs)&&Number.isFinite(data.serverNowMs)?performance.now()+Math.max(0,data.deadlineMs-data.serverNowMs):null;
