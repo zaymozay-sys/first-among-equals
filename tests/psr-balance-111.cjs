@@ -32,7 +32,12 @@ for(const faction of factions)for(let level=10;level<=100;level+=10){
 }
 console.log({steps,free});
 const game=read('js/game.js');
-assert.equal(game.split('afterSpell(side, true, 1, Combat.tideCollector())').length,2);
+assert.equal(game.split('const changed = [], transformed = new WeakSet();').length,2);
+assert.equal(game.split('Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.').length,3);
+assert.ok(game.includes('if (!collectTide && !PSRDev && PSRProgressBattle'));
+assert.ok(game.includes('if (tile.type === home) charge += amount;'));
+assert.ok(game.includes('transformed.add(grid[r][c])'));
+assert.ok(game.includes('transformed.has(grid[Math.floor(i / N)][i % N])'));
 assert.ok(game.includes('await resolveBoard(side, cascadeMult, collectTide)'));
 const collect=require('../original-battle-dist/js/combat.js').tideCollector;
 const amount=game.match(/const amount = tide && tile.ti[^;]+;/)[0];
