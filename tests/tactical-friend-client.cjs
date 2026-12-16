@@ -54,7 +54,7 @@ const makeSession=o=>{
      if(!activated.has(fac)&&await ability.isEnabled()){
       await ability.click();
       if(fac==='dwarf'){const types=await cells.evaluateAll(ns=>ns.map(n=>Number(n.dataset.type)));const marks=types.flatMap((t,i)=>t===3?[i]:[]).slice(0,2);assert.ok(marks.length);for(const i of marks)await cells.nth(i).click();await btn(p,'seal').click();}
-      if(fac==='elf'){const board=await cells.evaluateAll(ns=>ns.map((n,i)=>({id:i,type:Number(n.dataset.type),value:Number((n.querySelector('.value')?.textContent||'1').replace('×',''))})));let target;outer:for(let i=0;i<30;i++)if(i%6!==5)for(const dir of [1,-1])if(T.wind(board,i,dir)){target={i,dir};break outer;}assert.ok(target);await cells.nth(target.i).click();await btn(p,target.dir===1?'cw':'ccw').click();}
+      if(fac==='elf'){const board=await cells.evaluateAll(ns=>ns.map((n,i)=>n.dataset.type===''||Number(n.dataset.type)<0?null:({id:i,type:Number(n.dataset.type),value:Number((n.querySelector('.value')?.textContent||'1').replace('×',''))})));let target;outer:for(let i=0;i<30;i++)if(i%6!==5)for(const dir of [1,-1])if(T.wind(board,i,dir)){target={i,dir};break outer;}assert.ok(target);await cells.nth(target.i).click();await btn(p,target.dir===1?'cw':'ccw').click();}
       await sync(++rev);activated.add(fac);
       if(fac==='dwarf')assert.ok(await p.locator('.rune-mark').count());
       if(fac==='human')assert.ok((await p.locator('.tactical-effects').allTextContents()).some(x=>x.includes('Клятва')));
