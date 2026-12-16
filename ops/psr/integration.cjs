@@ -110,6 +110,18 @@ async function test(){
       assert.deepEqual((await command(second,'status')).board,after.board);
       assert.deepEqual((await command(desktop,'status')).board,after.board);
       assert.notEqual(host.seat,guest.seat);
+      const live=await command(first,'status');
+      const actor=live.turn===(live.seat===0?'left':'right')?first:second,otherActor=actor===first?second:first;
+      const before=await command(actor,'status');
+      assert.deepEqual(before.fighters[before.seat===0?'left':'right'].bag,{});
+      assert.equal(before.fighters[before.seat===0?'right':'left'].bag,undefined);
+      const cast={id:before.id,revision:before.revision,spell:'strike'};
+      await command(otherActor,'cast',cast,409);
+      await command(actor,'cast',{...cast,spell:'not-a-spell'},422);
+      const casted=await command(actor,'cast',cast);
+      assert.equal(casted.revision,before.revision+1);
+      await command(actor,'cast',cast,409);
+      assert.deepEqual((await command(otherActor,'status')).hp,casted.hp);
       assert.equal((await command( other,'leave',{id:guest.id})).state,'idle');
       assert.equal((await command(desktop,'status')).state,'idle');
       await command(other,'accept',{code:invite},409);

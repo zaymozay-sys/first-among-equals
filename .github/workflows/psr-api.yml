@@ -44,7 +44,7 @@ jobs:
           cp ops/psr/*.cjs "$tmp/"
           cp src/queue.cjs "$tmp/"
           mkdir "$tmp/src"
-          cp src/{session,development-rules,bestiary}.cjs "$tmp/src/"
+          cp src/{session,development-rules,bestiary,pvp-battle,pvp-session}.cjs "$tmp/src/"
           cp -r vendor dev "$tmp/"
           cp -r cloud-source/server/accounts "$tmp/"
           npm install --prefix "$tmp" --ignore-scripts pg@8.13.1 nodemailer@8
@@ -58,6 +58,8 @@ jobs:
           tar -C "$tmp" -czf wip-api.tar.gz .
           sha256sum wip-api.tar.gz > wip-api.sha256
           sha256sum -c wip-api.sha256
+      - name: Verify equal arena mechanics and simulate 1000 matches
+        run: node tests/pvp-gameplay.cjs
       - name: Verify friend room on desktop and mobile
         run: |
           npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1

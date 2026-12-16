@@ -8,6 +8,12 @@ window.openFriendRoom=function(){
   #friend-room::backdrop{background:#040713bb}
   #friend-room h2{font: bold 24px Georgia;margin:0 0 14px}
   #friend-room :is(input,button){box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border-radius:9px;border:1px solid #b09057;font:inherit}
+  #friend-room select{width:100%;padding:9px;background:#111621;color:white;border:1px solid #b09057;border-radius:8px}
+  #friend-room .magic{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
+  #friend-room .magic button{display:flex;align-items:center;gap:5px;margin:0;padding:5px;color:#f5e4be;background:#222937;font-size:12px;text-align:left;min-height:44px}
+  #friend-room .magic img{width:32px;height:32px;object-fit:contain}
+  #friend-room .magic button:disabled{opacity:.45}
+  #friend-room .magic button[aria-pressed=true]{outline:2px solid gold}
   #friend-room input{background:#111621;color:white}
   #friend-room button{background:#e7c88c;color:#231906;cursor:pointer;font-weight:bold}
   #friend-room button.secondary{background:transparent;color:#edd6aa}
@@ -37,12 +43,12 @@ window.openFriendRoom=function(){
   #friend-room .grid button{margin:0;padding:0;aspect-ratio:1;background:#111b2c;font-size:24px;border-color:#46516a}
   #friend-room .grid button[aria-pressed=true]{outline:2px solid gold;background:#42506a}
   </style><h2>Дружеская арена</h2><p role="status">Проверяем вход…</p>
-  <section hidden><button data-action="create">Создать приглашение</button>
+  <section hidden><label>Народ<select aria-label="Народ"><option value="human">Люди</option><option value="dwarf">Гномы</option><option value="elf">Эльфы</option><option value="lizard">Ящеры</option></select></label><button data-action="create">Создать приглашение</button>
   <label>Есть код друга?<input maxlength="36" autocomplete="off" placeholder="Вставьте код"></label>
   <button data-action="accept">Присоединиться</button></section>
   <section hidden><input readonly aria-label="Код приглашения"><button data-action="copy">Скопировать код</button>
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
-  <div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div></div><button hidden data-action="leave">Выйти из комнаты</button>
+  <div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><button hidden data-action="leave">Выйти из комнаты</button>
   <button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
@@ -50,7 +56,26 @@ window.openFriendRoom=function(){
   const colors=['sapphire','ruby','emerald','onyx'],names=['Сапфир','Рубин','Изумруд','Обсидиан'];
   const img=(path,alt='')=>Object.assign(document.createElement('img'),{src:'/arena-art/'+path,alt});
   const elem=(tag,cls,txt)=>{const n=document.createElement(tag);n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
-  let previous;
+  const magic=box.querySelector('.magic'),cancelAim=box.querySelector('[data-action=cancel-aim]'),faction=box.querySelector('select');
+  const spellNames={lightning:'Шаровая молния',strike:'Удар',heal:'Целебный дождь',fire:'Огненный крест',square:'Захват',transmute:'Превращение',pierce:'Выпад',temper:'Закалка',chaos:'Хаос',tide:'Прилив',mirror:'Зеркало',sacrifice:'Жертва',fury:'Кулак ярости'};
+  const abilities={human:['banner','Боевой стяг'],dwarf:['hammer','Рунный молот'],elf:['growth','Дикий рост'],lizard:['venom','Ядовитый укус']};
+  const aimed=new Set(['fire','square','transmute','pierce','temper','chaos']);
+  let previous,aim;
+  function clearAim(){aim=undefined;selected=undefined;cancelAim.hidden=true;for(const n of [...grid.children,...magic.children])n.setAttribute('aria-pressed','false');}
+  function actions(data,active){
+    magic.replaceChildren();clearAim();
+    const card=(key,label,ready,fn)=>{const b=elem('button','');b.type='button';b.dataset.spell=key;b.disabled=!active||!ready;b.append(img('spells/'+key+'.webp'),elem('span','',label));b.onclick=()=>{if(busy)return;clearAim();fn(b)};magic.append(b);return b;};
+    const choose=(b,value,hint)=>{aim=value;b.setAttribute('aria-pressed','true');cancelAim.hidden=false;note.textContent=hint;};
+    for(const s of data.options?.spells||[]){if(!spellNames[s.spell])continue;card(s.spell,spellNames[s.spell]+' · '+s.cost,s.ready,b=>{
+      if(s.spell==='tide')choose(b,{kind:'cast',spell:s.spell,from:null},'Прилив: выберите исходный цвет');
+      else if(aimed.has(s.spell))choose(b,{kind:'cast',spell:s.spell},'Выберите цель на поле');
+      else run('cast',{spell:s.spell,revision});
+    });}
+    const f=data.fighters?.[data.seat===0?'left':'right'],a=abilities[f?.faction];
+    if(a)card('ability-'+a[0],a[1]+' · '+f.charge+'/'+data.options?.chargeNeed,data.options?.factionReady,b=>{
+      if(a[0]==='growth')choose(b,{kind:'faction'},'Выберите камень для Дикого роста');else run('faction',{revision});
+    });
+  }
   function fighter(seat,data){
     const side=seat===0?'left':'right',f=data.fighters?.[side],card=box.querySelector('[data-seat="'+seat+'"]');
     card.dataset.active=String(!data.result&&data.turn===side);
@@ -71,7 +96,7 @@ window.openFriendRoom=function(){
     const mine=data.seat===0?'left':'right',active=!data.result&&mine===data.turn;
     const outcome=data.result?(data.result.winner===mine?'Победа!':data.result.winner===('left'===mine?'right':'left')?'Поражение':'Ничья'):active?'Ваш ход':'Ход друга';
     note.textContent='Ваше место — '+(data.seat+1)+' · '+outcome+' · Моё здоровье '+data.hp[data.seat]+' · У друга '+data.hp[1-data.seat];
-    if(id===data.id&&revision===data.revision)return;
+    if(id===data.id&&revision===data.revision){if(aim)note.textContent=aim.spell==='tide'?(aim.from===null?'Прилив: выберите исходный цвет':'Прилив: выберите другой цвет'):'Выберите цель на поле';return;}
     fighter(0,data);fighter(1,data);
     selected=undefined;
     revision=data.revision;
@@ -87,6 +112,15 @@ window.openFriendRoom=function(){
       cell.setAttribute('aria-label',(names[type]||'Скрытый камень')+' ×'+value+', клетка '+(i+1));
       cell.onclick=()=>{
         if(busy)return;
+        if(aim){
+          if(aim.spell==='tide'){
+            if(![0,1,2].includes(type))return;
+            if(aim.from===null){aim.from=type;note.textContent='Прилив: выберите другой цвет';return;}
+            if(type===aim.from)return;
+            const from=aim.from;clearAim();return run('cast',{spell:'tide',from,to:type,revision});
+          }
+          const {kind,spell}=aim;clearAim();return run(kind,{spell,cell:i,revision});
+        }
         if(selected!==undefined){
           grid.children[selected].setAttribute('aria-pressed','false');
           const a=selected;
@@ -99,7 +133,7 @@ window.openFriendRoom=function(){
       };
       return cell;
     }));
-    previous=data;
+    actions(data,active);previous=data;
   }
   document.body.append(box);
   box.onclose=()=>{clearTimeout(timer);box.remove()};
@@ -110,11 +144,12 @@ window.openFriendRoom=function(){
     busy=true;
     try{
       const r=await fetch('/api/v1/arena',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action,id,...move,code:action==='accept'?input.value.trim():code.value}),
+        body:JSON.stringify({action,id,...move,...(['create','accept'].includes(action)?{faction:faction.value}:{}),code:action==='accept'?input.value.trim():code.value}),
         signal:AbortSignal.timeout(9000)});
       if(!box.open)return;
-      if(action==='move'&&[409,422].includes(r.status)){
-        note.textContent=r.status===422?'Выберите обмен, который соберёт линию.':'Обновляем поле…';
+      if(['move','cast','faction'].includes(action)&&[409,422].includes(r.status)){
+        clearAim();
+        note.textContent=r.status===422?(action==='move'?'Выберите обмен, который соберёт линию.':'Действие недоступно: проверьте цель, камни и заряд.'):'Обновляем поле…';
         timer=setTimeout(()=>run('status'),900);
         return;
       }
@@ -158,6 +193,7 @@ window.openFriendRoom=function(){
   box.onclick=async e=>{
     const action=e.target.dataset.action;
     if(!action)return;
+    if(action==='cancel-aim'){clearAim();note.textContent='Ваш ход';return;}
     if(action==='close')return box.close();
     if(action==='copy'){
       try{await navigator.clipboard.writeText(code.value);note.textContent='Код скопирован'}

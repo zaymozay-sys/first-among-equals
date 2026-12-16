@@ -1,0 +1,23 @@
+'use strict';
+// Server-only equal arena. No persistent rewards or client-owned state.
+const {createDevelopmentRules}=require('./development-rules.cjs');
+const {createBattleRules}=require('./pvp-battle.cjs');
+let D;
+function createPvpSession({seed=1,level=1,faction='human',opponentFaction='human'}={}){
+  D ||= createDevelopmentRules({pvpRulesFactory:options=>createBattleRules({...options,ruleId:'psr-equal-pvp-1'})});
+  const rules=D.pvp,protocol=D.pvpProtocol;
+  const hero=faction=>{const f=D.hero({level,faction});f.bag={};return f;};
+  let record=protocol.createMatch({matchId:'equal-'+seed,leftId:'left',rightId:'right',state:rules.createBattle({left:hero(faction),right:hero(opponentFaction),seed,first:'left',nowMs:1000})});
+  let serial=0;
+  function view(side='left'){
+    return {...protocol.view(record,side),options:rules.options(record.state,side)};
+  }
+  function command(kind,payload={},side=record.state.turn,revision=record.state.revision){
+    const raw=JSON.stringify({...payload,v:1,matchId:record.matchId,requestId:'server-'+(++serial),revision,kind});
+    const out=protocol.apply(record,side,raw,record.state.clock.lastMs+1);
+    if(out.ok)record=out.record;
+    return {ok:out.ok,reason:out.reason,view:view(side)};
+  }
+  return Object.freeze({view,command,legalMoves:()=>rules.legalMoves(record.state)});
+}
+module.exports={createPvpSession};

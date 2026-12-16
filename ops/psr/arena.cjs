@@ -2,8 +2,9 @@
 
 
 // Attach only to the PSR API. No player identifiers ever leave the server.
-module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/session.cjs').createSession){
-  const q=createQueue(),rooms=new Map();
+module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/pvp-session.cjs').createPvpSession){
+  const q=createQueue(),rooms=new Map(),choices=new Map();
+  const validFaction=f=>['human','dwarf','elf','lizard'].includes(f);
   return async(req,res)=>{
     if(req.url!=='/api/v1/arena')return handler(req,res);
     const reply=(status,data={})=>{
@@ -25,6 +26,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       if(!user)return reply(401);
       const time=now();
       for(const [room,{end}] of rooms)if(end<=time){q.finish(room);rooms.delete(room)}
+      for(const [code,c] of choices)if(c.until<=time||q.pending(c.user,time)?.code!==code)choices.delete(code);
       const match=q.current(user);
       if(data?.action==='leave'){
         if(!match||match.id!==data.id)return reply(409);
@@ -32,30 +34,44 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         q.finish(match);
       }else if(data?.action==='cancel'){
         if(!data.code||q.pending(user,time)?.code!==data.code)return reply(409);
-        q.cancelInvite(user);
+        q.cancelInvite(user);choices.delete(data.code);
       }else if(data?.action==='create'){
-        if(!q.invite(user,time))return reply(409);
+        if(data.faction!==undefined&&!validFaction(data.faction))return reply(422);
+        const code=q.invite(user,time);if(!code)return reply(409);
+        choices.set(code,{user,faction:data.faction||'human',until:q.pending(user,time).until});
       }else if(data?.action==='accept'){
-        const room=q.accept(user,data.code,time);
+        if(data.faction!==undefined&&!validFaction(data.faction))return reply(422);
+        const choice=choices.get(data.code),room=q.accept(user,data.code,time);
         if(!room)return reply(409);
         try{
-          const game=createSession({mode:'pvp',seed:room.seed,opponentFaction:'human'});
+          choices.delete(data.code);
+          const factions=room.players.map(p=>p===user?data.faction||'human':choice?.faction||'human');
+          const game=createSession({seed:room.seed,faction:factions[0],opponentFaction:factions[1]});
           rooms.set(room,{game,end:time+300000});
         }catch(e){q.finish(room);throw e}
-      }else if(data?.action==='move'){
+      }else if(['move','cast','faction'].includes(data?.action)){
         if(!match||match.id!==data.id)return reply(409);
         const entry=rooms.get(match),game=entry.game,v=game.view();
         const {a,b,revision}=data;
         if(v.result||revision!==v.revision||match.players[v.turn==='left'?0:1]!==user)return reply(409);
-        if(!game.legalMoves().some(m=>m.a===a&&m.b===b||m.a===b&&m.b===a))return reply(422);
-        if(!game.command('swap',{a,b}).ok)return reply(422);
+        const action=data.action,side=v.turn;
+        let payload;
+        if(action==='move'){
+          if(!game.legalMoves().some(m=>m.a===a&&m.b===b||m.a===b&&m.b===a))return reply(422);
+          payload={a,b};
+        }else if(action==='cast'){
+          payload={spell:data.spell};
+          for(const k of ['cell','from','to'])if(data[k]!==undefined)payload[k]=data[k];
+        }else payload=data.cell===undefined?{}:{cell:data.cell};
+        const out=game.command(action==='move'?'swap':action,payload,side,revision);
+        if(!out.ok)return reply(422,{reason:out.reason});
         entry.end=time+300000;
       }else if(data?.action!=='status')return reply(400);
       const room=q.current(user),invite=q.pending(user,time);
       if(room){
         const seat=room.players.indexOf(user),v=rooms.get(room).game.view(seat===0?'left':'right');
         return reply(200,{state:'paired',id:room.id,seat:room.players.indexOf(user),
-          revision:v.revision,turn:v.turn,board:v.board.typ,values:v.board.val,fighters:v.fighters,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result});
+          revision:v.revision,turn:v.turn,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result});
       }
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
       return reply(200,{state:'idle'});

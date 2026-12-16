@@ -1,0 +1,66 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {createPvpSession}=require('../src/pvp-session.cjs');
+const {tideMana}=require('../src/pvp-battle.cjs');
+for(const value of [1,3,5])for(const bonus of [1,2,3,10])assert.equal(tideMana(value,bonus),value*Math.min(bonus,2));
+const early=createPvpSession({seed:1});
+assert.deepEqual(early.view('left').fighters.left.bag,{});
+assert.equal(early.view('right').fighters.left.bag,undefined);
+assert.equal(early.command('cast',{spell:'tide',from:0,to:1}).ok,false);
+assert.equal(early.command('cast',{spell:'strike'},'right',0).ok,false);
+assert.equal(early.command('cast',{spell:'strike'},'left',0).ok,true);
+assert.equal(early.command('cast',{spell:'strike'},'left',0).ok,false);
+assert.deepEqual(early.view('left').board,early.view('right').board);
+let tideChecks=0;
+for(let seed=1;seed<=100;seed++){
+  const g=createPvpSession({seed,level:41}),v=g.view();
+  const from=v.board.typ.find(x=>x>=0&&x<3),to=(from+1)%3;
+  assert.equal(g.command('cast',{spell:'tide',from,to:from}).ok,false);
+  const a=g.command('cast',{spell:'tide',from,to});
+  assert.equal(a.ok,true);
+  if(a.view.turn==='left'&&!a.view.result){
+    const b=g.command('cast',{spell:'tide',from:to,to:from});
+    assert.equal(b.ok,false);assert.equal(b.reason,'tide-used');tideChecks++;
+  }
+}
+assert.ok(tideChecks>0);
+const factions=['human','dwarf','elf','lizard'],wins={left:0,right:0,draw:0},byFaction=Object.fromEntries(factions.map(f=>[f,{played:0,wins:0,abilities:0}]));
+let actions=0,casts=0,abilities=0,tides=0,longest=0,unfinished=0;
+for(let i=0;i<1000;i++){
+  const left=factions[i%4],right=factions[Math.floor(i/4)%4],level=[1,41,100][Math.floor(i/16)%3];
+  const g=createPvpSession({seed:10000+i,level,faction:left,opponentFaction:right});
+  byFaction[left].played++;byFaction[right].played++;
+  let n=0;
+  for(;n<1000;n++){
+    const v=g.view(),side=v.turn;if(v.result)break;
+    const own=g.view(side),f=own.fighters[side],opts=own.options;
+    let out;
+    if(opts.factionReady){
+      const k=f.faction==='elf'?{cell:0}:{};
+      out=g.command('faction',k,side,v.revision);
+      if(out.ok){abilities++;byFaction[f.faction].abilities++;}
+    }
+    if(!out?.ok&&n%4===0&&opts.spells.some(s=>s.spell==='tide'&&s.ready)){
+      const from=v.board.typ.find(x=>x>=0&&x<3);
+      if(from!==undefined){out=g.command('cast',{spell:'tide',from,to:(from+1)%3},side,v.revision);if(out.ok){casts++;tides++;}}
+    }
+    if(!out?.ok&&n%3===0&&opts.spells.some(s=>s.spell==='strike'&&s.ready)){
+      out=g.command('cast',{spell:'strike'},side,v.revision);if(out.ok)casts++;
+    }
+    if(!out?.ok){
+      const moves=g.legalMoves();assert.ok(moves.length,'nonterminal match must have a move');
+      out=g.command('swap',moves[(i+n*7)%moves.length],side,v.revision);
+    }
+    assert.equal(out.ok,true,out.reason);assert.equal(out.view.revision,v.revision+1);
+    const a=g.view('left'),b=g.view('right');
+    assert.deepEqual(a.board,b.board);assert.equal(a.turn,b.turn);assert.deepEqual(a.result,b.result);
+    assert.equal(a.fighters.right.bag,undefined);assert.equal(b.fighters.left.bag,undefined);
+    actions++;
+  }
+  longest=Math.max(longest,n);
+  const res=g.view().result;
+  if(!res){unfinished++;continue;}
+  wins[res.winner]++;if(res.winner==='left'||res.winner==='right')byFaction[res.winner==='left'?left:right].wins++;
+}
+console.log(JSON.stringify({matches:1000,unfinished,actions,casts,tides,abilities,tideChecks,longest,wins,byFaction}));
+assert.equal(unfinished,0,'1000-action bound exceeded');

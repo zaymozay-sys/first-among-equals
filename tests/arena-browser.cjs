@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs');
 const {createServer}=require('node:http');
 const assert=require('node:assert/strict');
 const origin='https://wiparena.ru';
-const handler=require('../ops/psr/arena.cjs')(null,async token=>token[0],Date.now,require('../src/queue.cjs').createQueue,require('../src/session.cjs').createSession);
+const handler=require('../ops/psr/arena.cjs')(null,async token=>token[0],Date.now,require('../src/queue.cjs').createQueue,require('../src/pvp-session.cjs').createPvpSession);
 const server=createServer(handler);
 const script=readFileSync('src/friend-room.js','utf8');
 async function test(){
@@ -19,7 +19,7 @@ async function test(){
         if(req.url()===origin+'/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
         if(req.url().startsWith(origin+'/arena-art/')){
           const path=req.url().slice((origin+'/arena-art/').length);
-          if(!/^(gems|heroes)\/[a-z-]+\.webp$/.test(path))return route.abort();
+          if(!/^(gems|heroes|spells)\/[a-z-]+\.webp$/.test(path))return route.abort();
           return route.fulfill({contentType:'image/webp',body:readFileSync('public/art/'+path)});
         }
         if(req.url()!==origin+'/api/v1/arena')return route.abort();
@@ -39,10 +39,12 @@ async function test(){
     }
     const a=await device('a',1280),b=await device('b',360);
     const button=(page,action)=>page.locator('[data-action='+action+']');
+    await a.getByLabel('Народ').selectOption('elf');
     await button(a,'create').click();
     const code=a.getByLabel('Код приглашения');
     await code.waitFor();
     await b.getByPlaceholder('Вставьте код').fill(await code.inputValue());
+    await b.getByLabel('Народ').selectOption('dwarf');
     await button(b,'accept').click();
     await button(b,'leave').waitFor();
     await button(a,'leave').waitFor();
@@ -58,6 +60,7 @@ async function test(){
     for(const page of [a,b]){
       assert.equal(await page.locator('.grid button img').count(),36);
       assert.equal(await page.locator('.fighter .portrait').count(),2);
+      assert.ok(await page.locator('.magic [data-spell=strike]').count());
       await page.locator('.grid img').first().evaluate(img=>img.decode());
       const geometry=await page.locator('#friend-room').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
       assert.ok(geometry.scroll<=geometry.width+1,'arena must not overflow horizontally');
