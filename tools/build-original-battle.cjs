@@ -304,6 +304,12 @@ game=replaceOnce(game,"function veil(count) {",fs.readFileSync(path.join(root,'d
 game=replaceOnce(game,"function startTurnTimer() {\n  stopTurnTimer();","function startTurnTimer() {\n  if (turnSide === 'left' && !over) protectRestrictedTurn('left');\n  stopTurnTimer();");
 game=replaceOnce(game,"    await enemyUseItems();\n\n    const f = fighters.right;","    await enemyUseItems();\n    protectRestrictedTurn('right');\n\n    const f = fighters.right;");
 fs.writeFileSync(gamePath,game);
+// Invalidate the old spell script without changing the release number.
+const tideHtmlPath=path.join(out,'index.html');
+let tideHtml=fs.readFileSync(tideHtmlPath,'utf8');
+assert.equal((tideHtml.match(/src="js\/game\.js[^"]*"/g)||[]).length,1);
+tideHtml=tideHtml.replace(/(src="js\/(?:game|en)\.js)([^"]*)"/g,(_,p,q)=>p+q+(q.includes('?')?'&':'?')+'tide=approved-20261216"');
+fs.writeFileSync(tideHtmlPath,tideHtml);
 // Keep modern viewport sizing intact and fall back only on older WebViews.
 for(const f of [path.join(out,'psr-lobby.css'),...fs.readdirSync(path.join(out,'css')).filter(n=>n.endsWith('.css')).map(n=>path.join(out,'css',n))]){
  const css=fs.readFileSync(f,'utf8');
