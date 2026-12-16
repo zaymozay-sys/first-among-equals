@@ -1,0 +1,42 @@
+name: QA tactical faction PvP
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-pvp-*.cjs'
+      - 'tools/faction-experiment-combat.cjs'
+      - 'tools/faction-tactical-rules.cjs'
+      - '.github/workflows/qa-tactical-faction-pvp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/faction-pvp-study.cjs 1 1
+      - run: node tools/faction-pvp-study.cjs 10 1
+  study:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [1,2,3,4,5,6,7,8,9,10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -o pipefail
+          node tools/faction-pvp-study.cjs ${{ matrix.tier }} 20 | tee pvp-${{ matrix.tier }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tactical-pvp-${{ matrix.tier }}
+          path: pvp-${{ matrix.tier }}.json
