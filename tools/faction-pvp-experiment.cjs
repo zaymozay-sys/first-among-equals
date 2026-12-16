@@ -462,7 +462,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     }
     f.charge=0;next.revision++;
     if(id==='banner')f.buffs.push({kind:'banner',pct:B.faction.banner.pct,turns:B.faction.banner.turns});
-    if(id==='venom'){const dmg=c.venomTick(c.power(f),f.dmg),poison=c.addVenomLayer(foe,dmg,B.faction.venom.turns);events.push({kind:'venom',side,target:other(side),damage:dmg,poison:copy(poison)});}
+    if(id==='venom'){const dmg=c.venomTick(c.power(f),f.dmg),poison=cfg?.hmVenom?c.masteryVenom(foe,c.power(f),f.dmg,f.level):c.addVenomLayer(foe,dmg,B.faction.venom.turns);events.push({kind:'venom',side,target:other(side),damage:poison.layers[poison.layers.length-1].dmg,poison:copy(poison)});}
     if(id==='hammer'){
       if(monstersEnabled&&side==='left')next.veiled=[];
       const H=B.faction.hammer,candidates=typ.flatMap((t,i)=>t>=0&&t!==3?[i]:[]),picked=[];
