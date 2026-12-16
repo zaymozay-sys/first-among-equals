@@ -89,6 +89,19 @@ function createQueue(pick=randomInt){
   const code=byHost.get(id);
   return code?{code,until:invites.get(code).until}:null;
  }
- return {pending,join,searching,pair,finish,detach,rematch,invite,accept,cancelInvite,cancel:id=>waiting.delete(id),current:id=>active.get(id)};
+ function snapshot(){
+  return structuredClone({waiting:[...waiting],invites:[...invites],active:[...active].map(([id,match])=>[id,match.id])});
+ }
+ function restore(saved,matches){
+  if(waiting.size||invites.size||active.size)throw Error('Queue restore requires empty queue');
+  for(const [id,entry] of saved.waiting)waiting.set(id,entry);
+  for(const [code,entry] of saved.invites){invites.set(code,entry);byHost.set(entry.host,code);}
+  for(const [id,matchId] of saved.active){
+   const match=matches.get(matchId);
+   if(!match||!match.players.includes(id)||active.has(id))throw Error('Invalid saved queue mapping');
+   active.set(id,match);
+  }
+ }
+ return {pending,join,searching,pair,finish,detach,rematch,invite,accept,cancelInvite,cancel:id=>waiting.delete(id),current:id=>active.get(id),snapshot,restore};
 }
 module.exports={createQueue};
