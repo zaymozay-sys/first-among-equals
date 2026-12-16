@@ -4,16 +4,16 @@ const config=Object.freeze({charge:15,vowReduce:.30,vowCap:.10,vowTurns:3,runeCo
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 function armVow(state,maxHp,cfg=config){
  if(state?.phase||!int(maxHp)||maxHp<1)return null;
- return {phase:'guard',cap:Math.floor(maxHp*cfg.vowCap),bank:0,turns:cfg.vowTurns,...(cfg.vowCounterMult?{counterMult:cfg.vowCounterMult,counterCap:Math.floor(maxHp*cfg.vowCounterCap)}:{})};
+ return {phase:'guard',cap:Math.floor(maxHp*cfg.vowCap),bank:0,turns:cfg.vowTurns,...(cfg.vowMulti?{multi:true}:{}),...(cfg.vowCounterMult?{counterMult:cfg.vowCounterMult,counterCap:Math.floor(maxHp*cfg.vowCounterCap)}:{})};
 }
 // Call only on an actual ordinary hit AFTER armor/block/mirror/ricochet,
 // BEFORE HP loss. Raw damage, poison and missed/blocked hits do not consume it.
 function guardVow(vow,damage,cfg=config){
  if(!int(damage))throw Error('invalid damage');
- if(vow?.phase!=='guard'||!damage)return {damage,vow,prevented:0};
- const prevented=Math.min(vow.cap,Math.floor(damage*cfg.vowReduce));
+ if(!vow||!(vow.phase==='guard'||(vow.multi&&vow.phase==='counter'))||!damage)return {damage,vow,prevented:0};
+ const prevented=Math.min(vow.cap-(vow.multi?vow.bank:0),Math.floor(damage*cfg.vowReduce));
  if(!prevented)return {damage,vow,prevented};
- return {damage:damage-prevented,prevented,vow:{...vow,phase:'counter',bank:prevented}};
+ return {damage:damage-prevented,prevented,vow:{...vow,phase:'counter',bank:(vow.multi?vow.bank:0)+prevented}};
 }
 // Call only for a successful ordinary attack, after its multipliers.
 // Combine in the SAME HP-loss event, not a separate hit.
