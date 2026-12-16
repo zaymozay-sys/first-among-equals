@@ -10,14 +10,15 @@ async function test(){
   const profile=hm?{coins:10,items:[],loadout:{},xp:10}:{version:1,id:'demo',name:'Hero',faction:'elf',gender:'m',wins:0,xp:10};
   let code;
   let email=randomUUID()+'@example.invalid';
-  const server=await build(randomBytes(32),{async sendMail(message){
+  const key=randomBytes(32),transport={async sendMail(message){
     assert.equal(message.to.address,email);
     assert.equal(message.from.address,'noreply@wipgame.ru');
     assert.ok(message.text.includes(origin.slice(8)));
     assert.ok(message.subject.includes(hm?'Хрупкий мир':'Первый среди равных'));
     code=message.text.match(/^\d{6}$/m)[0];
     return {accepted:[email]};
-  }},id);
+  }};
+  let server=await build(key,transport,id);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
     async function call(route,status,cookie='',data){
@@ -124,7 +125,23 @@ async function test(){
       assert.equal(casted.revision,before.revision+1);
       await command(actor,'cast',cast,409);
       assert.deepEqual((await command(otherActor,'status')).hp,casted.hp);
-      const final=await command(other,'status');
+      // Restart the HTTP process equivalent with the same DB and auth key.
+      const preRestart=await command(other,'status');
+      await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
+      server=await build(key,transport,id);
+      await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+      const restored=await command(other,'status'),restoredHost=await command(desktop,'status');
+      assert.equal(restored.id,preRestart.id);
+      assert.equal(restored.revision,preRestart.revision);
+      assert.equal(restored.deadlineMs,preRestart.deadlineMs);
+      assert.equal(restored.turn,preRestart.turn);
+      assert.deepEqual(restored.board,preRestart.board);
+      assert.deepEqual(restored.values,preRestart.values);
+      assert.deepEqual(restored.fighters,preRestart.fighters);
+      assert.deepEqual(restoredHost.board,restored.board);
+      await command(actor,'cast',cast,409);
+      const final=restored;
+      console.log('Arena PostgreSQL: restart preserves field, private bags, clock, revision and participant mapping OK');
       const ended=await command(other,'surrender',{id:guest.id,revision:final.revision});
       assert.equal(ended.result.reason,'surrender');
       assert.equal(ended.result.winner,ended.seat===0?'right':'left');
