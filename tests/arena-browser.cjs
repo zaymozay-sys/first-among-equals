@@ -1,0 +1,48 @@
+'use strict';
+const {chromium}=require('playwright-core');
+const {readFileSync}=require('node:fs');
+const {createServer}=require('node:http');
+const assert=require('node:assert/strict');
+const origin='https://wiparena.ru';
+const handler=require('../ops/psr/arena.cjs')(null,async token=>token[0],Date.now,require('../src/queue.cjs').createQueue);
+const server=createServer(handler);
+const script=readFileSync('src/friend-room.js','utf8');
+async function test(){
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
+  try{
+    async function device(key,width){
+      const ctx=await browser.newContext({viewport:{width,height:720}});
+      await ctx.route(origin+'/**',async route=>{
+        const req=route.request();
+        if(req.url()===origin+'/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
+        if(req.url()!==origin+'/api/v1/arena')return route.abort();
+        const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/v1/arena',{
+          method:req.method(),body:req.postData(),headers:{origin,cookie:'__Host-wip='+key.repeat(64),'content-type':req.headers()['content-type']}});
+        await route.fulfill({status:res.status,contentType:'application/json',body:await res.text()});
+      });
+      const page=await ctx.newPage();
+      page.setDefaultTimeout(10000);
+      await page.goto(origin);
+      return page;
+    }
+    const a=await device('a',1280),b=await device('b',360);
+    const button=(page,action)=>page.locator('[data-action='+action+']');
+    await button(a,'create').click();
+    const code=a.getByLabel('Код приглашения');
+    await code.waitFor();
+    await b.getByPlaceholder('Вставьте код').fill(await code.inputValue());
+    await button(b,'accept').click();
+    await button(b,'leave').waitFor();
+    await button(a,'leave').waitFor();
+    await b.reload();
+    await button(b,'leave').waitFor();
+    assert.match(await b.getByRole('status').innerText(),/место — 2/);
+    assert.match(await a.getByRole('status').innerText(),/место — 1/);
+    await button(b,'leave').click();
+    await button(a,'create').waitFor();
+    assert.match(await a.getByRole('status').innerText(),/закрыта/);
+    console.log('Room paired, seats restored and exit propagated');
+  }finally{await browser.close()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

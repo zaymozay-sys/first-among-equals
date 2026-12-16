@@ -56,6 +56,11 @@ function createQueue(pick=randomInt){
   for(const id of match.players)active.delete(id);
   return true;
  }
- return {join,pair,finish,invite,accept,cancelInvite,cancel:id=>waiting.delete(id),current:id=>active.get(id)};
+ function pending(id,now=Date.now()){
+  expire(now);
+  const code=byHost.get(id);
+  return code?{code,until:invites.get(code).until}:null;
+ }
+ return {pending,join,pair,finish,invite,accept,cancelInvite,cancel:id=>waiting.delete(id),current:id=>active.get(id)};
 }
 module.exports={createQueue};
