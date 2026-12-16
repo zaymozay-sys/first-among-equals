@@ -5,7 +5,9 @@
 module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/pvp-session.cjs').createPvpSession){
   const q=createQueue(),rooms=new Map(),choices=new Map();
   // Rating source is intentionally fixed until Work supplies a trusted durable store.
-  const {INITIAL_RATING}=require('./elo.cjs');
+  // The deployment archive flattens queue/elo alongside arena; source checkout keeps them in src.
+  const eloPath=require('node:fs').existsSync(require('node:path').join(__dirname,'elo.cjs'))?'./elo.cjs':'../../src/elo.cjs';
+  const {INITIAL_RATING}=require(eloPath);
   const validFaction=f=>['human','dwarf','elf','lizard'].includes(f);
   return async(req,res)=>{
     if(req.url!=='/api/v1/arena')return handler(req,res);
