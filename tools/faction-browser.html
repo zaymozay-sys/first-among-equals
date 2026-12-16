@@ -69,7 +69,7 @@ function showFx(out,body,before){
  const venom=events.filter(e=>e.kind==='poison');
  if(venom.length&&!message){type='poison';message='Яд · '+venom.reduce((a,e)=>a+e.damage,0)+' HP';flash=venom[venom.length-1].side;}
  // Only show absorption from authoritative combat events, never infer it from HP differences.
- const guard=events.filter(e=>e.kind==='vow-guard'),counter=events.filter(e=>e.kind==='vow-counter');
+ const exact=events.flatMap(e=>(e.hit?.qaEffects||[]).map(x=>({...x,side:x.who==='attacker'?e.side:e.target})));const guard=exact.filter(e=>e.kind==='vow-guard'),counter=exact.filter(e=>e.kind==='vow-counter');
  if(guard.length||counter.length){type='vow';message=[message,...guard.map(e=>'Поглощено '+e.amount+' HP'),...counter.map(e=>'Контратака +'+e.amount+' HP')].filter(Boolean).join(' · ');flash=(guard[0]||counter[0]).side;}
  if(!type)return;
  $('fx-layer').dataset.effect=type;$('fx-message').dataset.effect=type;$('fx-message').textContent=message;
