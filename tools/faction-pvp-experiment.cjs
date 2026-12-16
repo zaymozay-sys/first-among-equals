@@ -62,10 +62,11 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
   if(!ruleId.includes('experiment')||monstersEnabled||timerEnabled||penaltiesEnabled)throw Error('Offline symmetric experiment only');
   const cfg=tactical?{...Tactical.config,...tactical}:null;
+  let hitFx=null;
   const adjust=(a,t,n)=>{
-    if(a.qaVow){const x=Tactical.strikeVow(a.qaVow,n);a.qaVow=x.vow;n=x.damage;}
+    if(a.qaVow){const x=Tactical.strikeVow(a.qaVow,n);a.qaVow=x.vow;n=x.damage;if(x.bonus&&hitFx)hitFx.push({kind:'vow-counter',who:'attacker',amount:x.bonus});}
     n+=a.qaRuneBonus||0;
-    if(t.qaVow){const x=Tactical.guardVow(t.qaVow,n,cfg);t.qaVow=x.vow;n=x.damage;}
+    if(t.qaVow){const x=Tactical.guardVow(t.qaVow,n,cfg);t.qaVow=x.vow;n=x.damage;if(x.prevented&&hitFx)hitFx.push({kind:'vow-guard',who:'target',amount:x.prevented});}
     return n;
   };
   const combat=rng=>createCombat({balance:B,random:rng.next,caps,qaAdjustDamage:cfg?adjust:null});
@@ -111,7 +112,11 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   const lockOK=(state,m)=>!monstersEnabled||state.turn!=='left'||state.lockCol==null||(m.a%6!==state.lockCol&&m.b%6!==state.lockCol);
   function clearHeroEffects(state){if(monstersEnabled){state.lockCol=null;state.veiled=[];}}
   function ensureUnlocked(state,events){if(monstersEnabled&&state.lockCol!=null&&!Engine.legalMoves(state.board.typ.slice()).some(m=>m.a%6!==state.lockCol&&m.b%6!==state.lockCol)){state.lockCol=null;events.push({kind:'lock-released',reason:'no-legal-move'});}}
-  const hitWithItems=(c,...args)=>items?items.hit(c,...args):c.hit(...args);
+  const hitWithItems=(c,...args)=>{
+    hitFx=[];
+    try{const result=items?items.hit(c,...args):c.hit(...args);return hitFx.length?{...result,qaEffects:hitFx}:result;}
+    finally{hitFx=null;}
+  };
   function clearBags(state){for(const f of Object.values(state.fighters))f.bag={};}
   function finish(state,events){
     // Source checkEnd gives right defeat priority; retain for prototype.
