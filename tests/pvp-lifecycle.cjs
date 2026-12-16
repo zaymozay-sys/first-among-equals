@@ -47,6 +47,39 @@ async function main(){
     time+=300001;
     assert.equal((await call('b','status')).state,'idle');
     assert.equal((await call('a','status')).state,'idle');
+    // Clock derives from server time, never from client input.
+    const invite3=await call('a','create');
+    const start=await call('b','accept',{code:invite3.code,nowMs:0,deadlineMs:999999999});
+    const first=await call('a','status');
+    assert.equal(first.deadlineMs,time+30000);assert.equal(first.serverNowMs,time);
+    assert.equal(first.deadlineMs,start.deadlineMs);
+    time+=29999;
+    assert.equal((await call('a','status')).revision,0);
+    time++;
+    const leftUser=first.seat===0?'a':'b';
+    await call(leftUser,'move',{id:first.id,revision:0,a:0,b:1,nowMs:0},409);
+    const skipped=await call('b','status');
+    assert.equal(skipped.revision,1);assert.equal(skipped.turn,'right');
+    assert.equal(skipped.streaks.left.skips,1);assert.equal(skipped.deadlineMs,time+30000);
+    assert.equal((await call('a','status')).revision,1);
+    // Neither participant polls for four deadlines. Catch up at original boundaries.
+    time+=120000;
+    const timedOut=await call('a','status');
+    assert.equal(timedOut.revision,5);assert.equal(timedOut.deadlineMs,null);
+    assert.deepEqual(timedOut.result,{winner:'right',reason:'timeout-limit'});
+    assert.deepEqual((await call('b','status')).result,timedOut.result);
+    assert.equal((await call('a','status')).revision,5);
+    time+=300000;
+    assert.equal((await call('a','status')).state,'idle');
+
+    const session=createPvpSession({seed:123,nowMs:1000});
+    const mv=session.legalMoves()[0];
+    assert(!session.expire(30999));
+    assert(session.command('swap',mv,'left',0,30999).ok);
+    assert.equal(session.view().deadlineMs,60999);
+    assert(!session.expire(60998));
+    assert(session.expire(60999));
+    console.log('Turn clock: exact deadline, ignored client time, reset after valid move, offline catch-up, immutable timeout result OK');
     console.log('Lifecycle: stale/foreign commands, surrender, immutable result, mutual rematch, seat rotation, refusal, independent exit and expiry OK');
   }finally{await new Promise(r=>server.close(r));}
 }
