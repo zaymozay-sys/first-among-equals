@@ -1,0 +1,20 @@
+name: QA tactical faction network
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-network*'
+      - '.github/workflows/qa-tactical-faction-network.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  network:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check tools/faction-network-protocol.cjs && node --check tools/faction-network-server.cjs
+      - run: node tools/faction-network-test.cjs
