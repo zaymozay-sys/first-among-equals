@@ -1,0 +1,44 @@
+name: QA equipped tactical faction PvP
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-pvp-equipped-study.cjs'
+      - 'tools/faction-equipped-test.cjs'
+      - 'tools/faction-tactical-rules.cjs'
+      - '.github/workflows/qa-tactical-faction-equipped.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/faction-equipped-test.cjs
+      - run: node tools/faction-pvp-equipped-study.cjs 1 1 guard
+      - run: node tools/faction-pvp-equipped-study.cjs 100 1 berserk
+  equipped:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [1,21,41,61,81,100]
+        gear: [guard,berserk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -o pipefail
+          node tools/faction-pvp-equipped-study.cjs ${{ matrix.level }} 10 ${{ matrix.gear }} | tee equipped-${{ matrix.level }}-${{ matrix.gear }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: equipped-${{ matrix.level }}-${{ matrix.gear }}
+          path: equipped-${{ matrix.level }}-${{ matrix.gear }}.json
