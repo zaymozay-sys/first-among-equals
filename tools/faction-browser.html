@@ -2,15 +2,20 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ПСР — лаборатория национальных умений</title>
 <style>
 :root{color-scheme:dark;--bg:#14161e;--panel:#20232f;--gold:#e5bb79;--muted:#a4aabd}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eee;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:16px}h1{font-size:22px;margin:8px 0}p{line-height:1.45}button,input,select{font:inherit;color:inherit;background:#303646;border:1px solid #565e70;border-radius:7px;padding:8px;min-width:0}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold)}.panel{background:var(--panel);padding:12px;border-radius:10px;margin:12px 0}.setup{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.setup label{display:flex;flex-direction:column;gap:4px;flex:1 1 105px}.setup input,.setup select{width:100%}.layout{display:grid;grid-template-columns:1fr minmax(280px,420px) 1fr;gap:12px;align-items:start}.fighter{border:1px solid #41495a;min-width:0}.active{border-color:var(--gold)}.fighter h2{font-size:16px;margin:0 0 8px}progress{width:100%;height:12px;accent-color:#4db38a}.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;aspect-ratio:1;max-width:420px;width:100%;margin:auto}.cell{position:relative;display:grid;place-items:center;padding:0;min-width:0;aspect-ratio:1;border:2px solid #586073;background:#151821;overflow:hidden}.gem{width:65%;height:65%;display:grid;place-items:center;clip-path:polygon(50% 0,93% 22%,100% 70%,50% 100%,0 70%,7% 22%);font-weight:800;color:white;text-shadow:0 1px 3px #000;box-shadow:inset 0 0 15px #fff5}.c0 .gem{background:#277bc8}.c1 .gem{background:#c84d52}.c2 .gem{background:#319b65}.c3 .gem{background:#393941;border:1px solid #aaa}.empty{background:#10121a}.selected{border-color:#fff;box-shadow:inset 0 0 0 2px #fff5}.rune{border-color:var(--gold)}.rune-mark{position:absolute;bottom:1px;right:2px;font-size:10px;color:var(--gold);font-weight:bold}.actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.primary{background:#795b30;border-color:var(--gold)}.muted{color:var(--muted);font-size:13px}.status{min-height:42px;white-space:pre-line}#events{max-height:170px;overflow:auto;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}#turn{font-weight:bold;color:var(--gold);margin:8px 0}#hint{min-height:44px}#revision{font-variant-numeric:tabular-nums}@media(max-width:760px){main{padding:8px}.layout{grid-template-columns:1fr 1fr;gap:6px}.center{grid-column:1/-1;grid-row:2}.fighter{margin:0;padding:9px}.board{gap:4px}.fighter h2{font-size:14px}.setup{gap:6px}.setup label{flex-basis:100px}h1{font-size:19px}.gem{font-size:14px}}
+
+/* Local QA effects: short, nonblocking, and readable without motion. */
+.fighter{position:relative;isolation:isolate}.fighter[data-vow="guard"]{box-shadow:inset 0 0 0 2px #e4c47980,inset 0 0 28px #e4c47924}.fighter[data-vow="counter"]{box-shadow:inset 0 0 0 2px #f5a95b99,inset 0 0 28px #ff80252c}.fighter[data-poison="true"] progress{accent-color:#86bd48}.effect-chip{display:inline-block;padding:3px 6px;border-radius:5px;margin:2px;font-size:12px;border:1px solid currentColor}.vow-chip{color:#f0d28e}.poison-chip{color:#bbe783}.haste-chip{color:#89e8d2}.rune[data-rune="left"]{box-shadow:inset 0 0 9px #e8b56477}.rune[data-rune="right"]{border-color:#d4a2f4;box-shadow:inset 0 0 9px #d4a2f477}.rune[data-rune="right"] .rune-mark{color:#d4a2f4}.board-wrap{position:relative;max-width:420px;margin:auto}.fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:9px;z-index:2}.fx-layer[data-effect="wind"]{background:conic-gradient(from 15deg at var(--x,50%) var(--y,50%),transparent,#91f9c551,transparent 35%,#d8ffe555,transparent 80%);animation:wind-fade .65s ease-out both}.fx-layer[data-effect="resonance"]{background:radial-gradient(circle,#ffc85877,transparent 67%);animation:resonance-fade .65s ease-out both}.fx-layer[data-effect="runes"]{box-shadow:inset 0 0 24px #f6c36d77;animation:resonance-fade .55s ease-out both}.fighter[data-flash="vow"]{animation:vow-flash .65s ease-out}.fighter[data-flash="poison"]{animation:poison-flash .65s ease-out}.fx-message{min-height:24px;font-size:14px;font-weight:650;color:var(--gold);margin:4px 0;overflow-wrap:anywhere}.fx-message[data-effect="poison"]{color:#bbe783}.fx-message[data-effect="wind"]{color:#a2efd5}
+@keyframes wind-fade{0%{opacity:0;transform:scale(.9)}30%{opacity:1}100%{opacity:0;transform:scale(1.08)}}@keyframes resonance-fade{0%{opacity:0}30%{opacity:1}100%{opacity:0}}@keyframes vow-flash{30%{outline:3px solid #e4c479;outline-offset:-3px}}@keyframes poison-flash{30%{outline:3px solid #9acd65;outline-offset:-3px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.fx-layer{opacity:0!important}}
 </style></head><body><main><h1>Лаборатория национальных умений</h1><p class="muted">Изолированный прототип ПСР · оба героя управляются вручную · стартовый заряд 15 для проверки. Не публичная игра.</p>
 <section class="panel setup"><label>Слева<select id="left"></select></label><label>Справа<select id="right"></select></label><label>Уровень<input id="level" type="number" value="51" min="1" max="100"></label><label>Поле<input id="seed" type="number" value="351216" min="0" max="4294967295"></label><label>Яд<select id="venom"><option value="psr">ПСР</option><option value="hm">ХМ</option></select></label><button id="reset">Новый бой</button></section>
-<div id="turn" aria-live="polite"></div><div class="layout"><section class="panel fighter" id="fighter-left"></section><section class="center"><div id="board" class="board" aria-label="Игровое поле"></div><div class="panel"><strong id="ability-name"></strong><p class="muted" id="hint"></p><div class="actions"><button id="ability" class="primary">Применить умение</button><button id="clockwise" hidden>↻ 90°</button><button id="counterclockwise" hidden>↺ 90°</button><button id="confirm" hidden>Подтвердить руны</button><button id="cancel" hidden>Отмена</button><button id="strike">Удар</button><button id="heal">Лечение</button></div><div id="status" class="status" role="status"></div></div></section><section class="panel fighter" id="fighter-right"></section></div>
+<div id="turn" aria-live="polite"></div><div class="layout"><section class="panel fighter" id="fighter-left"></section><section class="center"><div class="board-wrap"><div id="board" class="board" aria-label="Игровое поле"></div><div id="fx-layer" class="fx-layer" aria-hidden="true"></div></div><div id="fx-message" class="fx-message" role="status"></div><div class="panel"><strong id="ability-name"></strong><p class="muted" id="hint"></p><div class="actions"><button id="ability" class="primary">Применить умение</button><button id="clockwise" hidden>↻ 90°</button><button id="counterclockwise" hidden>↺ 90°</button><button id="confirm" hidden>Подтвердить руны</button><button id="cancel" hidden>Отмена</button><button id="strike">Удар</button><button id="heal">Лечение</button></div><div id="status" class="status" role="status"></div></div></section><section class="panel fighter" id="fighter-right"></section></div>
 <section class="panel"><strong>Журнал действий · ревизия <span id="revision">0</span></strong><div id="events" aria-live="polite"></div></section></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),names={human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'},ability={human:'Клятва возмездия',dwarf:'Резонанс рун',elf:'Лесной ветер',lizard:'Ядовитый укус'},descriptions={human:'Поглощает 60% обычных ударов до общего предела 20% здоровья. Следующая успешная контратака возвращает до ×2 накопленного урона, предел 30% здоровья.',dwarf:'Выберите один или два камня обсидиана. Одновременный сбор двух рун усиливает урон до 400% Силы, общий предел 35% здоровья цели.',elf:'Поверните квадрат 2×2. При комбинации 4+ даёт одно бонусное действие; каскады не дают заряд или расходники.',lizard:'Накладывает слой яда на три хода противника. До трёх независимых слоёв.'};
 for(const id of ['left','right'])for(const [value,label] of Object.entries(names))$(id).add(new Option(label,value));$('right').value='lizard';
-let data=null,mode='swap',selected=[],busy=false;
+let data=null,mode='swap',selected=[],busy=false,fxTimer=null;
 const resetSelection=()=>{mode='swap';selected=[]};
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function render(){
@@ -21,7 +26,12 @@ function render(){
   const a=s.fighters[side],box=$('fighter-'+side);box.replaceChildren();box.classList.toggle('active',!ended&&s.turn===side);
   box.append(el('h2',names[a.faction]),el('div',Math.max(0,a.hp)+' / '+a.max+' HP'));
   const p=el('progress');p.max=a.max;p.value=Math.max(0,a.hp);box.append(p,el('p','Заряд: '+(a.charge||0)+' / '+data.options.chargeNeed,'muted'));
-  const effects=[];if(a.qaVow)effects.push('Клятва: '+(a.qaVow.phase==='guard'?'защита':'контратака')+' · накоплено '+a.qaVow.bank);if(a.poison?.turns>0)effects.push('Яд: '+a.poison.dmg+' · слоёв '+(a.poison.layers?.length||1));if(a.haste)effects.push('Бонусное действие');box.append(el('p',effects.join(' · ')||'Нет эффектов','muted'));
+  const effects=el('div');box.dataset.vow=a.qaVow?.phase||'none';box.dataset.poison=String((a.poison?.turns||0)>0);
+  if(a.qaVow)effects.append(el('span','Клятва · '+(a.qaVow.phase==='guard'?'защита':'контратака')+' · '+a.qaVow.bank+' HP · '+a.qaVow.turns+' х.','effect-chip vow-chip'));
+  if(a.poison?.turns>0){effects.append(el('span','Яд · '+a.poison.dmg+' HP · '+(a.poison.layers?.length||1)+' слоя','effect-chip poison-chip'));for(const l of a.poison.layers||[])effects.append(el('span',l.dmg+' HP × '+l.turns+' х.','effect-chip poison-chip'));}
+  if(a.haste)effects.append(el('span','Бонусное действие','effect-chip haste-chip'));
+  if(!effects.childNodes.length)effects.append(el('span','Нет эффектов','muted'));
+  box.append(effects);
  }
  const board=$('board');board.replaceChildren();
  for(let i=0;i<36;i++){
@@ -39,12 +49,39 @@ function render(){
  for(const spell of ['strike','heal'])$(spell).disabled=busy||ended||mode!=='swap'||!data.options.spells.some(x=>x.spell===spell&&x.ready);
  $('reset').disabled=busy;
 }
+function clearFx(){
+ clearTimeout(fxTimer);fxTimer=null;
+ delete $('fx-layer').dataset.effect;delete $('fx-message').dataset.effect;$('fx-message').textContent='';
+ for(const side of ['left','right'])delete $('fighter-'+side).dataset.flash;
+}
+function showFx(out,body,before){
+ clearFx();if(out.ok!==true||!body)return;
+ const events=out.events||[],side=body.side,actor=before?.fighters?.[side],other=side==='left'?'right':'left';
+ let type='',message='',flash=null;
+ if(body.kind==='faction'&&actor){
+  if(actor.faction==='human'){type='vow';message='Клятва возмездия · защита активна';flash=side;}
+  if(actor.faction==='dwarf'){type='runes';message='Рунная печать · '+body.cells.length+' камня отмечено';}
+  if(actor.faction==='elf'){type='wind';message='Лесной ветер · поворот 90°'+(events.some(e=>e.kind==='wind-haste')?' · бонусное действие':'');const i=body.cell;$('fx-layer').style.setProperty('--x',((i%6+1)/6*100)+'%');$('fx-layer').style.setProperty('--y',((Math.floor(i/6)+1)/6*100)+'%');}
+  if(actor.faction==='lizard'){type='poison';message='Ядовитый укус · слой яда наложен';flash=other;}
+ }
+ const resonance=events.find(e=>e.kind==='rune-wave'&&e.resonated);
+ if(resonance){type='resonance';message='Резонанс! Бонус рун: '+resonance.bonus+' HP';}
+ const venom=events.filter(e=>e.kind==='poison');
+ if(venom.length&&!message){type='poison';message='Яд · '+venom.reduce((a,e)=>a+e.damage,0)+' HP';flash=venom[venom.length-1].side;}
+ // Only show absorption from authoritative combat events, never infer it from HP differences.
+ const exact=events.flatMap(e=>(e.hit?.qaEffects||[]).map(x=>({...x,side:x.who==='attacker'?e.side:e.target})));const guard=exact.filter(e=>e.kind==='vow-guard'),counter=exact.filter(e=>e.kind==='vow-counter');
+ if(guard.length||counter.length){type='vow';message=[message,...guard.map(e=>'Поглощено '+e.amount+' HP'),...counter.map(e=>'Контратака +'+e.amount+' HP')].filter(Boolean).join(' · ');flash=(guard[0]||counter[0]).side;}
+ if(!type)return;
+ $('fx-layer').dataset.effect=type;$('fx-message').dataset.effect=type;$('fx-message').textContent=message;
+ if(flash) $('fighter-'+flash).dataset.flash=type;
+ fxTimer=setTimeout(()=>{delete $('fx-layer').dataset.effect;for(const s of ['left','right'])delete $('fighter-'+s).dataset.flash;},750);
+}
 async function request(url,body){
- if(busy)return;busy=true;if(data)render();
+ if(busy)return;const before=data?.state;busy=true;if(data)render();
  try{
   const res=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),out=await res.json();
   if(!res.ok||out.error)throw Error(out.error||'Ошибка запроса');
-  data=out;resetSelection();
+  data=out;resetSelection();showFx(out,body,before);
   $('status').textContent=out.ok===false?'Действие отклонено: '+out.reason:'Готово';
   $('events').textContent=(out.events||[]).map(e=>e.kind+' · '+JSON.stringify(e)).join('\n');
  }catch(e){$('status').textContent=e.message;}

@@ -47,6 +47,13 @@ const Tactical=require('./faction-tactical-rules.cjs'),Engine=require('../vendor
      s=await activate(target.dir===1?'#clockwise':'#counterclockwise');assert.equal(s.fighters.left.charge,0);assert.equal(s.turn,'left');assert.equal(s.fighters.left.qaUsed,true);
     }
     assert.equal(s.revision,1);
+    const expected={human:'vow',dwarf:'runes',elf:'wind',lizard:'poison'}[faction];
+    assert.equal(await page.locator('#fx-message').getAttribute('data-effect'),expected);
+    assert.ok((await page.locator('#fx-message').textContent()).length>8);
+    assert.equal(await page.locator('#fx-layer').evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+    if(faction==='human')assert.equal(await page.locator('#fighter-left').getAttribute('data-vow'),'guard');
+    if(faction==='lizard')assert.equal(await page.locator('#fighter-right').getAttribute('data-poison'),'true');
+    if(width===320){await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('#fx-layer').evaluate(e=>getComputedStyle(e).animationName),'none');}
     await page.screenshot({path:'test-results/faction-workbench/'+faction+'-'+width+'.png',fullPage:true});
     if(!s.result){
      const stale=await page.evaluate(()=>fetch('/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'faction',side:'left',revision:0})}).then(r=>r.json()));
