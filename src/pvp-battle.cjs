@@ -119,7 +119,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
         const mana=tide&&typ[k]!==3?tide[k]:amount;
         f.counts[type]+=mana;
         if(typ[k]!==3)gained[type]=(gained[type]||0)+mana;
-        if(type===home)charge+=amount;
+        if(type===home)charge+=mana;
         if(typ[k]===3||f.magic)dmg+=amount;
         maxBonus=Math.max(maxBonus,bon[k]);
       }
