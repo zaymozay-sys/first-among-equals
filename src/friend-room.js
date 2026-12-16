@@ -12,6 +12,8 @@ window.openFriendRoom=function(){
   #friend-room .magic{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
   #friend-room .magic button{display:flex;align-items:center;gap:5px;margin:0;padding:5px;color:#f5e4be;background:#222937;font-size:12px;text-align:left;min-height:44px}
   #friend-room .magic img{width:32px;height:32px;object-fit:contain}
+  #friend-room .turn-clock{margin:5px 0 10px;font-weight:700;font-variant-numeric:tabular-nums;color:#f3d49b}
+  #friend-room .turn-clock[data-urgent=true]{color:#ff9c8c}
   #friend-room .result-panel{margin:10px 0;padding:12px;border:1px solid #c7a363;background:#222735;border-radius:9px}
   #friend-room .result-title{font:700 24px Georgia;color:#f3d49b}
   #friend-room .item-bag{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;font-size:13px}
@@ -55,7 +57,7 @@ window.openFriendRoom=function(){
   <section hidden><input readonly aria-label="Код приглашения"><button data-action="copy">Скопировать код</button>
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
   <section hidden class="search-panel"><p>Поиск живого соперника</p><button class="secondary" data-action="cancel-search">Отменить поиск</button></section>
-  <div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
+  <div class="turn-clock" hidden aria-label="Оставшееся время хода"></div><div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
   <button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting,searching]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
@@ -110,13 +112,30 @@ window.openFriendRoom=function(){
     card.replaceChildren(portrait,title,bar,hp,counts,feedback);
   }
   let retries=0,timer,busy=false,id,last,revision,selected;
+  const clock=box.querySelector('.turn-clock');
+  let clockEnd=null,clockSide='',clockSkips='';
+  function paintClock(){
+    if(clockEnd===null){clock.hidden=true;return;}
+    const seconds=Math.max(0,Math.ceil((clockEnd-performance.now())/1000));
+    clock.hidden=false;clock.dataset.urgent=String(seconds<=5);
+    clock.textContent=clockSide+' · '+seconds+' с'+clockSkips+(seconds===0?' · обновляем…':'');
+  }
+  function syncClock(data){
+    clockEnd=!data.result&&Number.isFinite(data.deadlineMs)&&Number.isFinite(data.serverNowMs)?performance.now()+Math.max(0,data.deadlineMs-data.serverNowMs):null;
+    clockSide=data.turn===(data.seat===0?'left':'right')?'Ваш ход':'Ход соперника';
+    const n=data.streaks?.[data.seat===0?'left':'right']?.skips;
+    clockSkips=Number.isInteger(n)&&n>0?' · пропуски: '+n+'/3':'';
+    paintClock();
+  }
+  const clockInterval=setInterval(paintClock,250);
   function draw(data){
+    syncClock(data);
     const mine=data.seat===0?'left':'right',active=!data.result&&mine===data.turn;
     const outcome=data.result?(data.result.winner===mine?'Победа!':data.result.winner===('left'===mine?'right':'left')?'Поражение':'Ничья'):active?'Ваш ход':'Ход друга';
     note.textContent='Ваше место — '+(data.seat+1)+' · '+outcome+' · Моё здоровье '+data.hp[data.seat]+' · У друга '+data.hp[1-data.seat];
     resultPanel.hidden=!data.result;surrender.hidden=!!data.result;leave.hidden=!data.result;
     if(data.result){
-      resultPanel.querySelector('.result-title').textContent=outcome+(data.result.reason==='surrender'?' · сдача':'');
+      resultPanel.querySelector('.result-title').textContent=outcome+(data.result.reason==='surrender'?' · сдача':data.result.reason==='timeout-limit'?' · время истекло':'');
       const vote=data.rematch||{},closed=vote.mine==='declined'||vote.other==='declined';
       rematch.disabled=closed||vote.mine==='accepted';decline.disabled=closed;
       rematch.textContent=vote.other==='accepted'?'Принять реванш':'Предложить реванш';
@@ -162,7 +181,7 @@ window.openFriendRoom=function(){
     actions(data,active);previous=data;
   }
   document.body.append(box);
-  box.onclose=()=>{clearTimeout(timer);box.remove()};
+  box.onclose=()=>{clearTimeout(timer);clearInterval(clockInterval);box.remove()};
   box.showModal();
   async function run(action,move){
     if(busy||!box.open)return;
@@ -195,7 +214,7 @@ window.openFriendRoom=function(){
       leave.hidden=surrender.hidden=resultPanel.hidden=true;
       battle.hidden=data.state!=='paired';
       box.dataset.battle=String(!battle.hidden);
-      if(battle.hidden){revision=undefined;previous=undefined;}
+      if(battle.hidden){revision=undefined;previous=undefined;clockEnd=null;paintClock();}
       if(data.state==='waiting'){
         code.value=data.code;
         note.textContent='Передайте код другу. Осталось '+data.seconds+' с.';
@@ -210,6 +229,7 @@ window.openFriendRoom=function(){
       id=data.id;last=data.state;
       if(idle.hidden)timer=setTimeout(()=>run('status'),3000);
     }catch(e){
+      clockEnd=null;paintClock();
       battle.hidden=idle.hidden=waiting.hidden=searching.hidden=leave.hidden=surrender.hidden=resultPanel.hidden=true;
       if(e.message!=='login'&&box.open&&retries<20){
         note.textContent='Связь прервалась. Проверяем состояние комнаты…';
