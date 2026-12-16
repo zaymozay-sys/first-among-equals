@@ -12,29 +12,67 @@ window.openFriendRoom=function(){
   #friend-room button{background:#e7c88c;color:#231906;cursor:pointer;font-weight:bold}
   #friend-room button.secondary{background:transparent;color:#edd6aa}
   #friend-room [hidden]{display:none}
+  #friend-room .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+  #friend-room .grid button{margin:0;padding:0;aspect-ratio:1;background:#111b2c;font-size:24px;border-color:#46516a}
+  #friend-room .grid button[aria-pressed=true]{outline:2px solid gold;background:#42506a}
   </style><h2>Дружеская арена</h2><p role="status">Проверяем вход…</p>
   <section hidden><button data-action="create">Создать приглашение</button>
   <label>Есть код друга?<input maxlength="36" autocomplete="off" placeholder="Вставьте код"></label>
   <button data-action="accept">Присоединиться</button></section>
   <section hidden><input readonly aria-label="Код приглашения"><button data-action="copy">Скопировать код</button>
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
-  <button hidden data-action="leave">Выйти из комнаты</button>
+  <div class="grid" hidden></div><button hidden data-action="leave">Выйти из комнаты</button>
   <button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
-  let timer,busy=false,id,last;
+  const grid=box.querySelector('.grid');
+  let timer,busy=false,id,last,revision,selected;
+  function draw(data){
+    const mine=data.seat===0?'left':'right',active=!data.result&&mine===data.turn;
+    const outcome=data.result?(data.result.winner===mine?'Победа!':data.result.winner===('left'===mine?'right':'left')?'Поражение':'Ничья'):active?'Ваш ход':'Ход друга';
+    note.textContent='Ваше место — '+(data.seat+1)+' · '+outcome+' · Здоровье '+data.hp[data.seat]+' / '+data.hp[1-data.seat];
+    if(id===data.id&&revision===data.revision)return;
+    selected=undefined;
+    revision=data.revision;
+    grid.dataset.revision=revision;
+    grid.replaceChildren(...data.board.map((type,i)=>{
+      const cell=document.createElement('button');
+      cell.textContent=['◆','●','▲','✦'][type];
+      cell.style.color=['#70caff','#ff7369','#70eaa6','#ffce60'][type];
+      cell.disabled=!active;
+      cell.setAttribute('aria-label',cell.textContent+' '+(i+1));
+      cell.onclick=()=>{
+        if(busy)return;
+        if(selected!==undefined){
+          grid.children[selected].setAttribute('aria-pressed','false');
+          const a=selected;
+          selected=undefined;
+          if(a===i)return;
+          if(Math.abs(a-i)===6||Math.abs(a-i)===1&&Math.floor(a/6)===Math.floor(i/6))return run('move',{a,b:i,revision});
+        }
+        selected=i;
+        cell.setAttribute('aria-pressed','true');
+      };
+      return cell;
+    }));
+  }
   document.body.append(box);
   box.onclose=()=>{clearTimeout(timer);box.remove()};
   box.showModal();
-  async function run(action){
+  async function run(action,move){
     if(busy||!box.open)return;
     clearTimeout(timer);
     busy=true;
     try{
       const r=await fetch('/api/v1/arena',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action,id,code:action==='accept'?input.value.trim():code.value}),
+        body:JSON.stringify({action,id,...move,code:action==='accept'?input.value.trim():code.value}),
         signal:AbortSignal.timeout(9000)});
       if(!box.open)return;
+      if(action==='move'&&[409,422].includes(r.status)){
+        note.textContent=r.status===422?'Выберите обмен, который соберёт линию.':'Обновляем поле…';
+        timer=setTimeout(()=>run('status'),900);
+        return;
+      }
       if(r.status===409){
         note.textContent='Код недействителен или уже использован. Проверьте, что это приглашение другого игрока.';
         if(last!=='idle')timer=setTimeout(()=>run('status'),1800);
@@ -46,20 +84,21 @@ window.openFriendRoom=function(){
       idle.hidden=data.state!=='idle';
       waiting.hidden=data.state!=='waiting';
       leave.hidden=data.state!=='paired';
-      id=data.id;
+      grid.hidden=leave.hidden;
+      if(grid.hidden)revision=undefined;
       if(data.state==='waiting'){
         code.value=data.code;
         note.textContent='Передайте код другу. Осталось '+data.seconds+' с.';
       }else if(data.state==='paired'){
-        note.textContent='Оба игрока в комнате. Ваше место — '+(data.seat+1)+'. Бой пока недоступен.';
+        draw(data);
       }else{
         input.value=code.value='';
         note.textContent=last==='paired'?'Комната закрыта.':last==='waiting'?'Приглашение больше не действует.':'Код действует пять минут.';
       }
-      last=data.state;
+      id=data.id;last=data.state;
       if(idle.hidden)timer=setTimeout(()=>run('status'),3000);
     }catch(e){
-      idle.hidden=waiting.hidden=leave.hidden=true;
+      grid.hidden=idle.hidden=waiting.hidden=leave.hidden=true;
       note.textContent=e.message==='login'?'Войдите через личный кабинет и откройте арену снова.':'Нет связи с ареной. Откройте её повторно.';
     }finally{busy=false}
   }

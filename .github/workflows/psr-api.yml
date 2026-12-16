@@ -43,6 +43,9 @@ jobs:
           tmp=$(mktemp -d)
           cp ops/psr/*.cjs "$tmp/"
           cp src/queue.cjs "$tmp/"
+          mkdir "$tmp/src"
+          cp src/{session,development-rules,bestiary}.cjs "$tmp/src/"
+          cp -r vendor dev "$tmp/"
           cp -r cloud-source/server/accounts "$tmp/"
           npm install --prefix "$tmp" --ignore-scripts pg@8.13.1 nodemailer@8
           chmod -R a+rX "$tmp"

@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs');
 const {createServer}=require('node:http');
 const assert=require('node:assert/strict');
 const origin='https://wiparena.ru';
-const handler=require('../ops/psr/arena.cjs')(null,async token=>token[0],Date.now,require('../src/queue.cjs').createQueue);
+const handler=require('../ops/psr/arena.cjs')(null,async token=>token[0],Date.now,require('../src/queue.cjs').createQueue,require('../src/session.cjs').createSession);
 const server=createServer(handler);
 const script=readFileSync('src/friend-room.js','utf8');
 async function test(){
@@ -41,6 +41,20 @@ async function test(){
     await b.reload();
     await button(b,'leave').waitFor();
     assert.equal(await b.getByRole("status").innerText(),seat);
+    const first=seat.includes('место — 1')?b:a;
+    const cells=first.locator('.grid button');
+    const board=(await cells.allTextContents()).map(x=>'◆●▲✦'.indexOf(x));
+    const move=require('../vendor/game-core/src/engine.cjs').legalMoves(board)[0];
+    await cells.nth(move.a).click();
+    await cells.nth(move.b).click();
+    const snapshot=async page=>{
+      await page.locator('.grid[data-revision="1"]').waitFor();
+      return page.locator('.grid button').allTextContents();
+    };
+    const updated=await snapshot(a);
+    assert.deepEqual(await snapshot(b),updated);
+    await b.reload();
+    assert.deepEqual(await snapshot(b),updated);
     await button(b,'leave').click();
     await button(a,'create').waitFor();
     assert.match(await a.getByRole('status').innerText(),/закрыта/);
