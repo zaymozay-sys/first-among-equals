@@ -5,7 +5,7 @@ const {createBattleRules}=require('./faction-pvp-experiment.cjs');
 const {createProtocol}=require('./faction-network-protocol.cjs');
 let D;
 function createTacticalSession({seed=1,level=1,faction='human',opponentFaction='human',saved=null,nowMs=1000}={}){
- if(process.env.WIP_TEST_DATABASE!=='disposable')throw Error('Disposable QA only');
+ if(process.env.WIP_TEST_DATABASE!=='disposable'&&process.env.WIP_TACTICAL_STAGE!=='isolated')throw Error('Disposable QA only');
  D ||= createDevelopmentRules({pvpRulesFactory:o=>createBattleRules({...o,ruleId:'faction-experiment-account-timed-v2',timerEnabled:true,penaltiesEnabled:true,tidePolicy:'both',tactical:{vowReduce:.6,vowCap:.2,vowCounterMult:2,vowCounterCap:.30,vowMulti:true,runePower:1,runeCap:.35,runeResonance:4,windHaste:true}})});
  const rules=D.pvp,protocol=createProtocol(rules),matchId='equal-'+seed;
  const hero=faction=>{const h=D.hero({level,faction});h.bag={};return h;};
