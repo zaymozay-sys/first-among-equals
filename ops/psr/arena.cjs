@@ -4,6 +4,8 @@
 // Attach only to the PSR API. No player identifiers ever leave the server.
 module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/pvp-session.cjs').createPvpSession){
   const q=createQueue(),rooms=new Map(),choices=new Map();
+  // Rating source is intentionally fixed until Work supplies a trusted durable store.
+  const {INITIAL_RATING}=require('./elo.cjs');
   const validFaction=f=>['human','dwarf','elf','lizard'].includes(f);
   return async(req,res)=>{
     if(req.url!=='/api/v1/arena')return handler(req,res);
@@ -50,13 +52,19 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
               // Build before moving queue mappings; a failed construction leaves old result intact.
               const seed=require('node:crypto').randomInt(1,2**32);
               const game=createSession({seed,faction:nextFactions[0],opponentFaction:nextFactions[1]});
-              const next=q.rematch(match);
+              const next=q.rematch(match,seed);
               if(!next)return reply(409);
               rooms.set(next,{game,factions:nextFactions,votes:['pending','pending'],end:time+300000});
               rooms.delete(match);
             }
           }
         }
+      }else if(data?.action==='search'){
+        if(data.faction!==undefined&&!validFaction(data.faction))return reply(422);
+        if(!q.join(user,time,INITIAL_RATING,data.faction||'human'))return reply(409);
+      }else if(data?.action==='cancel-search'){
+        if(match)return reply(409);
+        q.cancel(user); // idempotent cancellation, no effect on private invites
       }else if(data?.action==='cancel'){
         if(!data.code||q.pending(user,time)?.code!==data.code)return reply(409);
         q.cancelInvite(user);choices.delete(data.code);
@@ -93,12 +101,22 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         if(!out.ok)return reply(422,{reason:out.reason});
         entry.end=time+300000;
       }else if(data?.action!=='status')return reply(400);
-      const room=q.current(user),invite=q.pending(user,time);
+      // Only search/status can create a public pairing; cancellation cannot.
+      if(['search','status'].includes(data.action)&&q.searching(user,time)){
+        const paired=q.pair(time);
+        if(paired){try{
+          const factions=paired.factions;
+          const game=createSession({seed:paired.seed,faction:factions[0],opponentFaction:factions[1]});
+          rooms.set(paired,{game,factions,votes:['pending','pending'],end:time+300000});
+        }catch(e){q.finish(paired);throw e}}
+      }
+      const room=q.current(user),invite=q.pending(user,time),search=q.searching(user,time);
       if(room){
         const entry=rooms.get(room),seat=room.players.indexOf(user),v=entry.game.view(seat===0?'left':'right');
-        return reply(200,{state:'paired',id:room.id,seat:room.players.indexOf(user),
+        return reply(200,{state:'paired',mode:room.kind,id:room.id,seat:room.players.indexOf(user),
           revision:v.revision,turn:v.turn,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
       }
+      if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
       return reply(200,{state:'idle'});
     }catch(e){return reply(e instanceof SyntaxError?400:503)}

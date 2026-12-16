@@ -1,6 +1,7 @@
 'use strict';
 // In-memory single-process queue. IDs come from the trusted session layer.
 const {randomInt,randomUUID}=require('node:crypto');
+const {INITIAL_RATING,validRating,windowAt}=require('./elo.cjs');
 function createQueue(pick=randomInt){
  const waiting=new Map(),active=new Map();
  // Private challenges are separate from random matchmaking. One live code per host.
@@ -13,7 +14,7 @@ function createQueue(pick=randomInt){
   return byHost.delete(id);
  }
  function expire(now){
-  for(const [id,until] of waiting)if(until<=now)waiting.delete(id);
+  for(const [id,entry] of waiting)if(entry.until<=now)waiting.delete(id);
   for(const {host,until} of invites.values())if(until<=now)cancelInvite(host);
  }
  function invite(host,now=Date.now()){
@@ -34,20 +35,35 @@ function createQueue(pick=randomInt){
   cancelInvite(entry.host);
   return match;
  }
- function join(id,now=Date.now()){
+ function join(id,now=Date.now(),rating=INITIAL_RATING,faction='human'){
   expire(now);
-  if(!valid(id)||active.has(id)||byHost.has(id))return false;
-  waiting.set(id,now+60000);return true;
+  if(!valid(id)||active.has(id)||byHost.has(id)||!validRating(rating)||!['human','dwarf','elf','lizard'].includes(faction))return false;
+  if(!waiting.has(id))waiting.set(id,{since:now,until:now+60000,rating,faction});
+  return true;
+ }
+ function searching(id,now=Date.now()){
+  expire(now);
+  const entry=waiting.get(id);
+  return entry?{...entry}:null;
  }
  function pair(now=Date.now()){
   expire(now);
-  if(waiting.size<2)return null;
-  const ids=[...waiting.keys()],first=ids.shift(),second=ids[pick(ids.length)];
-  return start(first,second);
+  const entries=[...waiting];
+  for(let i=0;i<entries.length-1;i++){
+   const [first,a]=entries[i];let best=Infinity,candidates=[];
+   for(const [second,b] of entries.slice(i+1)){
+    const gap=Math.abs(a.rating-b.rating);
+    if(gap>Math.min(windowAt(now-a.since),windowAt(now-b.since)))continue;
+    if(gap<best){best=gap;candidates=[];}
+    if(gap===best)candidates.push(second);
+   }
+   if(candidates.length)return start(first,candidates[pick(candidates.length)],'search');
+  }
+  return null;
  }
- function start(first,second){
+ function start(first,second,kind='private'){
   const players=pick(2)?[first,second]:[second,first];
-  const match=Object.freeze({id:randomUUID(),players:Object.freeze(players),seed:randomInt(1,2**32)});
+  const match=Object.freeze({id:randomUUID(),players:Object.freeze(players),seed:randomInt(1,2**32),kind,...(kind==='search'?{factions:Object.freeze(players.map(id=>waiting.get(id).faction))}:{})});
   for(const id of players){waiting.delete(id);active.set(id,match);}
   return match;
  }
@@ -61,10 +77,10 @@ function createQueue(pick=randomInt){
   for(const id of match.players)if(detach(match,id))changed=true;
   return changed;
  }
- function rematch(match){
+ function rematch(match,seed=randomInt(1,2**32)){
   if(!match||!match.players.every(id=>active.get(id)===match))return null;
   // Alternate seats to give each participant the opening turn once per pair.
-  const next=Object.freeze({id:randomUUID(),players:Object.freeze([...match.players].reverse()),seed:randomInt(1,2**32)});
+  const next=Object.freeze({id:randomUUID(),players:Object.freeze([...match.players].reverse()),seed,kind:match.kind});
   for(const id of next.players)active.set(id,next);
   return next;
  }
@@ -73,6 +89,6 @@ function createQueue(pick=randomInt){
   const code=byHost.get(id);
   return code?{code,until:invites.get(code).until}:null;
  }
- return {pending,join,pair,finish,detach,rematch,invite,accept,cancelInvite,cancel:id=>waiting.delete(id),current:id=>active.get(id)};
+ return {pending,join,searching,pair,finish,detach,rematch,invite,accept,cancelInvite,cancel:id=>waiting.delete(id),current:id=>active.get(id)};
 }
 module.exports={createQueue};

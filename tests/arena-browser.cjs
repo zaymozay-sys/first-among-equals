@@ -93,7 +93,12 @@ async function test(){
     await button(b,'leave').click();await button(b,'create').waitFor();
     await a.getByText('Победа! · сдача',{exact:true}).waitFor();
     await button(a,'leave').click();await button(a,'create').waitFor();
-    console.log('Room paired, reconnect, surrender, rematch, decline and separate exit OK');
+    await button(a,'search').click();await button(a,'cancel-search').waitFor();
+    await button(a,'cancel-search').click();await button(a,'search').waitFor();
+    await button(a,'search').click();await button(a,'cancel-search').waitFor();
+    await button(b,'search').click();
+    for(const page of [a,b]){await button(page,'surrender').waitFor();assert.equal(await page.locator('#friend-room h2').innerText(),'Арена равных');}
+    console.log('Room paired, reconnect, surrender, rematch, decline, separate exit and search OK');
   }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

@@ -42,7 +42,7 @@ jobs:
           sudo -u postgres psql -c 'select pg_reload_conf()'
           tmp=$(mktemp -d)
           cp ops/psr/*.cjs "$tmp/"
-          cp src/queue.cjs "$tmp/"
+          cp src/{queue,elo}.cjs "$tmp/"
           mkdir "$tmp/src"
           cp src/{session,development-rules,bestiary,pvp-battle,pvp-session,pvp-items,match-rewards}.cjs "$tmp/src/"
           cp -r vendor dev "$tmp/"
@@ -60,6 +60,7 @@ jobs:
           sha256sum -c wip-api.sha256
       - name: Verify equal arena mechanics and simulate 1000 matches
         run: |
+          node tests/pvp-matchmaking.cjs
           node tests/pvp-lifecycle.cjs
           node tests/pvp-items.cjs
           node tests/pvp-gameplay.cjs
