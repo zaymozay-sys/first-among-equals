@@ -3,20 +3,25 @@
 const {createDevelopmentRules}=require('./development-rules.cjs');
 const {createBattleRules}=require('./pvp-battle.cjs');
 let D;
-function createPvpSession({seed=1,level=1,faction='human',opponentFaction='human'}={}){
+function createPvpSession({seed=1,level=1,faction='human',opponentFaction='human',nowMs=1000}={}){
   D ||= createDevelopmentRules({pvpRulesFactory:options=>createBattleRules({...options,ruleId:'psr-equal-pvp-1'})});
   const rules=D.pvp,protocol=D.pvpProtocol;
   const hero=faction=>{const f=D.hero({level,faction});f.bag={};return f;};
-  let record=protocol.createMatch({matchId:'equal-'+seed,leftId:'left',rightId:'right',state:rules.createBattle({left:hero(faction),right:hero(opponentFaction),seed,first:'left',nowMs:1000})});
+  let record=protocol.createMatch({matchId:'equal-'+seed,leftId:'left',rightId:'right',state:rules.createBattle({left:hero(faction),right:hero(opponentFaction),seed,first:'left',nowMs})});
   let serial=0;
   function view(side='left'){
     return {...protocol.view(record,side),options:rules.options(record.state,side)};
   }
-  function command(kind,payload={},side=record.state.turn,revision=record.state.revision){
+  function command(kind,payload={},side=record.state.turn,revision=record.state.revision,nowMs=record.state.clock.lastMs+1){
     const raw=JSON.stringify({...payload,v:1,matchId:record.matchId,requestId:'server-'+(++serial),revision,kind});
-    const out=protocol.apply(record,side,raw,record.state.clock.lastMs+1);
+    const out=protocol.apply(record,side,raw,nowMs);
     if(out.ok)record=out.record;
     return {ok:out.ok,reason:out.reason,view:view(side)};
+  }
+  function expire(nowMs){
+    const out=protocol.expire(record,record.state.revision,nowMs);
+    if(out.ok)record=out.record;
+    return out.ok;
   }
   function surrender(side,revision){
     const s=record.state;
@@ -29,6 +34,6 @@ function createPvpSession({seed=1,level=1,faction='human',opponentFaction='human
     record={...record,state:next};
     return true;
   }
-  return Object.freeze({view,command,surrender,legalMoves:()=>rules.legalMoves(record.state)});
+  return Object.freeze({view,command,expire,surrender,legalMoves:()=>rules.legalMoves(record.state)});
 }
 module.exports={createPvpSession};
