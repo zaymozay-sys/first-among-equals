@@ -146,6 +146,34 @@ function createCombat({ balance, random, caps = { block: 50, cunning: 30 }, elix
   const soloPreparation = Object.freeze({freePrep:Object.freeze(['chaos','temper','mirror','sacrifice','fury']),exclusiveBuffs:true,comboCap:2,prepHitCeiling:.9,sacrifice:Object.freeze({hpPct:15,mult:2}),fury:Object.freeze({mult:1.5})});
   const preparationRules = f => f?.soloPreparation ? soloPreparation : C_B.magic;
   // All legal Tide transformations; obsidian cannot be the source or result.
+  function tideYield(raw) {
+    return Math.min(40, Math.min(raw, 24) + Math.floor(Math.max(0, raw - 24) / 2));
+  }
+  function tideCollector(yieldFor = tideYield) {
+    let raw = 0;
+    return (types, values, bonuses, onyx, wisp) => {
+      const weights = bonuses.map((b, i) => !b || types[i] === onyx || (wisp && values[i] < 3) ? 0 : values[i] * Math.min(2, b));
+      const total = weights.reduce((a,b) => a + b, 0);
+      if (!total) return weights;
+      const grant = yieldFor(raw + total) - yieldFor(raw);
+      raw += total;
+      // Split each wave proportionally between colours, independently of board order.
+      const sums = [0,0,0];
+      weights.forEach((n,i) => { if (n) sums[types[i]] += n; });
+      let prefix = 0;
+      const remaining = sums.map(n => {
+        const before = Math.round(prefix * grant / total);
+        prefix += n;
+        return Math.round(prefix * grant / total) - before;
+      });
+      return weights.map((n,i) => {
+        if (!n) return 0;
+        const amount = Math.min(n, remaining[types[i]]);
+        remaining[types[i]] -= amount;
+        return amount;
+      });
+    };
+  }
   const tidePairs = typ => [0,1,2].filter(t=>typ.includes(t)).flatMap(from=>[0,1,2].filter(to=>to!==from).map(to=>({from,to})));
   function preparationDamageMult(f) {
     const rule=preparationRules(f);
@@ -266,6 +294,7 @@ function createCombat({ balance, random, caps = { block: 50, cunning: 30 }, elix
   // Не списывать повторно камни за уже действующий одноразовый эффект; Жертва не должна убивать героя при касте.
   const freePreparation = (kind, f) => (preparationRules(f).freePrep || []).includes(kind);
   function preparedSpellAvailable(f, kind) {
+    if(kind==='tide'&&f.prepUsed?.tide)return false;
     const rule=preparationRules(f);
     if (freePreparation(kind, f) && (f.magic || (f.prepUsed && f.prepUsed[kind]))) return false;
     if (rule.exclusiveBuffs && (kind === 'sacrifice' || kind === 'fury') && (f.tripleNext || f.doubleNext)) return false;
@@ -763,6 +792,6 @@ function createCombat({ balance, random, caps = { block: 50, cunning: 30 }, elix
   }
 
 
-  return Object.freeze({ useConsumable, spellCost, petSpellCost, areaSpellRules, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, cunningSteal, monsterTurnStart, effectTurns, wantGems, intelBonus, nextMove, rainHeal, hpUnits, aiView, winChance, dangerBand, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated, invalidPenalty, continueMagic, TURN_TIMER, registerSkip, chance, armorAt, armorUnit, armorOf, mitigate, buffPower, buffStat, levelPower, basePower, power, loseHp, preparationRules, preparationDamageMult, tidePairs, hit, projectileBaseDamage, strikeDamage, applyMirror, freePreparation, preparedSpellAvailable, applySacrifice, applyFury, firstMoveChance, costSpec, stoneCost, stoneTotal, paidMode, canPay, startStones, addVenomLayer, tickPoison, venomTick, VENOM_LAYERS });
+  return Object.freeze({ useConsumable, spellCost, petSpellCost, areaSpellRules, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, cunningSteal, monsterTurnStart, effectTurns, wantGems, intelBonus, nextMove, rainHeal, hpUnits, aiView, winChance, dangerBand, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated, invalidPenalty, continueMagic, TURN_TIMER, registerSkip, chance, armorAt, armorUnit, armorOf, mitigate, buffPower, buffStat, levelPower, basePower, power, loseHp, preparationRules, preparationDamageMult, tidePairs, tideYield, tideCollector, hit, projectileBaseDamage, strikeDamage, applyMirror, freePreparation, preparedSpellAvailable, applySacrifice, applyFury, firstMoveChance, costSpec, stoneCost, stoneTotal, paidMode, canPay, startStones, addVenomLayer, tickPoison, venomTick, VENOM_LAYERS });
 }
 module.exports = Object.freeze({ createCombat });
