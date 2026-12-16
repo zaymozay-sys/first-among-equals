@@ -11,6 +11,7 @@ async function test(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
   try{
+    let moves=0;
     async function device(key,width){
       const ctx=await browser.newContext({viewport:{width,height:720}});
       await ctx.route(origin+'/**',async route=>{
@@ -19,6 +20,11 @@ async function test(){
         if(req.url()!==origin+'/api/v1/arena')return route.abort();
         const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/v1/arena',{
           method:req.method(),body:req.postData(),headers:{origin,cookie:'__Host-wip='+key.repeat(64),'content-type':req.headers()['content-type']}});
+        if(req.postDataJSON().action==='move'&&++moves===1){
+          assert.equal(res.status,200);
+          await res.text();
+          return route.abort('connectionreset');
+        }
         await route.fulfill({status:res.status,contentType:'application/json',body:await res.text()});
       });
       const page=await ctx.newPage();
@@ -47,6 +53,7 @@ async function test(){
     const move=require('../vendor/game-core/src/engine.cjs').legalMoves(board)[0];
     await cells.nth(move.a).click();
     await cells.nth(move.b).click();
+    await first.getByText(/Связь прервалась/).waitFor();
     const snapshot=async page=>{
       await page.locator('.grid[data-revision="1"]').waitFor();
       return page.locator('.grid button').allTextContents();
@@ -55,6 +62,7 @@ async function test(){
     assert.deepEqual(await snapshot(b),updated);
     await b.reload();
     assert.deepEqual(await snapshot(b),updated);
+    assert.equal(moves,1,'lost response must not resend a move');
     await button(b,'leave').click();
     await button(a,'create').waitFor();
     assert.match(await a.getByRole('status').innerText(),/закрыта/);

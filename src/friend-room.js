@@ -26,11 +26,11 @@ window.openFriendRoom=function(){
   const [idle,waiting]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
   const grid=box.querySelector('.grid');
-  let timer,busy=false,id,last,revision,selected;
+  let retries=0,timer,busy=false,id,last,revision,selected;
   function draw(data){
     const mine=data.seat===0?'left':'right',active=!data.result&&mine===data.turn;
     const outcome=data.result?(data.result.winner===mine?'Победа!':data.result.winner===('left'===mine?'right':'left')?'Поражение':'Ничья'):active?'Ваш ход':'Ход друга';
-    note.textContent='Ваше место — '+(data.seat+1)+' · '+outcome+' · Здоровье '+data.hp[data.seat]+' / '+data.hp[1-data.seat];
+    note.textContent='Ваше место — '+(data.seat+1)+' · '+outcome+' · Моё здоровье '+data.hp[data.seat]+' · У друга '+data.hp[1-data.seat];
     if(id===data.id&&revision===data.revision)return;
     selected=undefined;
     revision=data.revision;
@@ -81,6 +81,7 @@ window.openFriendRoom=function(){
       if(!r.ok)throw Error(r.status===401?'login':'offline');
       const data=await r.json();
       if(!['waiting','idle','paired'].includes(data.state))throw Error();
+      retries=0;
       idle.hidden=data.state!=='idle';
       waiting.hidden=data.state!=='waiting';
       leave.hidden=data.state!=='paired';
@@ -99,6 +100,12 @@ window.openFriendRoom=function(){
       if(idle.hidden)timer=setTimeout(()=>run('status'),3000);
     }catch(e){
       grid.hidden=idle.hidden=waiting.hidden=leave.hidden=true;
+      if(e.message!=='login'&&box.open&&retries<20){
+        note.textContent='Связь прервалась. Проверяем состояние комнаты…';
+        // Never replay a mutation after losing the server response.
+        timer=setTimeout(()=>run('status'),Math.min(10000,1500*2**retries++));
+        return;
+      }
       note.textContent=e.message==='login'?'Войдите через личный кабинет и откройте арену снова.':'Нет связи с ареной. Откройте её повторно.';
     }finally{busy=false}
   }
