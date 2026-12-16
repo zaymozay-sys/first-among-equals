@@ -109,6 +109,7 @@ jobs:
           printf '\n;%s\n' "links.append(button('psr-friend-room','Дружеская арена',()=>window.openFriendRoom()));" >> cloud-source/server/accounts/arena-invite.js
           python3 cloud-source/server/accounts/bundle.py original-preview-source/original-battle-dist
           printf '\n;\n' >> original-preview-source/original-battle-dist/psr-isolation.js
+          node tools/pvp-client-parity.cjs original-preview-source/original-battle-dist
           cat src/friend-room.js >> original-preview-source/original-battle-dist/psr-isolation.js
           mkdir -p original-preview-source/original-battle-dist/arena-art
           cp -a public/art/{gems,heroes,spells,items} original-preview-source/original-battle-dist/arena-art/
