@@ -1,0 +1,43 @@
+name: QA tactical faction initiative
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-pvp-initiative-study.cjs'
+      - 'tools/faction-initiative-test.cjs'
+      - '.github/workflows/qa-tactical-faction-initiative.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/faction-initiative-test.cjs
+      - run: node tools/faction-pvp-initiative-study.cjs 1 1 none
+      - run: node tools/faction-pvp-initiative-study.cjs 100 1 guard
+  initiative:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [1,31,51,71,100]
+        gear: [none,guard,berserk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -o pipefail
+          node tools/faction-pvp-initiative-study.cjs ${{ matrix.level }} 12 ${{ matrix.gear }} | tee initiative-${{ matrix.level }}-${{ matrix.gear }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faction-initiative-${{ matrix.level }}-${{ matrix.gear }}
+          path: initiative-${{ matrix.level }}-${{ matrix.gear }}.json
