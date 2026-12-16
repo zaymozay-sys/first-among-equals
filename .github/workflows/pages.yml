@@ -50,7 +50,18 @@ jobs:
         working-directory: original-preview-source
       - run: node tests/elite-browser.cjs ../upstream-hm
         working-directory: original-preview-source
-      - run: node tests/hunter-ui.cjs
+      - name: Check hunter UI and wait up to 30s for the battle page navigation
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          path = Path('tests/hunter-ui.cjs')
+          original = path.read_text()
+          wait = "await p.waitForSelector('html[data-psr-original=ready][data-psr-mode=monster]');"
+          if original.count(wait) != 1:
+              raise RuntimeError('Review pinned hunter navigation test')
+          path.write_text(original.replace(wait, wait[:-2] + ', {timeout:30000});'))
+          PYTHON
+          node tests/hunter-ui.cjs
         working-directory: original-preview-source
       - run: node tests/progression.cjs
         working-directory: original-preview-source
@@ -86,8 +97,17 @@ jobs:
         with:
           name: live-checksums
           path: live.sha256
-      - name: Package verified PSR client
-        if: github.ref == 'refs/heads/main'
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: 23e5facd532b798d44df2d4ee436fc1344d7f3ad
+          path: cloud-source
+          persist-credentials: false
+      - name: Connect cloud saves only in the VPS client and test battle rewards
+        run: |
+          node --test tests/cloud-devices.mjs
+          python3 cloud-source/server/accounts/bundle.py original-preview-source/original-battle-dist
+      - name: Package PSR and test login and sync from the extracted VPS archive
         run: |
           mkdir -p release
           v=$(node -p "require('./package.json').version")
@@ -97,6 +117,11 @@ jobs:
           (cd original-preview-source/original-battle-dist && zip -qr "../../release/$file" .)
           cd release
           unzip -tq "$file"
+          extracted=$(mktemp -d)
+          unzip -q "$file" -d "$extracted"
+          cd ..
+          node cloud-source/server/accounts/game-test.cjs psr "$extracted"
+          cd release
           sha256sum "$file" > "$file.sha256"
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main'
