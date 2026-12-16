@@ -107,9 +107,7 @@ jobs:
         run: |
           node --test tests/cloud-devices.mjs
           python3 cloud-source/server/accounts/bundle.py original-preview-source/original-battle-dist
-          node cloud-source/server/accounts/game-test.cjs psr original-preview-source/original-battle-dist
-      - name: Package verified PSR client
-        if: github.ref == 'refs/heads/main'
+      - name: Package PSR and test login and sync from the extracted VPS archive
         run: |
           mkdir -p release
           v=$(node -p "require('./package.json').version")
@@ -119,6 +117,11 @@ jobs:
           (cd original-preview-source/original-battle-dist && zip -qr "../../release/$file" .)
           cd release
           unzip -tq "$file"
+          extracted=$(mktemp -d)
+          unzip -q "$file" -d "$extracted"
+          cd ..
+          node cloud-source/server/accounts/game-test.cjs psr "$extracted"
+          cd release
           sha256sum "$file" > "$file.sha256"
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main'
