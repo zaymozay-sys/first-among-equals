@@ -29,7 +29,19 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       const user=await identify(token,'psr');
       if(!user)return reply(401);
       const time=now();
-      for(const [room,{end}] of rooms)if(end<=time){q.finish(room);rooms.delete(room)}
+      // Resolve elapsed deadlines before handling any request, even after both clients disconnect.
+      // Use each original deadline, not poll arrival time, so polling cannot extend a turn.
+      for(const [room,entry] of rooms){
+        let v=entry.game.view();
+        while(!v.result&&v.deadlineMs!==null&&v.deadlineMs<=time){
+          const deadline=v.deadlineMs;
+          if(!entry.game.expire(deadline))throw Error('Arena expiry failed');
+          v=entry.game.view();
+          if(v.result)entry.end=deadline+300000;
+          else if(v.deadlineMs<=deadline)throw Error('Arena clock failed to advance');
+        }
+        if(entry.end<=time){q.finish(room);rooms.delete(room)}
+      }
       for(const [code,c] of choices)if(c.until<=time||q.pending(c.user,time)?.code!==code)choices.delete(code);
       const match=q.current(user);
       if(['leave','surrender','rematch','decline'].includes(data?.action)){
@@ -53,10 +65,10 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
               const nextFactions=[...entry.factions].reverse();
               // Build before moving queue mappings; a failed construction leaves old result intact.
               const seed=require('node:crypto').randomInt(1,2**32);
-              const game=createSession({seed,faction:nextFactions[0],opponentFaction:nextFactions[1]});
+              const game=createSession({seed,faction:nextFactions[0],opponentFaction:nextFactions[1],nowMs:time});
               const next=q.rematch(match,seed);
               if(!next)return reply(409);
-              rooms.set(next,{game,factions:nextFactions,votes:['pending','pending'],end:time+300000});
+              rooms.set(next,{game,factions:nextFactions,votes:['pending','pending'],end:Infinity});
               rooms.delete(match);
             }
           }
@@ -81,8 +93,8 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         try{
           choices.delete(data.code);
           const factions=room.players.map(p=>p===user?data.faction||'human':choice?.faction||'human');
-          const game=createSession({seed:room.seed,faction:factions[0],opponentFaction:factions[1]});
-          rooms.set(room,{game,factions,votes:['pending','pending'],end:time+300000});
+          const game=createSession({seed:room.seed,faction:factions[0],opponentFaction:factions[1],nowMs:time});
+          rooms.set(room,{game,factions,votes:['pending','pending'],end:Infinity});
         }catch(e){q.finish(room);throw e}
       }else if(['move','cast','faction','item'].includes(data?.action)){
         if(!match||match.id!==data.id)return reply(409);
@@ -99,24 +111,24 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
           for(const k of ['cell','from','to'])if(data[k]!==undefined)payload[k]=data[k];
         }else if(action==='item')payload={key:data.key};
         else payload=data.cell===undefined?{}:{cell:data.cell};
-        const out=game.command(action==='move'?'swap':action,payload,side,revision);
+        const out=game.command(action==='move'?'swap':action,payload,side,revision,time);
         if(!out.ok)return reply(422,{reason:out.reason});
-        entry.end=time+300000;
+        if(game.view().result)entry.end=time+300000;
       }else if(data?.action!=='status')return reply(400);
       // Only search/status can create a public pairing; cancellation cannot.
       if(['search','status'].includes(data.action)&&q.searching(user,time)){
         const paired=q.pair(time);
         if(paired){try{
           const factions=paired.factions;
-          const game=createSession({seed:paired.seed,faction:factions[0],opponentFaction:factions[1]});
-          rooms.set(paired,{game,factions,votes:['pending','pending'],end:time+300000});
+          const game=createSession({seed:paired.seed,faction:factions[0],opponentFaction:factions[1],nowMs:time});
+          rooms.set(paired,{game,factions,votes:['pending','pending'],end:Infinity});
         }catch(e){q.finish(paired);throw e}}
       }
       const room=q.current(user),invite=q.pending(user,time),search=q.searching(user,time);
       if(room){
         const entry=rooms.get(room),seat=room.players.indexOf(user),v=entry.game.view(seat===0?'left':'right');
         return reply(200,{state:'paired',mode:room.kind,id:room.id,seat:room.players.indexOf(user),
-          revision:v.revision,turn:v.turn,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
+          revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
       }
       if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
