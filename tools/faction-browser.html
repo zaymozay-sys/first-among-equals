@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ПСР — лаборатория национальных умений</title>
+<style>
+:root{color-scheme:dark;--bg:#14161e;--panel:#20232f;--gold:#e5bb79;--muted:#a4aabd}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eee;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:16px}h1{font-size:22px;margin:8px 0}p{line-height:1.45}button,input,select{font:inherit;color:inherit;background:#303646;border:1px solid #565e70;border-radius:7px;padding:8px;min-width:0}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold)}.panel{background:var(--panel);padding:12px;border-radius:10px;margin:12px 0}.setup{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.setup label{display:flex;flex-direction:column;gap:4px;flex:1 1 105px}.setup input,.setup select{width:100%}.layout{display:grid;grid-template-columns:1fr minmax(280px,420px) 1fr;gap:12px;align-items:start}.fighter{border:1px solid #41495a;min-width:0}.active{border-color:var(--gold)}.fighter h2{font-size:16px;margin:0 0 8px}progress{width:100%;height:12px;accent-color:#4db38a}.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;aspect-ratio:1;max-width:420px;width:100%;margin:auto}.cell{position:relative;display:grid;place-items:center;padding:0;min-width:0;aspect-ratio:1;border:2px solid #586073;background:#151821;overflow:hidden}.gem{width:65%;height:65%;display:grid;place-items:center;clip-path:polygon(50% 0,93% 22%,100% 70%,50% 100%,0 70%,7% 22%);font-weight:800;color:white;text-shadow:0 1px 3px #000;box-shadow:inset 0 0 15px #fff5}.c0 .gem{background:#277bc8}.c1 .gem{background:#c84d52}.c2 .gem{background:#319b65}.c3 .gem{background:#393941;border:1px solid #aaa}.empty{background:#10121a}.selected{border-color:#fff;box-shadow:inset 0 0 0 2px #fff5}.rune{border-color:var(--gold)}.rune-mark{position:absolute;bottom:1px;right:2px;font-size:10px;color:var(--gold);font-weight:bold}.actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.primary{background:#795b30;border-color:var(--gold)}.muted{color:var(--muted);font-size:13px}.status{min-height:42px;white-space:pre-line}#events{max-height:170px;overflow:auto;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}#turn{font-weight:bold;color:var(--gold);margin:8px 0}#hint{min-height:44px}#revision{font-variant-numeric:tabular-nums}@media(max-width:760px){main{padding:8px}.layout{grid-template-columns:1fr 1fr;gap:6px}.center{grid-column:1/-1;grid-row:2}.fighter{margin:0;padding:9px}.board{gap:4px}.fighter h2{font-size:14px}.setup{gap:6px}.setup label{flex-basis:100px}h1{font-size:19px}.gem{font-size:14px}}
+</style></head><body><main><h1>Лаборатория национальных умений</h1><p class="muted">Изолированный прототип ПСР · оба героя управляются вручную · стартовый заряд 15 для проверки. Не публичная игра.</p>
+<section class="panel setup"><label>Слева<select id="left"></select></label><label>Справа<select id="right"></select></label><label>Уровень<input id="level" type="number" value="51" min="1" max="100"></label><label>Поле<input id="seed" type="number" value="351216" min="0" max="4294967295"></label><label>Яд<select id="venom"><option value="psr">ПСР</option><option value="hm">ХМ</option></select></label><button id="reset">Новый бой</button></section>
+<div id="turn" aria-live="polite"></div><div class="layout"><section class="panel fighter" id="fighter-left"></section><section class="center"><div id="board" class="board" aria-label="Игровое поле"></div><div class="panel"><strong id="ability-name"></strong><p class="muted" id="hint"></p><div class="actions"><button id="ability" class="primary">Применить умение</button><button id="clockwise" hidden>↻ 90°</button><button id="counterclockwise" hidden>↺ 90°</button><button id="confirm" hidden>Подтвердить руны</button><button id="cancel" hidden>Отмена</button><button id="strike">Удар</button><button id="heal">Лечение</button></div><div id="status" class="status" role="status"></div></div></section><section class="panel fighter" id="fighter-right"></section></div>
+<section class="panel"><strong>Журнал действий · ревизия <span id="revision">0</span></strong><div id="events" aria-live="polite"></div></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),names={human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'},ability={human:'Клятва возмездия',dwarf:'Резонанс рун',elf:'Лесной ветер',lizard:'Ядовитый укус'},descriptions={human:'Поглощает 60% обычных ударов до общего предела 20% здоровья. Следующая успешная контратака возвращает до ×2 накопленного урона, предел 30% здоровья.',dwarf:'Выберите один или два камня обсидиана. Одновременный сбор двух рун усиливает урон до 400% Силы, общий предел 35% здоровья цели.',elf:'Поверните квадрат 2×2. При комбинации 4+ даёт одно бонусное действие; каскады не дают заряд или расходники.',lizard:'Накладывает слой яда на три хода противника. До трёх независимых слоёв.'};
+for(const id of ['left','right'])for(const [value,label] of Object.entries(names))$(id).add(new Option(label,value));$('right').value='lizard';
+let data=null,mode='swap',selected=[],busy=false;
+const resetSelection=()=>{mode='swap';selected=[]};
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function render(){
+ const s=data.state,f=s.fighters[s.turn],ended=!!s.result;
+ $('turn').textContent=ended?'Победа: '+names[s.fighters[s.result.winner].faction]:'Ход: '+names[f.faction]+' ('+(s.turn==='left'?'слева':'справа')+')';
+ $('revision').textContent=s.revision;
+ for(const side of ['left','right']){
+  const a=s.fighters[side],box=$('fighter-'+side);box.replaceChildren();box.classList.toggle('active',!ended&&s.turn===side);
+  box.append(el('h2',names[a.faction]),el('div',Math.max(0,a.hp)+' / '+a.max+' HP'));
+  const p=el('progress');p.max=a.max;p.value=Math.max(0,a.hp);box.append(p,el('p','Заряд: '+(a.charge||0)+' / '+data.options.chargeNeed,'muted'));
+  const effects=[];if(a.qaVow)effects.push('Клятва: '+(a.qaVow.phase==='guard'?'защита':'контратака')+' · накоплено '+a.qaVow.bank);if(a.poison?.turns>0)effects.push('Яд: '+a.poison.dmg+' · слоёв '+(a.poison.layers?.length||1));if(a.haste)effects.push('Бонусное действие');box.append(el('p',effects.join(' · ')||'Нет эффектов','muted'));
+ }
+ const board=$('board');board.replaceChildren();
+ for(let i=0;i<36;i++){
+  const t=s.board.typ[i],r=s.board.runes?.[i],b=el('button',undefined,'cell '+(t<0?'empty':'c'+t));b.dataset.index=i;b.dataset.type=t;b.disabled=busy||ended||t<0;b.setAttribute('aria-label','Камень '+(i+1)+', '+(['сапфир','рубин','изумруд','обсидиан'][t]||'пусто')+', '+s.board.val[i]);
+  if(t>=0)b.append(el('span',String(s.board.val[i]),'gem'));
+  if(r){b.classList.add('rune');b.dataset.rune=r.owner;b.append(el('span',r.owner==='left'?'ᚱ Л':'ᚱ П','rune-mark'));}
+  if(selected.includes(i)||(mode==='wind'&&selected.length&&[selected[0],selected[0]+1,selected[0]+6,selected[0]+7].includes(i)))b.classList.add('selected');
+  b.onclick=()=>pick(i);board.append(b);
+ }
+ $('ability-name').textContent=ability[f.faction];$('hint').textContent=mode==='runes'?'Отметьте до двух свободных камней обсидиана.':mode==='wind'?'Выберите верхнюю левую клетку квадрата 2×2, затем направление.':descriptions[f.faction];
+ $('ability').disabled=busy||ended||!data.options.factionReady||mode!=='swap';
+ $('confirm').hidden=mode!=='runes';$('confirm').disabled=busy||!selected.length;
+ for(const id of ['clockwise','counterclockwise']){$(id).hidden=mode!=='wind';$(id).disabled=busy||!selected.length;}
+ $('cancel').hidden=mode==='swap';$('cancel').disabled=busy;
+ for(const spell of ['strike','heal'])$(spell).disabled=busy||ended||mode!=='swap'||!data.options.spells.some(x=>x.spell===spell&&x.ready);
+ $('reset').disabled=busy;
+}
+async function request(url,body){
+ if(busy)return;busy=true;if(data)render();
+ try{
+  const res=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),out=await res.json();
+  if(!res.ok||out.error)throw Error(out.error||'Ошибка запроса');
+  data=out;resetSelection();
+  $('status').textContent=out.ok===false?'Действие отклонено: '+out.reason:'Готово';
+  $('events').textContent=(out.events||[]).map(e=>e.kind+' · '+JSON.stringify(e)).join('\n');
+ }catch(e){$('status').textContent=e.message;}
+ finally{busy=false;if(data)render();}
+}
+function action(kind,extra={}){return request('/action',{kind,side:data.state.turn,revision:data.state.revision,...extra});}
+function pick(i){
+ if(busy||data.state.result)return;
+ if(mode==='runes'){
+  if(data.state.board.typ[i]!==3||data.state.board.runes?.[i])return;
+  if(selected.includes(i))selected=selected.filter(x=>x!==i);else if(selected.length<2)selected.push(i);
+ }else if(mode==='wind'){if(i>=30||i%6===5)return;selected=[i];}
+ else if(selected.length){const a=selected[0];if(a===i){selected=[];}else if(data.moves.some(m=>(m.a===a&&m.b===i)||(m.b===a&&m.a===i))){action('swap',{a,b:i});return;}else selected=[i];}
+ else selected=[i];
+ render();
+}
+$('ability').onclick=()=>{const f=data.state.fighters[data.state.turn].faction;if(f==='dwarf'||f==='elf'){mode=f==='dwarf'?'runes':'wind';selected=[];render();}else action('faction');};
+$('confirm').onclick=()=>action('faction',{cells:selected});
+$('clockwise').onclick=()=>action('faction',{cell:selected[0],dir:1});$('counterclockwise').onclick=()=>action('faction',{cell:selected[0],dir:-1});
+$('cancel').onclick=()=>{resetSelection();render();};$('strike').onclick=()=>action('cast',{spell:'strike'});$('heal').onclick=()=>action('cast',{spell:'heal'});
+$('reset').onclick=()=>request('/reset',{left:$('left').value,right:$('right').value,level:Number($('level').value),seed:Number($('seed').value),hmVenom:$('venom').value==='hm'});
+request('/state');
+</script></body></html>
