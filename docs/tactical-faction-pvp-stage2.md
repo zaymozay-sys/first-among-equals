@@ -1,0 +1,13 @@
+# National abilities: second PvP screen, 2026-12-16
+Sources: PSR Actions 49878675941 (9600 completed fights, 2400 per profile); HM Actions 49879636337 (45600 completed fights).
+First PvP results (mean over all three opponents, draws not counted as wins):
+| Mode | Human | Dwarf | Elf | Lizard |
+|---|---:|---:|---:|---:|
+| Current |38.92|54.50|53.67|52.50|
+| Prototype |41.92|48.67|45.17|61.42|
+| Medium |42.17|51.08|43.92|60.58|
+| Strong |42.92|52.92|42.83|59.00|
+Strong pairwise A/B percentages (draws explain totals below 100): H/D 44.5/54; H/E 46.25/52.25; H/L 38/61; D/E 58.5/39.5; D/L 46.25/53.75; E/L 36.75/62.25. Each pair/profile n=400, 40 per color. Do not interpret individual color samples as precise win rates. Agents know deterministic one-action outcomes, limited spell set, no initial gear, no human gameplay data; all sides share the same heuristic. PSR legacy rules, not HM mastery parity. First PvP screen is successful CI, not acceptable final balance.
+HM resonance PvE: 3600 calibrated +4000 original per profile. Calibrated current hammer 59.0278, old seal 55.5, paired seal 55.8611, resonance 250% 56.3056, 300% 56.4444, 400% 56.8056. Strongest tested new profile is 400%, not proven optimum. Its average realized extra resonance damage is 3.293 HP/battle; cap often constrains gain. 
+Second PvP screen: independent seed 301216, 6 profiles x 6 pairs x 2 mirrored seats x 20 seeds x 10 colors = 14400 games. Strong baseline repeated; resonance4 at 35% cap; counter x2 (30% own max HP cap); wind recharge up to 8 from native gems across entire activation; wind haste if any 4+ wave, no stacking; joint. Poison unchanged. Wind never earns consumable drops; no repeat before side transfer even if charge becomes full. Counter multiplier is an experimental departure from earlier equality of absorbed and returned damage. All files under tools and QA workflow only. Test limits, deterministic replay, both seats, rejection after used. 
+Progression proposal (NOT implemented or numerically approved): keep core tactical operation usable at level 1; avoid 10 independent parameters; select balanced base values on equal levels first, then validate monotonic improvements at color transitions 11/21/.../91 with actual level 100 and representative intermediate levels; test both arena/equal and geared PvP, then verify HM single-player and multiplayer. Do not increase poison damage just to match progression, preserve existing mastery where applicable. No release/merge.
