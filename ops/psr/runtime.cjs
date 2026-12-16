@@ -6,7 +6,8 @@ const login=require('./accounts/login.cjs');
 const mail=require('./accounts/mail.cjs');
 const api=require('./accounts/api.cjs');
 
-async function build(key,transport,id='psr'){
+async function build(key,transport,id='psr',{tacticalQA=false}={}){
+  if(tacticalQA&&(id!=='psr'||process.env.WIP_TEST_DATABASE!=='disposable'))throw Error('Disposable PSR QA only');
   if(!['psr','hm'].includes(id))throw Error('game');
   function pool(user){
     const db=new Pool({user,database:user,host:'/var/run/postgresql',max:4,
@@ -22,7 +23,8 @@ async function build(key,transport,id='psr'){
     const sessions=login(auth,key,mail(transport));
     const base=await api(game,id,sessions);
     const store=id==='psr'?await require('./arena-store.cjs').createArenaStore(game):null;
-    const handler=id==='psr'?require('./arena.cjs')(base,sessions.identify,undefined,undefined,undefined,store):base;
+    const session=tacticalQA?require('./tools/faction-account-session.cjs').createTacticalSession:undefined;
+    const handler=id==='psr'?require('./arena.cjs')(base,sessions.identify,undefined,undefined,session,store,tacticalQA):base;
     const server=http.createServer({requestTimeout:20000,headersTimeout:10000},handler);
     server.once('close',close);
     return server;
