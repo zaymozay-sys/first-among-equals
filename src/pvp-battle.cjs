@@ -2,6 +2,36 @@
 // PSR-only server fork of vendor/game-core/src/battle.cjs at dad730c6.
 // Keep vendor immutable. Compare with pinned upstream before updating this fork.
 const tideMana=(value,bonus)=>value*Math.min(bonus,2);
+// Exact PSR 1.1.1 collector, pinned client 827ce39c; one accumulator per cast.
+function tideYield(raw) {
+  return Math.min(40, Math.min(raw, 24) + Math.floor(Math.max(0, raw - 24) / 2));
+}
+function tideCollector(yieldFor = tideYield) {
+  let raw = 0;
+  return (types, values, bonuses, onyx, wisp) => {
+    const weights = bonuses.map((b, i) => !b || types[i] === onyx || (wisp && values[i] < 3) ? 0 : values[i] * Math.min(2, b));
+    const total = weights.reduce((a,b) => a + b, 0);
+    if (!total) return weights;
+    const grant = yieldFor(raw + total) - yieldFor(raw);
+    raw += total;
+    // Split each wave proportionally between colours, independently of board order.
+    const sums = [0,0,0];
+    weights.forEach((n,i) => { if (n) sums[types[i]] += n; });
+    let prefix = 0;
+    const remaining = sums.map(n => {
+      const before = Math.round(prefix * grant / total);
+      prefix += n;
+      return Math.round(prefix * grant / total) - before;
+    });
+    return weights.map((n,i) => {
+      if (!n) return 0;
+      const amount = Math.min(n, remaining[types[i]]);
+      remaining[types[i]] -= amount;
+      return amount;
+    });
+  };
+}
+
 const Engine=require('../vendor/game-core/src/engine.cjs');
 const {createBattleRng,restoreBattleRng}=require('../vendor/game-core/src/rng.cjs');
 const {createCombat}=require('../vendor/game-core/src/combat.cjs');
@@ -71,6 +101,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   function wave(state,side,c,events,cascadeMult=1,isTide=false){
     const {typ,val}=state.board,f=state.fighters[side],target=state.fighters[other(side)];
     let extra=false,step=0;const gained={};
+    const collectTide=isTide?tideCollector():null;
     for(let bon=Engine.matchWave(typ,val,3);bon;bon=Engine.matchWave(typ,val,3)){
       if(items){
         const dropRng=restoreBattleRng(state.dropRng),drops=rewards.drops(typ,f.level,dropRng.next);
@@ -78,13 +109,14 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
         for(const drop of drops){const key=drop.kind+':'+drop.tier;f.bag[key]=(f.bag[key]||0)+1;}
         if(drops.length)events.push({kind:'drops',side,drops});
       }
+      const tide=collectTide?.(typ,val,bon,3,side==='left'&&target.ability==='wisp');
       step++;let dmg=0,maxBonus=1,charge=0;const cells=[],home=f.faction&&Object.hasOwn(F,f.faction)?F[f.faction].gem:null;
       for(let k=0;k<36;k++){
         if(!bon[k])continue;
         const type=TYPES[typ[k]],amount=val[k]*bon[k],blocked=side==='left'&&target.ability==='wisp'&&val[k]<3;
         cells.push({index:k,type,value:val[k],bonus:bon[k],blocked});
         if(blocked)continue;
-        const mana=isTide&&typ[k]!==3?tideMana(val[k],bon[k]):amount;
+        const mana=tide&&typ[k]!==3?tide[k]:amount;
         f.counts[type]+=mana;
         if(typ[k]!==3)gained[type]=(gained[type]||0)+mana;
         if(type===home)charge+=amount;
@@ -435,4 +467,4 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   }
   return Object.freeze({options,createBattle,swap:timed(swap,'swap'),cast:timed(cast,'cast'),factionAbility:timed(factionAbility,'faction'),useItem:timed(useItem,'item'),expireTurn,legalMoves,ruleId});
 }
-module.exports=Object.freeze({createBattleRules,VERSION,tideMana});
+module.exports=Object.freeze({createBattleRules,VERSION,tideMana,tideYield,tideCollector});
