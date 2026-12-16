@@ -47,7 +47,7 @@ function runeTargets(s,side){
 }
 function simulate(d,mode,left,right,seed,style){
  const {r,hero}=d;let s=r.createBattle({seed,first:'left',left:hero(left),right:hero(right)}),steps=0;
- const abilities={left:0,right:0},factionThisTurn={left:false,right:false},telemetry={left:{poison:0,ordinary:0,turns:0},right:{poison:0,ordinary:0,turns:0}};
+ const abilities={left:0,right:0},factionThisTurn={left:false,right:false},telemetry={left:{poison:0,loggedHit:0,turns:0},right:{poison:0,loggedHit:0,turns:0}};
  for(;!s.result&&steps<450;steps++){
   const side=s.turn,foe=other(side),f=s.fighters[side],g=s.fighters[foe],o=r.options(s,side),base={side,revision:s.revision};
   let best=null,bscore=-Infinity,kind='';
@@ -81,14 +81,15 @@ function simulate(d,mode,left,right,seed,style){
   if(best.state.turn!==side)factionThisTurn[side]=false;
   assert.equal(best.state.revision,s.revision+1);
   if(best.state.board.runes)for(let i=0;i<36;i++)if(best.state.board.runes[i])assert.equal(best.state.board.typ[i],3);
-  for(const e of best.events){if(e.kind==='poison')telemetry[e.side].poison+=e.damage||0;if(e.kind==='hit'&&e.hit?.kind==='hit'&&e.target)telemetry[e.target].ordinary+=e.hit.amount||0;if(e.kind==='turn')telemetry[e.side].turns++;}
+  for(const e of best.events){if(e.kind==='poison')telemetry[e.side].poison+=e.damage||0;if(e.kind==='hit'&&e.hit?.kind==='hit'&&e.target)telemetry[e.target].loggedHit+=e.hit.amount||0;if(e.kind==='turn')telemetry[e.side].turns++;}
   s=best.state;
  }
  return {winner:s.result?.winner??'draw',steps,abilities,telemetry};
 }
-const result={};
+const result={},initial={};
 for(const mode of Object.keys(variants)){
  const d=make(mode);
+ if(mode==='disabled')for(const faction of factions){const h=d.hero(faction);initial[faction]={max:h.max,dmg:h.dmg,stats:h.stats};}
  // Invalid commands are immutable, and a replay of the same action is deterministic.
  let state=d.r.createBattle({seed:12345,first:'left',left:d.hero('elf'),right:d.hero('dwarf')});
  const before=JSON.stringify(state);
@@ -96,16 +97,16 @@ for(const mode of Object.keys(variants)){
  assert.equal(JSON.stringify(state),before);
  const m=d.r.legalMoves(state)[0];assert.deepEqual(d.r.swap(state,{side:'left',revision:0,...m}),d.r.swap(state,{side:'left',revision:0,...m}));
  const cases={};for(let i=0;i<factions.length;i++)for(let j=i+1;j<factions.length;j++){
-  const A=factions[i],B=factions[j],row={games:0,aWins:0,bWins:0,draws:0,aAbilities:0,bAbilities:0,steps:0,aPoison:0,bPoison:0,aOrdinary:0,bOrdinary:0,aTurns:0,bTurns:0};
+  const A=factions[i],B=factions[j],row={games:0,aWins:0,bWins:0,draws:0,aAbilities:0,bAbilities:0,steps:0,aPoison:0,bPoison:0,aLoggedHit:0,bLoggedHit:0,aTurns:0,bTurns:0};
   for(let k=0;k<N;k++){
    const seed=331216+k,style=k%2?'farm':'balanced';
    for(const seat of ['left','right']){
     const x=simulate(d,mode,seat==='left'?A:B,seat==='left'?B:A,seed,style);
-    row.games++;row.aWins+=+(x.winner===seat);row.bWins+=+(x.winner===other(seat));row.draws+=+(x.winner==='draw');row.aAbilities+=x.abilities[seat];row.bAbilities+=x.abilities[other(seat)];row.steps+=x.steps;row.aPoison+=x.telemetry[seat].poison;row.bPoison+=x.telemetry[other(seat)].poison;row.aOrdinary+=x.telemetry[seat].ordinary;row.bOrdinary+=x.telemetry[other(seat)].ordinary;row.aTurns+=x.telemetry[seat].turns;row.bTurns+=x.telemetry[other(seat)].turns;
+    row.games++;row.aWins+=+(x.winner===seat);row.bWins+=+(x.winner===other(seat));row.draws+=+(x.winner==='draw');row.aAbilities+=x.abilities[seat];row.bAbilities+=x.abilities[other(seat)];row.steps+=x.steps;row.aPoison+=x.telemetry[seat].poison;row.bPoison+=x.telemetry[other(seat)].poison;row.aLoggedHit+=x.telemetry[seat].loggedHit;row.bLoggedHit+=x.telemetry[other(seat)].loggedHit;row.aTurns+=x.telemetry[seat].turns;row.bTurns+=x.telemetry[other(seat)].turns;
    }
   }
-  assert.equal(row.aWins+row.bWins+row.draws,row.games);cases[A+'/'+B]=row;
+  assert.equal(row.aWins+row.bWins+row.draws,row.games);if(mode==='disabled')assert.equal(row.aAbilities+row.bAbilities,0);cases[A+'/'+B]=row;
  }
  result[mode]=cases;
 }
-console.log(JSON.stringify({tier,level,N,gearMode,games:6*2*N*Object.keys(variants).length,result},null,2));
+console.log(JSON.stringify({tier,level,N,gearMode,initial,games:6*2*N*Object.keys(variants).length,result},null,2));
