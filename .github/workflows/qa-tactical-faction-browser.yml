@@ -1,0 +1,26 @@
+name: QA tactical faction browser
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-browser*'
+      - '.github/workflows/qa-tactical-faction-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright-core@1.51.1
+      - run: node tools/faction-browser-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faction-workbench-screenshots
+          path: test-results/faction-workbench/
+          if-no-files-found: warn
