@@ -45,6 +45,46 @@ async function test(){
     assert.notEqual(phone,desktop);
     assert.equal((await call('save',200,phone)).save.profile.xp,10);
     await call('save',409,phone,{account,expected:0,profile:{...profile,xp:1}});
+    // Run the shipped queue against the real HTTP handler, using separate device storage.
+    const {sync}=await import('./accounts/sync.mjs');
+    function device(cookie){
+      const state=new Map();
+      const storage={getItem:k=>state.get(k)??null,setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)};
+      let drop=false;
+      const request=async(path,options)=>{
+        const response=await fetch('http://127.0.0.1:'+server.address().port+path,{
+          ...options,headers:{...options.headers,origin,cookie}
+        });
+        if(drop&&options.method==='PUT'&&response.ok){
+          drop=false;
+          await response.text();
+          throw Error('lost confirmation');
+        }
+        return response;
+      };
+      return {open:()=>sync({game:id,account,storage,request}),loseNext:()=>{drop=true}};
+    }
+    const pc=device(desktop),mobile=device(phone);
+    const a=pc.open(),b=mobile.open();
+    b.stage(1,{...profile,xp:20});
+    mobile.loseNext();
+    assert.equal((await b.flush()).state,'retry');
+    const resumed=mobile.open();
+    assert.deepEqual(await resumed.flush(),{state:'saved',revision:2});
+    assert.equal((await a.latest()).profile.xp,20);
+    a.stage(2,{...profile,xp:30});
+    resumed.stage(2,{...profile,xp:25});
+    assert.equal((await a.flush()).revision,3);
+    const conflict=await resumed.flush();
+    assert.equal(conflict.state,'conflict');
+    assert.equal(conflict.remote.profile.xp,30);
+    assert.equal(resumed.pending().profile.xp,25);
+    assert.deepEqual((await call('history',200,desktop)).history.map(x=>x.revision),[3,2,1]);
+    await call('restore',200,desktop,{account,expected:3,source:2});
+    assert.equal((await resumed.latest()).profile.xp,20);
+    await assert.rejects(resumed.resolve('local',{local:{...profile,xp:25},remote:conflict.remote}),/remote_changed/);
+    assert.equal((await a.latest()).revision,4);
+    console.log(id,'two-way sync, restart, conflict and restore OK');
     await call('revoke',200,desktop,{account,target:'others'});
     await call('save',401,phone);
     await call('save',200,desktop);
