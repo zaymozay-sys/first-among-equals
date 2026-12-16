@@ -6,7 +6,7 @@ const {createBattleRules}=require('./faction-pvp-experiment.cjs');
 const {createProtocol,MAX_BYTES}=require('./faction-network-protocol.cjs');
 const config={vowReduce:.6,vowCap:.2,vowCounterMult:2,vowCounterCap:.30,vowMulti:true,runePower:1,runeCap:.35,runeResonance:4,windHaste:true};
 function createHarness({left='human',right='dwarf',level=51,seed=381216,hmVenom=false}={}){
- const d=createDevelopmentRules({pvpRulesFactory:o=>createBattleRules({...o,ruleId:'qa-tactical-net-v2',timerEnabled:false,penaltiesEnabled:false,tidePolicy:'both',tactical:{...config,hmVenom}})});
+ const d=createDevelopmentRules({pvpRulesFactory:o=>createBattleRules({...o,ruleId:'faction-experiment-network-v2',timerEnabled:false,penaltiesEnabled:false,tidePolicy:'both',tactical:{...config,hmVenom}})});
  const rules=d.pvp,protocol=createProtocol(rules),matchId='qa-'+crypto.randomBytes(12).toString('hex');
  const tokens={left:crypto.randomBytes(24).toString('hex'),right:crypto.randomBytes(24).toString('hex')};
  const hero=faction=>{const h=d.hero({level,faction});h.charge=15;return h;};
