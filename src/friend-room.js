@@ -11,8 +11,29 @@ window.openFriendRoom=function(){
   #friend-room input{background:#111621;color:white}
   #friend-room button{background:#e7c88c;color:#231906;cursor:pointer;font-weight:bold}
   #friend-room button.secondary{background:transparent;color:#edd6aa}
-  #friend-room [hidden]{display:none}
-  #friend-room .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+  #friend-room [hidden]{display:none!important}
+  #friend-room[data-battle=true]{width:min(1000px,96vw);max-height:94dvh;overflow:auto;padding:clamp(8px,2vw,20px)}
+  #friend-room .battle-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr);gap:12px;align-items:start}
+  #friend-room .fighter{min-width:0;padding:8px;border:1px solid #675334;border-radius:8px;background:linear-gradient(145deg,#252832,#161a21)}
+  #friend-room .fighter[data-active=true]{border-color:#e6bf77;box-shadow:0 0 12px #d7b46c55}
+  #friend-room .portrait{width:100%;max-height:180px;object-fit:contain;display:block}
+  #friend-room .hp{height:10px;background:#130e12;border:1px solid #675334;border-radius:5px;overflow:hidden}
+  #friend-room .hp span{display:block;height:100%;background:linear-gradient(#db7968,#922c2c);transition:width .25s}
+  #friend-room .hp-text{font-size:13px;margin:4px 0;font-variant-numeric:tabular-nums}
+  #friend-room .counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;font-size:12px}
+  #friend-room .counts span{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0}
+  #friend-room .counts img{width:19px;height:19px;object-fit:contain}
+  #friend-room .delta{min-height:1.4em;font-size:14px;font-weight:bold;color:#ff9c8c}
+  #friend-room .delta[data-heal=true]{color:#80e6ac}
+  #friend-room .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;aspect-ratio:1;background:#26211e url('/arena-art/gems/board.webp') center/cover;border:2px solid #80663e;border-radius:6px}
+  #friend-room .grid button{position:relative;min-width:0;min-height:0;display:grid;place-items:center}
+  #friend-room .grid img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
+  #friend-room .grid .value{position:absolute;bottom:2px;right:2px;font:700 clamp(10px,2vw,15px) system-ui;background:#111b;color:white;padding:0 3px;border-radius:3px;pointer-events:none}
+  #friend-room .grid button:disabled{cursor:default;opacity:1}
+  #friend-room .changed{animation:arena-change .32s ease-out}
+  @keyframes arena-change{from{filter:brightness(1.8);transform:scale(.9)}to{filter:brightness(1);transform:scale(1)}}
+  @media(prefers-reduced-motion:reduce){#friend-room .changed{animation:none}#friend-room .hp span{transition:none}}
+  @media(max-width:680px){#friend-room .battle-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#friend-room .grid{grid-column:1/-1;grid-row:2;max-width:500px;width:100%;justify-self:center}#friend-room .fighter{padding:5px;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:4px;align-items:center}#friend-room .portrait{grid-row:1/5;max-height:82px}#friend-room .counts{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}#friend-room .delta{grid-column:1/-1}#friend-room h2{font-size:20px}}
   #friend-room .grid button{margin:0;padding:0;aspect-ratio:1;background:#111b2c;font-size:24px;border-color:#46516a}
   #friend-room .grid button[aria-pressed=true]{outline:2px solid gold;background:#42506a}
   </style><h2>Дружеская арена</h2><p role="status">Проверяем вход…</p>
@@ -21,26 +42,49 @@ window.openFriendRoom=function(){
   <button data-action="accept">Присоединиться</button></section>
   <section hidden><input readonly aria-label="Код приглашения"><button data-action="copy">Скопировать код</button>
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
-  <div class="grid" hidden></div><button hidden data-action="leave">Выйти из комнаты</button>
+  <div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div></div><button hidden data-action="leave">Выйти из комнаты</button>
   <button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
-  const grid=box.querySelector('.grid');
+  const grid=box.querySelector('.grid'),battle=box.querySelector('.battle-layout');
+  const colors=['sapphire','ruby','emerald','onyx'],names=['Сапфир','Рубин','Изумруд','Обсидиан'];
+  const img=(path,alt='')=>Object.assign(document.createElement('img'),{src:'/arena-art/'+path,alt});
+  const elem=(tag,cls,txt)=>{const n=document.createElement(tag);n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+  let previous;
+  function fighter(seat,data){
+    const side=seat===0?'left':'right',f=data.fighters?.[side],card=box.querySelector('[data-seat="'+seat+'"]');
+    card.dataset.active=String(!data.result&&data.turn===side);
+    const faction=['human','dwarf','elf','lizard'].includes(f?.faction)?f.faction:'human';
+    const portrait=img('heroes/'+faction+'-m-portrait.webp');portrait.className='portrait';
+    const title=elem('strong','',seat===data.seat?'Вы':'Соперник');
+    const bar=elem('div','hp'),fill=elem('span','');const max=f?.max||data.hp[seat]||1;
+    bar.setAttribute('role','meter');bar.setAttribute('aria-label','Здоровье');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(max));bar.setAttribute('aria-valuenow',String(Math.max(0,data.hp[seat])));
+    fill.style.width=Math.max(0,Math.min(100,100*data.hp[seat]/max))+'%';bar.append(fill);
+    const hp=elem('div','hp-text',data.hp[seat]+' / '+max),counts=elem('div','counts');
+    colors.forEach((color,i)=>{const n=elem('span','');n.append(img('gems/'+color+'.webp',names[i]),document.createTextNode(String(f?.counts?.[color]||0)));counts.append(n)});
+    const delta=previous&&previous.id===data.id?data.hp[seat]-previous.hp[seat]:0;
+    const feedback=elem('div','delta',delta?(delta>0?'+':'')+delta+' ОЗ':'');feedback.dataset.heal=String(delta>0);if(delta)feedback.classList.add('changed');
+    card.replaceChildren(portrait,title,bar,hp,counts,feedback);
+  }
   let retries=0,timer,busy=false,id,last,revision,selected;
   function draw(data){
     const mine=data.seat===0?'left':'right',active=!data.result&&mine===data.turn;
     const outcome=data.result?(data.result.winner===mine?'Победа!':data.result.winner===('left'===mine?'right':'left')?'Поражение':'Ничья'):active?'Ваш ход':'Ход друга';
     note.textContent='Ваше место — '+(data.seat+1)+' · '+outcome+' · Моё здоровье '+data.hp[data.seat]+' · У друга '+data.hp[1-data.seat];
     if(id===data.id&&revision===data.revision)return;
+    fighter(0,data);fighter(1,data);
     selected=undefined;
     revision=data.revision;
     grid.dataset.revision=revision;
     grid.replaceChildren(...data.board.map((type,i)=>{
       const cell=document.createElement('button');
-      cell.textContent=['◆','●','▲','✦'][type];
-      cell.style.color=['#70caff','#ff7369','#70eaa6','#ffce60'][type];
+      cell.dataset.type=type===null?'':String(type);
+      const value=data.values?.[i]||1;
+      if(colors[type]){cell.append(img('gems/'+colors[type]+'.webp'));if(value>1)cell.append(elem('span','value','×'+value));}
+      else cell.textContent='?';
+      if(previous&&previous.id===data.id&&(previous.board[i]!==type||previous.values?.[i]!==data.values?.[i]))cell.classList.add('changed');
       cell.disabled=!active;
-      cell.setAttribute('aria-label',cell.textContent+' '+(i+1));
+      cell.setAttribute('aria-label',(names[type]||'Скрытый камень')+' ×'+value+', клетка '+(i+1));
       cell.onclick=()=>{
         if(busy)return;
         if(selected!==undefined){
@@ -55,6 +99,7 @@ window.openFriendRoom=function(){
       };
       return cell;
     }));
+    previous=data;
   }
   document.body.append(box);
   box.onclose=()=>{clearTimeout(timer);box.remove()};
@@ -85,8 +130,9 @@ window.openFriendRoom=function(){
       idle.hidden=data.state!=='idle';
       waiting.hidden=data.state!=='waiting';
       leave.hidden=data.state!=='paired';
-      grid.hidden=leave.hidden;
-      if(grid.hidden)revision=undefined;
+      battle.hidden=leave.hidden;
+      box.dataset.battle=String(!battle.hidden);
+      if(battle.hidden){revision=undefined;previous=undefined;}
       if(data.state==='waiting'){
         code.value=data.code;
         note.textContent='Передайте код другу. Осталось '+data.seconds+' с.';
@@ -99,7 +145,7 @@ window.openFriendRoom=function(){
       id=data.id;last=data.state;
       if(idle.hidden)timer=setTimeout(()=>run('status'),3000);
     }catch(e){
-      grid.hidden=idle.hidden=waiting.hidden=leave.hidden=true;
+      battle.hidden=idle.hidden=waiting.hidden=leave.hidden=true;
       if(e.message!=='login'&&box.open&&retries<20){
         note.textContent='Связь прервалась. Проверяем состояние комнаты…';
         // Never replay a mutation after losing the server response.

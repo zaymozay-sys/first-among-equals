@@ -110,6 +110,8 @@ jobs:
           python3 cloud-source/server/accounts/bundle.py original-preview-source/original-battle-dist
           printf '\n;\n' >> original-preview-source/original-battle-dist/psr-isolation.js
           cat src/friend-room.js >> original-preview-source/original-battle-dist/psr-isolation.js
+          mkdir -p original-preview-source/original-battle-dist/arena-art
+          cp -a public/art/{gems,heroes} original-preview-source/original-battle-dist/arena-art/
       - name: Package PSR and test login and sync from the extracted VPS archive
         run: |
           mkdir -p release

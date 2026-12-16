@@ -17,6 +17,11 @@ async function test(){
       await ctx.route(origin+'/**',async route=>{
         const req=route.request();
         if(req.url()===origin+'/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
+        if(req.url().startsWith(origin+'/arena-art/')){
+          const path=req.url().slice((origin+'/arena-art/').length);
+          if(!/^(gems|heroes)\/[a-z-]+\.webp$/.test(path))return route.abort();
+          return route.fulfill({contentType:'image/webp',body:readFileSync('public/art/'+path)});
+        }
         if(req.url()!==origin+'/api/v1/arena')return route.abort();
         const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/v1/arena',{
           method:req.method(),body:req.postData(),headers:{origin,cookie:'__Host-wip='+key.repeat(64),'content-type':req.headers()['content-type']}});
@@ -49,14 +54,21 @@ async function test(){
     assert.equal(await b.getByRole("status").innerText(),seat);
     const first=seat.includes('место — 1')?b:a;
     const cells=first.locator('.grid button');
-    const board=(await cells.allTextContents()).map(x=>'◆●▲✦'.indexOf(x));
+    const board=await cells.evaluateAll(nodes=>nodes.map(x=>Number(x.dataset.type)));
+    for(const page of [a,b]){
+      assert.equal(await page.locator('.grid button img').count(),36);
+      assert.equal(await page.locator('.fighter .portrait').count(),2);
+      await page.locator('.grid img').first().evaluate(img=>img.decode());
+      const geometry=await page.locator('#friend-room').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+      assert.ok(geometry.scroll<=geometry.width+1,'arena must not overflow horizontally');
+    }
     const move=require('../vendor/game-core/src/engine.cjs').legalMoves(board)[0];
     await cells.nth(move.a).click();
     await cells.nth(move.b).click();
     await first.getByText(/Связь прервалась/).waitFor();
     const snapshot=async page=>{
       await page.locator('.grid[data-revision="1"]').waitFor();
-      return page.locator('.grid button').allTextContents();
+      return page.locator('.grid button').evaluateAll(nodes=>nodes.map(n=>[n.dataset.type,n.textContent]));
     };
     const updated=await snapshot(a);
     assert.deepEqual(await snapshot(b),updated);

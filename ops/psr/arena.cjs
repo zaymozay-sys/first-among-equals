@@ -53,9 +53,9 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       }else if(data?.action!=='status')return reply(400);
       const room=q.current(user),invite=q.pending(user,time);
       if(room){
-        const v=rooms.get(room).game.view();
+        const seat=room.players.indexOf(user),v=rooms.get(room).game.view(seat===0?'left':'right');
         return reply(200,{state:'paired',id:room.id,seat:room.players.indexOf(user),
-          revision:v.revision,turn:v.turn,board:v.board.typ,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result});
+          revision:v.revision,turn:v.turn,board:v.board.typ,values:v.board.val,fighters:v.fighters,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result});
       }
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
       return reply(200,{state:'idle'});
