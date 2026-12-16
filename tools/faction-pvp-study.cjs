@@ -7,7 +7,10 @@ const {createBattleRules}=require('./faction-pvp-experiment.cjs');
 const Engine=require('../vendor/game-core/src/engine.cjs');
 const tiers=[1,11,21,31,41,51,61,71,81,91];
 const factions=['human','dwarf','elf','lizard'],other=s=>s==='left'?'right':'left';
-const variants={current:null,prototype:{},medium:{vowReduce:.45,vowCap:.15,runePower:.70,runeCap:.25},strong:{vowReduce:.60,vowCap:.20,runePower:1,runeCap:.30}};
+const strong={vowReduce:.60,vowCap:.20,runePower:1,runeCap:.30};
+const resonance={...strong,runeCap:.35,runeResonance:4};
+const counter={vowCounterMult:2,vowCounterCap:.30};
+const variants={strong,resonance,resonanceCounter:{...resonance,...counter},resonanceWindCharge:{...resonance,windChargeCap:8},resonanceWindHaste:{...resonance,windHaste:true},joint:{...resonance,...counter,windChargeCap:8,windHaste:true}};
 const tier=Number(process.argv[2]||1),N=Number(process.argv[3]||20);
 assert.ok(Number.isInteger(tier)&&tier>=1&&tier<=10&&Number.isInteger(N)&&N>=1);
 const level=tiers[tier-1],mana=f=>['sapphire','ruby','emerald'].reduce((s,k)=>s+f.counts[k],0),bag=f=>Object.values(f.bag||{}).reduce((a,b)=>a+b,0);
@@ -61,7 +64,7 @@ function simulate(d,mode,left,right,seed,style){
   if(o.spells.some(x=>x.spell==='tide'&&x.ready))for(let from=0;from<3;from++)if(s.board.typ.includes(from))for(let to=0;to<3;to++)if(to!==from)consider(r.cast(s,{...base,spell:'tide',from,to}),'cast');
   for(const item of o.items.filter(x=>x.ready))consider(r.useItem(s,{...base,key:item.key}),'item');
   if(!best)throw Error('no legal action');
-  if(kind==='faction'){abilities[side]++;factionThisTurn[side]=true;}
+  if(kind==='faction'){abilities[side]++;factionThisTurn[side]=true;if(f.faction==='elf'){assert.ok(best.state.fighters[side].charge<=(variants[mode].windChargeCap??0));assert.ok(!best.events.some(e=>e.kind==='drops'));}}
   if(best.state.turn!==side)factionThisTurn[side]=false;
   assert.equal(best.state.revision,s.revision+1);
   if(best.state.board.runes)for(let i=0;i<36;i++)if(best.state.board.runes[i])assert.equal(best.state.board.typ[i],3);
@@ -81,7 +84,7 @@ for(const mode of Object.keys(variants)){
  const cases={};for(let i=0;i<factions.length;i++)for(let j=i+1;j<factions.length;j++){
   const A=factions[i],B=factions[j],row={games:0,aWins:0,bWins:0,draws:0,aAbilities:0,bAbilities:0,steps:0};
   for(let k=0;k<N;k++){
-   const seed=281216+k,style=k%2?'farm':'balanced';
+   const seed=301216+k,style=k%2?'farm':'balanced';
    for(const seat of ['left','right']){
     const x=simulate(d,mode,seat==='left'?A:B,seat==='left'?B:A,seed,style);
     row.games++;row.aWins+=+(x.winner===seat);row.bWins+=+(x.winner===other(seat));row.draws+=+(x.winner==='draw');row.aAbilities+=x.abilities[seat];row.bAbilities+=x.abilities[other(seat)];row.steps+=x.steps;

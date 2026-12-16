@@ -120,7 +120,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   }
   function wave(state,side,c,events,cascadeMult=1,isTide=false,recolored=null,wind=false){
     const {typ,val}=state.board,f=state.fighters[side],target=state.fighters[other(side)];
-    let extra=false,step=0;const gained={};
+    let extra=false,step=0,windChargeGranted=0;const gained={};
     const collectTide=isTide?tideCollector():null;
     // Track identity through both compaction axes for this cast only.
     const compactMarked=axis=>compact(state.board,axis,recolored);
@@ -141,15 +141,16 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
         const mana=tide&&typ[k]!==3?tide[k]:amount;
         f.counts[type]+=mana;
         if(typ[k]!==3)gained[type]=(gained[type]||0)+mana;
-        if(type===home&&!wind)charge+=mana;
+        if(type===home)charge+=mana;
         if(typ[k]===3||f.magic)dmg+=amount;
         maxBonus=Math.max(maxBonus,bon[k]);
       }
+      if(wind){charge=Math.min(charge,Math.max(0,(cfg?.windChargeCap??0)-windChargeGranted));windChargeGranted+=charge;}
       if(charge)f.charge=Math.min(B.faction.charge,(f.charge||0)+charge);
       if(maxBonus>1)extra=true;
       events.push({kind:'wave',side,step,cells,maxBonus,damageStones:dmg});
       if(monstersEnabled&&side==='right'&&f.ability==='clone')c.addSpores(f,cells.reduce((sum,k)=>sum+k.value*k.bonus,0));
-      if(cfg){const x=Tactical.runeWave(view(state.board),bon,side);save(state.board,x.board);f.qaRuneBonus=x.bonus;if(x.triggered||x.defused)events.push({kind:'rune-wave',side,triggered:x.triggered,defused:x.defused,bonus:x.bonus});}
+      if(cfg){const x=Tactical.runeWave(view(state.board),bon,side);save(state.board,x.board);f.qaRuneBonus=x.bonus;if(x.triggered||x.defused)events.push({kind:'rune-wave',side,triggered:x.triggered,defused:x.defused,bonus:x.bonus,resonated:x.resonated,resonanceBonus:x.resonanceBonus});}
       if(dmg>0){const hit=hitWithItems(c,f,victim(state,side,c),dmg,false,undefined,Engine.cascadeMultiplier(typ,3,cascadeMult)*(f.magic?(f.stormMult||B.magic.lightning.mult):1));events.push({kind:'hit',side,target:other(side),hit});}
       if(cfg)delete f.qaRuneBonus;
       for(const cell of cells){typ[cell.index]=-1;val[cell.index]=0;if(state.board.runes)state.board.runes[cell.index]=null;if(recolored)recolored[cell.index]=false;}
@@ -452,7 +453,8 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
         const b=Tactical.wind(view(next.board),cell,dir);if(!b)return reject('invalid-wind');
         next.board.typ=b.map(t=>t?.type??-1);next.board.val=b.map(t=>t?.value??0);save(next.board,b);
         f.charge=0;f.qaUsed=true;next.revision++;
-        if(Engine.bonusMap(next.board.typ))wave(next,side,c,events,1,false,null,true);
+        const extra=Engine.bonusMap(next.board.typ)?wave(next,side,c,events,1,false,null,true):false;
+        if(!next.result&&cfg.windHaste&&extra&&!f.haste){f.haste=true;events.push({kind:'wind-haste',side});}
         completeAction(next,side,c,rng,events,false,false);next.rng=rng.snapshot();
         return {ok:true,state:next,events};
       }

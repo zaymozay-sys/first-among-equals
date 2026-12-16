@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node tools/faction-pvp-stage2-test.cjs
       - run: node tools/faction-pvp-study.cjs 1 1
       - run: node tools/faction-pvp-study.cjs 10 1
   study:
