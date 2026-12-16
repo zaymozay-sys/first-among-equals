@@ -1,0 +1,58 @@
+name: QA tactical account arena
+on:
+  pull_request:
+    paths:
+      - 'ops/psr/**'
+      - 'tools/faction-account-session.cjs'
+      - 'tools/faction-network-protocol.cjs'
+      - '.github/workflows/qa-tactical-account-arena.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: zaymozay-sys/world-in-pieces
+          ref: 23e5facd532b798d44df2d4ee436fc1344d7f3ad
+          path: cloud-source
+          sparse-checkout: |
+            server/accounts
+            ops
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          sudo systemctl start postgresql
+          for db in wip_auth wip_hm wip_psr; do
+            sudo useradd --system "$db"
+            sudo -u postgres createuser "$db"
+            sudo -u postgres createdb -O "$db" "$db"
+          done
+          sudo bash "$PWD/cloud-source/ops/database-v1.sh" install
+          sudo useradd --system psr_api
+          sudo useradd --system hm_api
+          hba=$(sudo -u postgres psql -Atc 'show hba_file')
+          ident=$(sudo -u postgres psql -Atc 'show ident_file')
+          sudo sed -i '1i local wip_auth,wip_psr,wip_hm wip_auth,wip_psr,wip_hm peer map=psr_service' "$hba"
+          printf 'psr_service hm_api wip_auth\npsr_service hm_api wip_hm\npsr_service wip_hm wip_hm\npsr_service psr_api wip_auth\npsr_service psr_api wip_psr\npsr_service wip_auth wip_auth\npsr_service wip_psr wip_psr\n' | sudo tee -a "$ident"
+          sudo -u postgres psql -c 'select pg_reload_conf()'
+          tmp=$(mktemp -d)
+          cp ops/psr/*.cjs "$tmp/"
+          cp src/{queue,elo}.cjs "$tmp/"
+          mkdir "$tmp/src"
+          cp src/{session,development-rules,bestiary,pvp-battle,pvp-session,pvp-items,match-rewards}.cjs "$tmp/src/"
+          cp -r vendor dev "$tmp/"
+          mkdir "$tmp/tools"
+          cp tools/{faction-account-session,faction-network-protocol,faction-pvp-experiment,faction-experiment-combat,faction-tactical-rules}.cjs "$tmp/tools/"
+          cp -r cloud-source/server/accounts "$tmp/"
+          npm install --prefix "$tmp" --ignore-scripts pg@8.13.1 nodemailer@8
+          chmod -R a+rX "$tmp"
+          sudo -u psr_api env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/tactical-integration.cjs"
