@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Assemble QA artifacts only; never install or deploy. Pinned cloud source."""
+from pathlib import Path
+import sys, shutil, subprocess, json
+repo=Path(sys.argv[1]).resolve()
+cloud=Path(sys.argv[2]).resolve()
+client=Path(sys.argv[3]).resolve()
+out=Path(sys.argv[4]).resolve()
+out.mkdir(parents=True,exist_ok=False)
+server=out/'server';server.mkdir()
+def patch(p,old,new):
+ s=p.read_text()
+ if s.count(old)!=1: raise ValueError(str(p)+': '+old)
+ p.write_text(s.replace(old,new))
+def copy(src,dst):
+ if src.is_dir(): shutil.copytree(src,dst)
+ else: shutil.copy2(src,dst)
+for name in ['staging-runtime.cjs','arena.cjs','arena-store.cjs']:
+ copy(repo/'ops/psr'/name,server/name)
+for name in ['queue.cjs','elo.cjs']:copy(repo/'src'/name,server/name)
+(server/'src').mkdir()
+for name in ['development-rules','bestiary','pvp-items','match-rewards']:
+ copy(repo/'src'/(name+'.cjs'),server/'src'/(name+'.cjs'))
+(server/'tools').mkdir()
+for name in ['faction-account-session','faction-network-protocol','faction-pvp-experiment','faction-experiment-combat','faction-tactical-rules']:
+ copy(repo/'tools'/(name+'.cjs'),server/'tools'/(name+'.cjs'))
+for name in ['vendor','dev']:copy(repo/name,server/name)
+(server/'accounts').mkdir()
+for name in ['login','mail','api','cloud']:copy(cloud/'server/accounts'/(name+'.cjs'),server/'accounts'/(name+'.cjs'))
+patch(server/'accounts/api.cjs',"'https://wiparena.ru'","'https://qa.wiparena.ru'")
+patch(server/'accounts/mail.cjs',"'Первый среди равных','wiparena.ru'","'Первый среди равных — тестовая арена','qa.wiparena.ru'")
+# Extract SQL from pinned source; do NOT execute its production installer.
+source=(cloud/'ops/database-v1.sh').read_text()
+blocks=source.split("<<'SQL'\n")
+if len(blocks)!=3:raise ValueError('unexpected database installer')
+auth=blocks[1].split('\nSQL\n',1)[0]
+game=blocks[2].split('\nSQL\n',1)[0]
+if 'CREATE SCHEMA IF NOT EXISTS identity_v1' not in auth or 'CREATE SCHEMA IF NOT EXISTS cloud_v1' not in game:raise ValueError('schema')
+(server/'staging-schema.sql').write_text("""\\set ON_ERROR_STOP on
+DO $$ BEGIN IF current_database()<>'wip_psr_stage' OR current_user<>'wip_psr_stage' THEN RAISE EXCEPTION 'wrong staging database or role'; END IF; END $$;
+"""+auth+'\n'+game+'\n')
+# Reuse full pinned client, not a separate demo page.
+copy(client,out/'client')
+web=out/'client'
+accounts=out/'account-build';copy(cloud/'server/accounts',accounts)
+patch(accounts/'game-binding.js',"'https://wiparena.ru'","'https://qa.wiparena.ru'")
+with (accounts/'arena-invite.js').open('a') as f:f.write("\n;links.append(button('psr-friend-room','Дружеская арена',()=>window.openFriendRoom()));\n")
+subprocess.run([sys.executable,str(accounts/'bundle.py'),str(web)],check=True)
+patch(web/'index.html',"connect-src https://wiparena.ru/api/v1/;","connect-src https://qa.wiparena.ru/api/v1/;")
+subprocess.run(['node',str(repo/'tools/pvp-client-parity.cjs'),str(web)],check=True)
+with (web/'psr-isolation.js').open('a') as f:f.write('\n;\n'+(repo/'src/friend-room.js').read_text())
+art=web/'arena-art';art.mkdir(exist_ok=True)
+for name in ['gems','heroes','spells','items']:copy(repo/'public/art'/name,art/name)
+shutil.rmtree(accounts)
+copy(repo/'ops/psr/psr-stage.service',server/'psr-stage.service')
+copy(repo/'docs/tactical-staging-handoff.md',out/'README.md')
+def revision(p):return subprocess.check_output(['git','-C',str(p),'rev-parse','HEAD'],text=True).strip()
+(out/'manifest.json').write_text(json.dumps({'scope':'staging-only','origin':'https://qa.wiparena.ru','db':'wip_psr_stage','port':18143,'protocol':2,'source':revision(repo),'cloud':revision(cloud),'clientPin':'fbe62ea279031ec4fb539c57ed3a6e917d7c14ec','hmPin':'f0856afb33fdc06596e7a9174c5725818c4c2168'},indent=2)+'\n')
