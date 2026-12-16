@@ -1,0 +1,29 @@
+name: QA tactical friend client
+on:
+  pull_request:
+    paths:
+      - 'src/friend-room.js'
+      - 'tests/tactical-friend-client.cjs'
+      - '.github/workflows/qa-tactical-friend-client.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/friend-room.js && node --check tests/tactical-friend-client.cjs
+      - run: npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
+      - run: node tests/arena-browser.cjs
+      - run: node tests/tactical-friend-client.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tactical-friend-client-screenshots
+          path: test-results/tactical-friend-client/
+          if-no-files-found: warn
