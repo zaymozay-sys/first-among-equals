@@ -60,6 +60,7 @@ jobs:
           sha256sum -c wip-api.sha256
       - name: Verify equal arena mechanics and simulate 1000 matches
         run: |
+          node tests/pvp-lifecycle.cjs
           node tests/pvp-items.cjs
           node tests/pvp-gameplay.cjs
       - name: Verify friend room on desktop and mobile

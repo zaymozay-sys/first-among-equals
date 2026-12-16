@@ -12,6 +12,8 @@ window.openFriendRoom=function(){
   #friend-room .magic{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
   #friend-room .magic button{display:flex;align-items:center;gap:5px;margin:0;padding:5px;color:#f5e4be;background:#222937;font-size:12px;text-align:left;min-height:44px}
   #friend-room .magic img{width:32px;height:32px;object-fit:contain}
+  #friend-room .result-panel{margin:10px 0;padding:12px;border:1px solid #c7a363;background:#222735;border-radius:9px}
+  #friend-room .result-title{font:700 24px Georgia;color:#f3d49b}
   #friend-room .item-bag{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;font-size:13px}
   #friend-room .item-bag button{width:auto;margin:0;min-height:44px;padding:6px 10px;background:#24382e;color:#e0f5d5;display:flex;gap:5px;align-items:center;font-size:13px}
   #friend-room .item-bag img{width:28px;height:28px;object-fit:contain}
@@ -52,11 +54,12 @@ window.openFriendRoom=function(){
   <button data-action="accept">Присоединиться</button></section>
   <section hidden><input readonly aria-label="Код приглашения"><button data-action="copy">Скопировать код</button>
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
-  <div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><button hidden data-action="leave">Выйти из комнаты</button>
+  <div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
   <button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
   const grid=box.querySelector('.grid'),battle=box.querySelector('.battle-layout');
+  const surrender=box.querySelector('[data-action=surrender]'),resultPanel=box.querySelector('.result-panel'),rematch=box.querySelector('[data-action=rematch]'),decline=box.querySelector('[data-action=decline]');
   const colors=['sapphire','ruby','emerald','onyx'],names=['Сапфир','Рубин','Изумруд','Обсидиан'];
   const img=(path,alt='')=>Object.assign(document.createElement('img'),{src:'/arena-art/'+path,alt});
   const elem=(tag,cls,txt)=>{const n=document.createElement(tag);n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -110,6 +113,14 @@ window.openFriendRoom=function(){
     const mine=data.seat===0?'left':'right',active=!data.result&&mine===data.turn;
     const outcome=data.result?(data.result.winner===mine?'Победа!':data.result.winner===('left'===mine?'right':'left')?'Поражение':'Ничья'):active?'Ваш ход':'Ход друга';
     note.textContent='Ваше место — '+(data.seat+1)+' · '+outcome+' · Моё здоровье '+data.hp[data.seat]+' · У друга '+data.hp[1-data.seat];
+    resultPanel.hidden=!data.result;surrender.hidden=!!data.result;leave.hidden=!data.result;
+    if(data.result){
+      resultPanel.querySelector('.result-title').textContent=outcome+(data.result.reason==='surrender'?' · сдача':'');
+      const vote=data.rematch||{},closed=vote.mine==='declined'||vote.other==='declined';
+      rematch.disabled=closed||vote.mine==='accepted';decline.disabled=closed;
+      rematch.textContent=vote.other==='accepted'?'Принять реванш':'Предложить реванш';
+      resultPanel.querySelector('.rematch-status').textContent=closed?'Реванш отклонён':vote.mine==='accepted'?'Ожидаем ответа соперника':vote.other==='accepted'?'Соперник предлагает реванш':'Можно сыграть ещё раз';
+    }
     if(id===data.id&&revision===data.revision){if(aim)note.textContent=aim.spell==='tide'?(aim.from===null?'Прилив: выберите исходный цвет':'Прилив: выберите другой цвет'):'Выберите цель на поле';return;}
     fighter(0,data);fighter(1,data);
     selected=undefined;
@@ -161,7 +172,7 @@ window.openFriendRoom=function(){
         body:JSON.stringify({action,id,...move,...(['create','accept'].includes(action)?{faction:faction.value}:{}),code:action==='accept'?input.value.trim():code.value}),
         signal:AbortSignal.timeout(9000)});
       if(!box.open)return;
-      if(['move','cast','faction','item'].includes(action)&&[409,422].includes(r.status)){
+      if(['move','cast','faction','item','surrender','leave','rematch','decline'].includes(action)&&[409,422].includes(r.status)){
         clearAim();
         note.textContent=r.status===422?(action==='move'?'Выберите обмен, который соберёт линию.':'Действие недоступно: проверьте цель, камни и заряд.'):'Обновляем поле…';
         timer=setTimeout(()=>run('status'),900);
@@ -178,8 +189,8 @@ window.openFriendRoom=function(){
       retries=0;
       idle.hidden=data.state!=='idle';
       waiting.hidden=data.state!=='waiting';
-      leave.hidden=data.state!=='paired';
-      battle.hidden=leave.hidden;
+      leave.hidden=surrender.hidden=resultPanel.hidden=true;
+      battle.hidden=data.state!=='paired';
       box.dataset.battle=String(!battle.hidden);
       if(battle.hidden){revision=undefined;previous=undefined;}
       if(data.state==='waiting'){
@@ -194,7 +205,7 @@ window.openFriendRoom=function(){
       id=data.id;last=data.state;
       if(idle.hidden)timer=setTimeout(()=>run('status'),3000);
     }catch(e){
-      battle.hidden=idle.hidden=waiting.hidden=leave.hidden=true;
+      battle.hidden=idle.hidden=waiting.hidden=leave.hidden=surrender.hidden=resultPanel.hidden=true;
       if(e.message!=='login'&&box.open&&retries<20){
         note.textContent='Связь прервалась. Проверяем состояние комнаты…';
         // Never replay a mutation after losing the server response.
@@ -215,6 +226,8 @@ window.openFriendRoom=function(){
       return;
     }
     if(action==='accept'&&!input.value.trim()){input.focus();return}
+    if(action==='surrender'&&!window.confirm('Сдаться и засчитать поражение?'))return;
+    if(['surrender','leave','rematch','decline'].includes(action))return run(action,{revision});
     run(action);
   };
   run('status');

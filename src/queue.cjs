@@ -51,16 +51,28 @@ function createQueue(pick=randomInt){
   for(const id of players){waiting.delete(id);active.set(id,match);}
   return match;
  }
+ function detach(match,id){
+  if(!match||active.get(id)!==match)return false;
+  return active.delete(id);
+ }
  function finish(match){
-  if(!match||active.get(match.players[0])!==match)return false;
-  for(const id of match.players)active.delete(id);
-  return true;
+  if(!match)return false;
+  let changed=false;
+  for(const id of match.players)if(detach(match,id))changed=true;
+  return changed;
+ }
+ function rematch(match){
+  if(!match||!match.players.every(id=>active.get(id)===match))return null;
+  // Alternate seats to give each participant the opening turn once per pair.
+  const next=Object.freeze({id:randomUUID(),players:Object.freeze([...match.players].reverse()),seed:randomInt(1,2**32)});
+  for(const id of next.players)active.set(id,next);
+  return next;
  }
  function pending(id,now=Date.now()){
   expire(now);
   const code=byHost.get(id);
   return code?{code,until:invites.get(code).until}:null;
  }
- return {pending,join,pair,finish,invite,accept,cancelInvite,cancel:id=>waiting.delete(id),current:id=>active.get(id)};
+ return {pending,join,pair,finish,detach,rematch,invite,accept,cancelInvite,cancel:id=>waiting.delete(id),current:id=>active.get(id)};
 }
 module.exports={createQueue};

@@ -124,8 +124,17 @@ async function test(){
       assert.equal(casted.revision,before.revision+1);
       await command(actor,'cast',cast,409);
       assert.deepEqual((await command(otherActor,'status')).hp,casted.hp);
-      assert.equal((await command( other,'leave',{id:guest.id})).state,'idle');
-      assert.equal((await command(desktop,'status')).state,'idle');
+      const final=await command(other,'status');
+      const ended=await command(other,'surrender',{id:guest.id,revision:final.revision});
+      assert.equal(ended.result.reason,'surrender');
+      assert.equal(ended.result.winner,ended.seat===0?'right':'left');
+      await command(other,'surrender',{id:guest.id,revision:ended.revision},409);
+      assert.deepEqual((await command(desktop,'status')).result,ended.result);
+      assert.equal((await command(other,'leave',{id:guest.id,revision:ended.revision})).state,'idle');
+      const retained=await command(desktop,'status');
+      assert.deepEqual(retained.result,ended.result);
+      assert.equal(retained.rematch.other,'declined');
+      assert.equal((await command(desktop,'leave',{id:guest.id,revision:ended.revision})).state,'idle');
       await command(other,'accept',{code:invite},409);
       console.log('Arena: two accounts, three sessions, reconnect, exit and replay OK');
     }

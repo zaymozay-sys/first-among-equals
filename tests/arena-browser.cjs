@@ -46,13 +46,13 @@ async function test(){
     await b.getByPlaceholder('Вставьте код').fill(await code.inputValue());
     await b.getByLabel('Народ').selectOption('dwarf');
     await button(b,'accept').click();
-    await button(b,'leave').waitFor();
-    await button(a,'leave').waitFor();
+    await button(b,'surrender').waitFor();
+    await button(a,'surrender').waitFor();
     const seat=await b.getByRole("status").innerText();
     assert.match(seat,/место — [12]/);
     assert.notEqual(seat,await a.getByRole("status").innerText());
     await b.reload();
-    await button(b,'leave').waitFor();
+    await button(b,'surrender').waitFor();
     assert.equal(await b.getByRole("status").innerText(),seat);
     const first=seat.includes('место — 1')?b:a;
     const cells=first.locator('.grid button');
@@ -78,10 +78,22 @@ async function test(){
     await b.reload();
     assert.deepEqual(await snapshot(b),updated);
     assert.equal(moves,1,'lost response must not resend a move');
-    await button(b,'leave').click();
-    await button(a,'create').waitFor();
-    assert.match(await a.getByRole('status').innerText(),/закрыта/);
-    console.log('Room paired, seats restored and exit propagated');
+    b.once('dialog',d=>d.accept());
+    await button(b,'surrender').click();
+    await b.getByText('Поражение · сдача',{exact:true}).waitFor();
+    await a.getByText('Победа! · сдача',{exact:true}).waitFor();
+    await button(a,'rematch').click();
+    await b.getByText('Соперник предлагает реванш',{exact:true}).waitFor();
+    await button(b,'rematch').click();
+    for(const page of [a,b])await page.locator('.grid[data-revision="0"]').waitFor();
+    assert.notEqual((await b.getByRole('status').innerText()).match(/место — [12]/)[0],seat.match(/место — [12]/)[0]);
+    b.once('dialog',d=>d.accept());await button(b,'surrender').click();
+    await button(a,'decline').waitFor();await button(a,'decline').click();
+    await b.getByText('Реванш отклонён',{exact:true}).waitFor();
+    await button(b,'leave').click();await button(b,'create').waitFor();
+    await a.getByText('Победа! · сдача',{exact:true}).waitFor();
+    await button(a,'leave').click();await button(a,'create').waitFor();
+    console.log('Room paired, reconnect, surrender, rematch, decline and separate exit OK');
   }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

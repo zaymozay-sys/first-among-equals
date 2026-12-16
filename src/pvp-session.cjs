@@ -18,6 +18,17 @@ function createPvpSession({seed=1,level=1,faction='human',opponentFaction='human
     if(out.ok)record=out.record;
     return {ok:out.ok,reason:out.reason,view:view(side)};
   }
-  return Object.freeze({view,command,legalMoves:()=>rules.legalMoves(record.state)});
+  function surrender(side,revision){
+    const s=record.state;
+    if(!['left','right'].includes(side)||s.result||revision!==s.revision)return false;
+    const next=structuredClone(s);
+    next.result={winner:side==='left'?'right':'left',reason:'surrender'};
+    next.revision++;
+    next.clock.deadlineMs=null;
+    for(const f of Object.values(next.fighters))f.bag={};
+    record={...record,state:next};
+    return true;
+  }
+  return Object.freeze({view,command,surrender,legalMoves:()=>rules.legalMoves(record.state)});
 }
 module.exports={createPvpSession};

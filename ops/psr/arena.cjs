@@ -28,10 +28,35 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       for(const [room,{end}] of rooms)if(end<=time){q.finish(room);rooms.delete(room)}
       for(const [code,c] of choices)if(c.until<=time||q.pending(c.user,time)?.code!==code)choices.delete(code);
       const match=q.current(user);
-      if(data?.action==='leave'){
+      if(['leave','surrender','rematch','decline'].includes(data?.action)){
         if(!match||match.id!==data.id)return reply(409);
-        rooms.delete(match);
-        q.finish(match);
+        const entry=rooms.get(match),seat=match.players.indexOf(user),side=seat===0?'left':'right',v=entry.game.view(side);
+        if(data.action==='surrender'||data.action==='leave'&&!v.result){
+          if(!entry.game.surrender(side,data.revision))return reply(409);
+          entry.end=time+300000;
+        }else{
+          if(!v.result||data.revision!==v.revision)return reply(409);
+          if(data.action==='leave'){
+            entry.votes[seat]='declined';
+            q.detach(match,user);
+            if(!match.players.some(p=>q.current(p)===match))rooms.delete(match);
+          }else if(data.action==='decline'){
+            entry.votes[seat]='declined';
+          }else{
+            if(entry.votes.includes('declined')||!match.players.every(p=>q.current(p)===match))return reply(409);
+            entry.votes[seat]='accepted';
+            if(entry.votes.every(x=>x==='accepted')){
+              const nextFactions=[...entry.factions].reverse();
+              // Build before moving queue mappings; a failed construction leaves old result intact.
+              const seed=require('node:crypto').randomInt(1,2**32);
+              const game=createSession({seed,faction:nextFactions[0],opponentFaction:nextFactions[1]});
+              const next=q.rematch(match);
+              if(!next)return reply(409);
+              rooms.set(next,{game,factions:nextFactions,votes:['pending','pending'],end:time+300000});
+              rooms.delete(match);
+            }
+          }
+        }
       }else if(data?.action==='cancel'){
         if(!data.code||q.pending(user,time)?.code!==data.code)return reply(409);
         q.cancelInvite(user);choices.delete(data.code);
@@ -47,7 +72,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
           choices.delete(data.code);
           const factions=room.players.map(p=>p===user?data.faction||'human':choice?.faction||'human');
           const game=createSession({seed:room.seed,faction:factions[0],opponentFaction:factions[1]});
-          rooms.set(room,{game,end:time+300000});
+          rooms.set(room,{game,factions,votes:['pending','pending'],end:time+300000});
         }catch(e){q.finish(room);throw e}
       }else if(['move','cast','faction','item'].includes(data?.action)){
         if(!match||match.id!==data.id)return reply(409);
@@ -70,9 +95,9 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       }else if(data?.action!=='status')return reply(400);
       const room=q.current(user),invite=q.pending(user,time);
       if(room){
-        const seat=room.players.indexOf(user),v=rooms.get(room).game.view(seat===0?'left':'right');
+        const entry=rooms.get(room),seat=room.players.indexOf(user),v=entry.game.view(seat===0?'left':'right');
         return reply(200,{state:'paired',id:room.id,seat:room.players.indexOf(user),
-          revision:v.revision,turn:v.turn,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result});
+          revision:v.revision,turn:v.turn,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
       }
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
       return reply(200,{state:'idle'});
