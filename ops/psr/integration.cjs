@@ -113,7 +113,9 @@ async function test(){
       const live=await command(first,'status');
       const actor=live.turn===(live.seat===0?'left':'right')?first:second,otherActor=actor===first?second:first;
       const before=await command(actor,'status');
-      assert.deepEqual(before.fighters[before.seat===0?'left':'right'].bag,{});
+      assert.deepEqual(host.fighters[host.seat===0?'left':'right'].bag,{});
+      assert.deepEqual(guest.fighters[guest.seat===0?'left':'right'].bag,{});
+      await command(actor,'item',{id:before.id,revision:before.revision,key:'luck:10'},422);
       assert.equal(before.fighters[before.seat===0?'right':'left'].bag,undefined);
       const cast={id:before.id,revision:before.revision,spell:'strike'};
       await command(otherActor,'cast',cast,409);

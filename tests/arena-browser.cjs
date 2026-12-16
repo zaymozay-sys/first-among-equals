@@ -19,7 +19,7 @@ async function test(){
         if(req.url()===origin+'/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
         if(req.url().startsWith(origin+'/arena-art/')){
           const path=req.url().slice((origin+'/arena-art/').length);
-          if(!/^(gems|heroes|spells)\/[a-z-]+\.webp$/.test(path))return route.abort();
+          if(!/^(gems|heroes|spells|items)\/[a-z-]+\.webp$/.test(path))return route.abort();
           return route.fulfill({contentType:'image/webp',body:readFileSync('public/art/'+path)});
         }
         if(req.url()!==origin+'/api/v1/arena')return route.abort();

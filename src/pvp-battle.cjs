@@ -6,7 +6,8 @@ const Engine=require('../vendor/game-core/src/engine.cjs');
 const {createBattleRng,restoreBattleRng}=require('../vendor/game-core/src/rng.cjs');
 const {createCombat}=require('../vendor/game-core/src/combat.cjs');
 const {createAI}=require('../vendor/game-core/src/ai.cjs');
-const {createBattleItems}=require('../vendor/game-core/src/battle-items.cjs');
+const {createBattleItems}=require('./pvp-items.cjs');
+const rewards=require('./match-rewards.cjs');
 const TYPES=Object.freeze(['sapphire','ruby','emerald','onyx']);
 const other=s=>s==='left'?'right':'left';
 const copy=structuredClone;
@@ -49,7 +50,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const b=board?copy(board):{typ:Array(36).fill(-1),val:Array(36).fill(0)};
     if(!validBoard(b))throw new TypeError('Invalid board');
     if(board){if(Engine.bonusMap(b.typ)||!Engine.hasMoves(b.typ))throw new TypeError('Initial board must be settled and playable');}else fill(b,rng);
-    const state={version:VERSION,ruleId,board:b,fighters,turn,revision:0,moves:0,result:null,rng:rng.snapshot()};
+    const state={version:VERSION,ruleId,board:b,fighters,turn,revision:0,moves:0,result:null,rng:rng.snapshot(),dropRng:createBattleRng((seed^0x9e3779b9)>>>0).snapshot()};
     if(monstersEnabled){state.lockCol=null;state.veiled=[];const events=[];if(turn==='right'){startMonster(state,c,rng,events);if(!state.result&&fighters.right.hp<=0)advanceMonsterMode(state,'right',c,rng,events);}state.initialEvents=events;state.rng=rng.snapshot();}
     if(penaltiesEnabled||timerEnabled)state.streaks={left:{invalid:0,skips:0},right:{invalid:0,skips:0}};
     if(timerEnabled){if(!integer(nowMs,0,Number.MAX_SAFE_INTEGER-30000))throw new TypeError('Trusted nowMs required');state.clock={lastMs:nowMs,deadlineMs:state.result?null:nowMs+c.TURN_TIMER.seconds*1000};}
@@ -61,15 +62,22 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   function clearHeroEffects(state){if(monstersEnabled){state.lockCol=null;state.veiled=[];}}
   function ensureUnlocked(state,events){if(monstersEnabled&&state.lockCol!=null&&!Engine.legalMoves(state.board.typ.slice()).some(m=>m.a%6!==state.lockCol&&m.b%6!==state.lockCol)){state.lockCol=null;events.push({kind:'lock-released',reason:'no-legal-move'});}}
   const hitWithItems=(c,...args)=>items?items.hit(c,...args):c.hit(...args);
+  function clearBags(state){for(const f of Object.values(state.fighters))f.bag={};}
   function finish(state,events){
     // Source checkEnd gives right defeat priority; retain for prototype.
     const winner=(monstersEnabled?cDefeated(state.fighters.right):state.fighters.right.hp<=0)?'left':state.fighters.left.hp<=0?'right':null;
-    if(winner){state.result={winner,reason:'hp'};events.push({kind:'end',...state.result});return true;}return false;
+    if(winner){state.result={winner,reason:'hp'};clearBags(state);events.push({kind:'end',...state.result});return true;}return false;
   }
   function wave(state,side,c,events,cascadeMult=1,isTide=false){
     const {typ,val}=state.board,f=state.fighters[side],target=state.fighters[other(side)];
     let extra=false,step=0;const gained={};
     for(let bon=Engine.matchWave(typ,val,3);bon;bon=Engine.matchWave(typ,val,3)){
+      if(items){
+        const dropRng=restoreBattleRng(state.dropRng),drops=rewards.drops(typ,f.level,dropRng.next);
+        state.dropRng=dropRng.snapshot();
+        for(const drop of drops){const key=drop.kind+':'+drop.tier;f.bag[key]=(f.bag[key]||0)+1;}
+        if(drops.length)events.push({kind:'drops',side,drops});
+      }
       step++;let dmg=0,maxBonus=1,charge=0;const cells=[],home=f.faction&&Object.hasOwn(F,f.faction)?F[f.faction].gem:null;
       for(let k=0;k<36;k++){
         if(!bon[k])continue;
@@ -129,7 +137,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       else {
         c.clearTurnEndBuffs(f);if(items)items.endTurn(f);f.magic=false;f.magicPaid=0;f.magicFree=false;f.stormMult=0;if(spellsEnabled){f.magicCommitted=false;f.prepUsed={};f.tideUsed=false;}
         if(monstersEnabled){advanceMonsterMode(next,side,c,rng,events);return;}
-        next.turn=other(side);const incoming=next.fighters[next.turn];if(items)items.beginTurn(incoming);incoming.turnNo=(incoming.turnNo||0)+1;
+        next.turn=other(side);const incoming=next.fighters[next.turn];if(items){items.endTurn(incoming,'opponent');items.beginTurn(incoming);}incoming.turnNo=(incoming.turnNo||0)+1;
         events.push({kind:'turn',side:next.turn});
         if(incoming.poison&&incoming.poison.turns>0&&incoming.hp>0){
           const damage=c.tickPoison(incoming.poison);const revived=c.loseHp(incoming,damage);
@@ -139,7 +147,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     }
   }
   function forfeit(state,side,reason,events){
-    state.result={winner:other(side),reason};events.push({kind:'end',...state.result});
+    state.result={winner:other(side),reason};clearBags(state);events.push({kind:'end',...state.result});
   }
   function invalidSwap(state,side,a,b){
     const next=copy(state),rng=restoreBattleRng(next.rng),c=combat(rng),f=next.fighters[side],streak=next.streaks[side];
@@ -423,7 +431,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       const ready=active&&(cancel||(!f.magic||['transmute','pierce'].includes(spell))&&c.preparedSpellAvailable(f,spell)&&TYPES.slice(0,3).every(k=>f.counts[k]>=cost)&&!(spell==='tide'&&f.tideUsed)&&!(spell==='heal'&&f.hp>=f.max));
       return {spell,cost:cancel?0:cost,ready:!!ready};
     });
-    return {spells,chargeNeed:B.faction.charge,factionReady:active&&f.charge>=B.faction.charge};
+    return {spells,items:items?items.options(f).map(x=>({...x,ready:active&&x.ready})):[],effects:Object.values(f.psrEffects||{}).map(({kind,tier,clock,left})=>({kind,tier,clock,left})),chargeNeed:B.faction.charge,factionReady:active&&f.charge>=B.faction.charge};
   }
   return Object.freeze({options,createBattle,swap:timed(swap,'swap'),cast:timed(cast,'cast'),factionAbility:timed(factionAbility,'faction'),useItem:timed(useItem,'item'),expireTurn,legalMoves,ruleId});
 }

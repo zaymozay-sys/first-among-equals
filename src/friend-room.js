@@ -12,6 +12,10 @@ window.openFriendRoom=function(){
   #friend-room .magic{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
   #friend-room .magic button{display:flex;align-items:center;gap:5px;margin:0;padding:5px;color:#f5e4be;background:#222937;font-size:12px;text-align:left;min-height:44px}
   #friend-room .magic img{width:32px;height:32px;object-fit:contain}
+  #friend-room .item-bag{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;font-size:13px}
+  #friend-room .item-bag button{width:auto;margin:0;min-height:44px;padding:6px 10px;background:#24382e;color:#e0f5d5;display:flex;gap:5px;align-items:center;font-size:13px}
+  #friend-room .item-bag img{width:28px;height:28px;object-fit:contain}
+  #friend-room .item-bag button:disabled{opacity:.5}
   #friend-room .magic button:disabled{opacity:.45}
   #friend-room .magic button[aria-pressed=true]{outline:2px solid gold}
   #friend-room input{background:#111621;color:white}
@@ -48,7 +52,7 @@ window.openFriendRoom=function(){
   <button data-action="accept">Присоединиться</button></section>
   <section hidden><input readonly aria-label="Код приглашения"><button data-action="copy">Скопировать код</button>
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
-  <div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><button hidden data-action="leave">Выйти из комнаты</button>
+  <div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><button hidden data-action="leave">Выйти из комнаты</button>
   <button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
@@ -60,10 +64,20 @@ window.openFriendRoom=function(){
   const spellNames={lightning:'Шаровая молния',strike:'Удар',heal:'Целебный дождь',fire:'Огненный крест',square:'Захват',transmute:'Превращение',pierce:'Выпад',temper:'Закалка',chaos:'Хаос',tide:'Прилив',mirror:'Зеркало',sacrifice:'Жертва',fury:'Кулак ярости'};
   const abilities={human:['banner','Боевой стяг'],dwarf:['hammer','Рунный молот'],elf:['growth','Дикий рост'],lizard:['venom','Ядовитый укус']};
   const aimed=new Set(['fire','square','transmute','pierce','temper','chaos']);
+  const bag=box.querySelector('.item-bag');
+  const itemNames={block:'Блок',ricochet:'Рикошет',stones:'Камни',storm:'Гроза',venom:'Отрава',cunning:'Хитрость',scrollvenom:'Свиток отравы',scroll:'Свиток спешки',health:'Жизнь',leech:'Регенерация',scrollregen:'Свиток регенерации',swap:'Превращение',power:'Сила',fury:'Ярость',defense:'Броня',stoneskin:'Каменная кожа'};
   let previous,aim;
   function clearAim(){aim=undefined;selected=undefined;cancelAim.hidden=true;for(const n of [...grid.children,...magic.children])n.setAttribute('aria-pressed','false');}
   function actions(data,active){
-    magic.replaceChildren();clearAim();
+    magic.replaceChildren();bag.replaceChildren(elem('strong','','Расходники:'));clearAim();
+    const stock=data.options?.items||[];
+    if(!stock.length)bag.append(elem('span','','Пусто — соберите 5 камней в ряд'));
+    for(const item of stock){const [kind,tier]=item.key.split(':');if(!itemNames[kind])continue;const b=elem('button','');b.type='button';b.dataset.item=item.key;b.disabled=!active||!item.ready;
+      if(['health','power','stones'].includes(kind))b.append(img('items/elx-'+kind+'.webp'));
+      b.append(elem('span','',itemNames[kind]+' '+tier+' · '+item.count));b.onclick=()=>{if(!busy){clearAim();run('item',{key:item.key,revision});}};bag.append(b);
+    }
+    for(const e of data.options?.effects||[])bag.append(elem('span','',itemNames[e.kind]+' · '+e.left+' х.'));
+
     const card=(key,label,ready,fn)=>{const b=elem('button','');b.type='button';b.dataset.spell=key;b.disabled=!active||!ready;b.append(img('spells/'+key+'.webp'),elem('span','',label));b.onclick=()=>{if(busy)return;clearAim();fn(b)};magic.append(b);return b;};
     const choose=(b,value,hint)=>{aim=value;b.setAttribute('aria-pressed','true');cancelAim.hidden=false;note.textContent=hint;};
     for(const s of data.options?.spells||[]){if(!spellNames[s.spell])continue;card(s.spell,spellNames[s.spell]+' · '+s.cost,s.ready,b=>{
@@ -147,7 +161,7 @@ window.openFriendRoom=function(){
         body:JSON.stringify({action,id,...move,...(['create','accept'].includes(action)?{faction:faction.value}:{}),code:action==='accept'?input.value.trim():code.value}),
         signal:AbortSignal.timeout(9000)});
       if(!box.open)return;
-      if(['move','cast','faction'].includes(action)&&[409,422].includes(r.status)){
+      if(['move','cast','faction','item'].includes(action)&&[409,422].includes(r.status)){
         clearAim();
         note.textContent=r.status===422?(action==='move'?'Выберите обмен, который соберёт линию.':'Действие недоступно: проверьте цель, камни и заряд.'):'Обновляем поле…';
         timer=setTimeout(()=>run('status'),900);

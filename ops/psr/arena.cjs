@@ -49,7 +49,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
           const game=createSession({seed:room.seed,faction:factions[0],opponentFaction:factions[1]});
           rooms.set(room,{game,end:time+300000});
         }catch(e){q.finish(room);throw e}
-      }else if(['move','cast','faction'].includes(data?.action)){
+      }else if(['move','cast','faction','item'].includes(data?.action)){
         if(!match||match.id!==data.id)return reply(409);
         const entry=rooms.get(match),game=entry.game,v=game.view();
         const {a,b,revision}=data;
@@ -62,7 +62,8 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         }else if(action==='cast'){
           payload={spell:data.spell};
           for(const k of ['cell','from','to'])if(data[k]!==undefined)payload[k]=data[k];
-        }else payload=data.cell===undefined?{}:{cell:data.cell};
+        }else if(action==='item')payload={key:data.key};
+        else payload=data.cell===undefined?{}:{cell:data.cell};
         const out=game.command(action==='move'?'swap':action,payload,side,revision);
         if(!out.ok)return reply(422,{reason:out.reason});
         entry.end=time+300000;

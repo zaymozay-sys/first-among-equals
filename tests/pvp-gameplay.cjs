@@ -25,7 +25,7 @@ for(let seed=1;seed<=100;seed++){
 }
 assert.ok(tideChecks>0);
 const factions=['human','dwarf','elf','lizard'],wins={left:0,right:0,draw:0},byFaction=Object.fromEntries(factions.map(f=>[f,{played:0,wins:0,abilities:0}]));
-let actions=0,casts=0,abilities=0,tides=0,longest=0,unfinished=0;
+let actions=0,casts=0,abilities=0,tides=0,longest=0,unfinished=0,usedItems=0,earned=0;
 for(let i=0;i<1000;i++){
   const left=factions[i%4],right=factions[Math.floor(i/4)%4],level=[1,41,100][Math.floor(i/16)%3];
   const g=createPvpSession({seed:10000+i,level,faction:left,opponentFaction:right});
@@ -35,7 +35,9 @@ for(let i=0;i<1000;i++){
     const v=g.view(),side=v.turn;if(v.result)break;
     const own=g.view(side),f=own.fighters[side],opts=own.options;
     let out;
-    if(opts.factionReady){
+    const item=opts.items.find(x=>x.ready);
+    if(item&&n%2===0){out=g.command('item',{key:item.key},side,v.revision);if(out.ok)usedItems++;}
+    if(!out?.ok&&opts.factionReady){
       const k=f.faction==='elf'?{cell:0}:{};
       out=g.command('faction',k,side,v.revision);
       if(out.ok){abilities++;byFaction[f.faction].abilities++;}
@@ -55,6 +57,10 @@ for(let i=0;i<1000;i++){
     const a=g.view('left'),b=g.view('right');
     assert.deepEqual(a.board,b.board);assert.equal(a.turn,b.turn);assert.deepEqual(a.result,b.result);
     assert.equal(a.fighters.right.bag,undefined);assert.equal(b.fighters.left.bag,undefined);
+    const count=o=>Object.values(o||{}).reduce((s,n)=>s+n,0);
+    const old=count(f.bag),after=count(g.view(side).fighters[side].bag);
+    if(after>old)earned+=after-old;
+    if(a.result){assert.deepEqual(a.fighters.left.bag,{});assert.deepEqual(b.fighters.right.bag,{});}
     actions++;
   }
   longest=Math.max(longest,n);
@@ -62,5 +68,5 @@ for(let i=0;i<1000;i++){
   if(!res){unfinished++;continue;}
   wins[res.winner]++;if(res.winner==='left'||res.winner==='right')byFaction[res.winner==='left'?left:right].wins++;
 }
-console.log(JSON.stringify({matches:1000,unfinished,actions,casts,tides,abilities,tideChecks,longest,wins,byFaction}));
-assert.equal(unfinished,0,'1000-action bound exceeded');
+console.log(JSON.stringify({matches:1000,unfinished,actions,casts,tides,abilities,tideChecks,longest,wins,byFaction,usedItems,earned}));
+assert.equal(unfinished,0,'1000-action bound exceeded');assert.ok(usedItems>0&&earned>0);
