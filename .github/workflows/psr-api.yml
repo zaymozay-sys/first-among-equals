@@ -42,6 +42,10 @@ jobs:
           sudo -u postgres psql -c 'select pg_reload_conf()'
           tmp=$(mktemp -d)
           cp ops/psr/*.cjs "$tmp/"
+          cp src/queue.cjs "$tmp/"
+          mkdir "$tmp/src"
+          cp src/{session,development-rules,bestiary}.cjs "$tmp/src/"
+          cp -r vendor dev "$tmp/"
           cp -r cloud-source/server/accounts "$tmp/"
           npm install --prefix "$tmp" --ignore-scripts pg@8.13.1 nodemailer@8
           chmod -R a+rX "$tmp"
@@ -54,6 +58,10 @@ jobs:
           tar -C "$tmp" -czf wip-api.tar.gz .
           sha256sum wip-api.tar.gz > wip-api.sha256
           sha256sum -c wip-api.sha256
+      - name: Verify friend room on desktop and mobile
+        run: |
+          npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
+          node tests/arena-browser.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: wip-api

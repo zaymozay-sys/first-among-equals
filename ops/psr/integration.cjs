@@ -9,7 +9,7 @@ async function test(){
   const origin=hm?'https://wipgame.ru':'https://wiparena.ru';
   const profile=hm?{coins:10,items:[],loadout:{},xp:10}:{version:1,id:'demo',name:'Hero',faction:'elf',gender:'m',wins:0,xp:10};
   let code;
-  const email=randomUUID()+'@example.invalid';
+  let email=randomUUID()+'@example.invalid';
   const server=await build(randomBytes(32),{async sendMail(message){
     assert.equal(message.to.address,email);
     assert.equal(message.from.address,'noreply@wipgame.ru');
@@ -45,6 +45,76 @@ async function test(){
     assert.notEqual(phone,desktop);
     assert.equal((await call('save',200,phone)).save.profile.xp,10);
     await call('save',409,phone,{account,expected:0,profile:{...profile,xp:1}});
+    // Run the shipped queue against the real HTTP handler, using separate device storage.
+    const {sync}=await import('./accounts/sync.mjs');
+    function device(cookie){
+      const state=new Map();
+      const storage={getItem:k=>state.get(k)??null,setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)};
+      let drop=false;
+      const request=async(path,options)=>{
+        const response=await fetch('http://127.0.0.1:'+server.address().port+path,{
+          ...options,headers:{...options.headers,origin,cookie}
+        });
+        if(drop&&options.method==='PUT'&&response.ok){
+          drop=false;
+          await response.text();
+          throw Error('lost confirmation');
+        }
+        return response;
+      };
+      return {open:()=>sync({game:id,account,storage,request}),loseNext:()=>{drop=true}};
+    }
+    const pc=device(desktop),mobile=device(phone);
+    const a=pc.open(),b=mobile.open();
+    b.stage(1,{...profile,xp:20});
+    mobile.loseNext();
+    assert.equal((await b.flush()).state,'retry');
+    const resumed=mobile.open();
+    assert.deepEqual(await resumed.flush(),{state:'saved',revision:2});
+    assert.equal((await a.latest()).profile.xp,20);
+    a.stage(2,{...profile,xp:30});
+    resumed.stage(2,{...profile,xp:25});
+    assert.equal((await a.flush()).revision,3);
+    const conflict=await resumed.flush();
+    assert.equal(conflict.state,'conflict');
+    assert.equal(conflict.remote.profile.xp,30);
+    assert.equal(resumed.pending().profile.xp,25);
+    assert.deepEqual((await call('history',200,desktop)).history.map(x=>x.revision),[3,2,1]);
+    await call('restore',200,desktop,{account,expected:3,source:2});
+    assert.equal((await resumed.latest()).profile.xp,20);
+    await assert.rejects(resumed.resolve('local',{local:{...profile,xp:25},remote:conflict.remote}),/remote_changed/);
+    assert.equal((await a.latest()).revision,4);
+    console.log(id,'two-way sync, restart, conflict and restore OK');
+    if(!hm){
+      const command=(cookie,action,data={},status=200)=>call('arena',status,cookie,{action,...data});
+      await command('','status',{},401);
+      const {code:invite}=await command(desktop,'create');
+      assert.ok(invite);
+      await command(phone,'accept',{code:invite},409);
+      email=randomUUID()+'@example.invalid';
+      const other=await signIn();
+      const guest=await command(other,'accept',{code:invite});
+      const host=await command(phone,'status');
+      assert.equal(host.state,'paired');
+      assert.equal(host.id,guest.id);
+      assert.deepEqual(host.board,guest.board);
+      assert.equal(host.board.length,36);
+      const [first,second]=host.seat===0?[phone,other]:[other,phone];
+      const {a:x,b:y}=require('./vendor/game-core/src/engine.cjs').legalMoves(host.board.slice())[0];
+      const move={id:host.id,revision:0,a:x,b:y};
+      await command(second,'move',move,409);
+      await command(first,'move',{...move,b:x},422);
+      const after=await command(first,'move',move);
+      await command(first,'move',move,409);
+      assert.equal(after.revision,1);
+      assert.deepEqual((await command(second,'status')).board,after.board);
+      assert.deepEqual((await command(desktop,'status')).board,after.board);
+      assert.notEqual(host.seat,guest.seat);
+      assert.equal((await command( other,'leave',{id:guest.id})).state,'idle');
+      assert.equal((await command(desktop,'status')).state,'idle');
+      await command(other,'accept',{code:invite},409);
+      console.log('Arena: two accounts, three sessions, reconnect, exit and replay OK');
+    }
     await call('revoke',200,desktop,{account,target:'others'});
     await call('save',401,phone);
     await call('save',200,desktop);

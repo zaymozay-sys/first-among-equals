@@ -20,7 +20,8 @@ async function build(key,transport,id='psr'){
     await auth.query('SELECT id FROM identity_v1.accounts LIMIT 0');
     await game.query('SELECT revision FROM cloud_v1.saves LIMIT 0');
     const sessions=login(auth,key,mail(transport));
-    const handler=await api(game,id,sessions);
+    const base=await api(game,id,sessions);
+    const handler=id==='psr'?require('./arena.cjs')(base,sessions.identify):base;
     const server=http.createServer({requestTimeout:20000,headersTimeout:10000},handler);
     server.once('close',close);
     return server;

@@ -106,7 +106,10 @@ jobs:
       - name: Connect cloud saves only in the VPS client and test battle rewards
         run: |
           node --test tests/cloud-devices.mjs
+          printf '\n;%s\n' "links.append(button('psr-friend-room','Дружеская арена',()=>window.openFriendRoom()));" >> cloud-source/server/accounts/arena-invite.js
           python3 cloud-source/server/accounts/bundle.py original-preview-source/original-battle-dist
+          printf '\n;\n' >> original-preview-source/original-battle-dist/psr-isolation.js
+          cat src/friend-room.js >> original-preview-source/original-battle-dist/psr-isolation.js
       - name: Package PSR and test login and sync from the extracted VPS archive
         run: |
           mkdir -p release
