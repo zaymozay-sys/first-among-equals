@@ -1,0 +1,42 @@
+name: QA tactical faction progression
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-progression-*.cjs'
+      - 'tools/faction-pvp-progression-study.cjs'
+      - '.github/workflows/qa-tactical-faction-progression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/faction-progression-test.cjs
+      - run: node tools/faction-pvp-progression-study.cjs 1 1
+      - run: node tools/faction-pvp-progression-study.cjs 100 1
+  boundary:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [1,10,11,20,21,30,31,40,41,50,51,60,61,70,71,80,81,90,91,100]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -o pipefail
+          node tools/faction-pvp-progression-study.cjs ${{ matrix.level }} 10 | tee progression-${{ matrix.level }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tactical-progression-${{ matrix.level }}
+          path: progression-${{ matrix.level }}.json
