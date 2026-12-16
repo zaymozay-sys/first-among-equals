@@ -96,7 +96,7 @@ game=replaceOnce(game,' — этому учит Бобёр в Библиотек
 game=replaceOnce(game,'Загляните в посёлок: купите оружие и броню — и возвращайтесь.', 'Проверьте снаряжение или выберите монстра уровнем ниже.');
 game=replaceOnce(game,'а слабое существо рядом даст опыт.', 'а за опыт можно сразиться с более слабым монстром.');
 game=replaceOnce(game,"function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;","function grantRewardsBase() {\n  if (rewarded) return '';\n  rewarded = true;\n  if (!PSRDev || PSRProgressBattle) return PSRProgressReward();");
-game=replaceOnce(game,'  while (bon) {\n    step++;','  while (bon) {\n    step++;\n'+ "    // PSR: real maximal lines before the original wave is cleared. Never grant on monster turns.\n    if (!PSRDev && PSRProgressBattle && host.main && !PET && side === 'left') {\n      const loot=PSRConsumables.drops(typOf(),Hero.levelOf(PSRProgressBattle.hero.xp).level,()=>BattleRand.next());\n      for(const item of loot){\n        const elixir=Object.hasOwn(Elixirs.KINDS,item.kind),k=Gear.COLORED.includes(item.kind)?Gear.tierKey(item.kind,item.tier):item.kind;\n        if(!(elixir?Profile.addElixir(item.kind,item.tier):Profile.addConsumable(k))){note('Расходник не сохранён: проверьте хранилище или откройте новый бой.');continue;}\n        const name=elixir?Elixirs.KINDS[item.kind].name:Gear.CONSUMABLES[item.kind].name;\n        const rects=Array.from({length:item.length},(_,i)=>item.axis==='vertical'?grid[item.start+i][item.line].el.getBoundingClientRect():grid[item.line][item.start+i].el.getBoundingClientRect());\n        try{PSRDropFX.play(item,rects,bagEl,elixir?Elixirs.icon(item.kind,item.tier):itemIcon(k),name,step);}catch(e){console.warn('PSR reward presentation',e);}\n        logEvent('left','Получен расходник: '+name,'extra');\n      }\n      if(loot.length)renderBag();\n    }");
+game=replaceOnce(game,'  while (bon) {\n    step++;','  while (bon) {\n    step++;\n'+ "    // PSR: real maximal lines before the original wave is cleared. Never grant on monster turns or Tide cascades.\n    if (!collectTide && !PSRDev && PSRProgressBattle && host.main && !PET && side === 'left') {\n      const loot=PSRConsumables.drops(typOf(),Hero.levelOf(PSRProgressBattle.hero.xp).level,()=>BattleRand.next());\n      for(const item of loot){\n        const elixir=Object.hasOwn(Elixirs.KINDS,item.kind),k=Gear.COLORED.includes(item.kind)?Gear.tierKey(item.kind,item.tier):item.kind;\n        if(!(elixir?Profile.addElixir(item.kind,item.tier):Profile.addConsumable(k))){note('Расходник не сохранён: проверьте хранилище или откройте новый бой.');continue;}\n        const name=elixir?Elixirs.KINDS[item.kind].name:Gear.CONSUMABLES[item.kind].name;\n        const rects=Array.from({length:item.length},(_,i)=>item.axis==='vertical'?grid[item.start+i][item.line].el.getBoundingClientRect():grid[item.line][item.start+i].el.getBoundingClientRect());\n        try{PSRDropFX.play(item,rects,bagEl,elixir?Elixirs.icon(item.kind,item.tier):itemIcon(k),name,step);}catch(e){console.warn('PSR reward presentation',e);}\n        logEvent('left','Получен расходник: '+name,'extra');\n      }\n      if(loot.length)renderBag();\n    }");
 game=game.split("Elixirs.describe(e.kind, e.tier)").join("psrElxDescribe(e.kind, e.tier)");
 game=game.split("Elixirs.describe(k, el[k].tier)").join("psrElxDescribe(k, el[k].tier)");
 game=game.split("Elixirs.describe(kind, tier)").join("psrElxDescribe(kind, tier)");
@@ -230,8 +230,8 @@ arrows=replaceOnce(arrows,'  const upd = () => {',`  L.setAttribute('aria-label'
   R.setAttribute('aria-label','Эликсиры и свитки вправо');
   const upd = () => {`);
 game=game.slice(0,arrowsStart)+arrows+game.slice(arrowsEnd);
-// Limit coloured mana for every wave triggered by Tide, preserving damage and faction charge.
-game=replaceOnce(game,"Один случайный цвет на поле, кроме обсидиана, целиком перекрашивается в другой случайный цвет.", "Случайный цвет, кроме обсидиана, меняется на другой. Бонус линии до ×2. Первые 24 маны полностью, далее половина. До 40 за все каскады. Повтор после хода соперника.");
+// Approved 16.12.2026: only untransformed stones give mana and faction charge; damage and extra turns are unchanged.
+game=replaceOnce(game,"Один случайный цвет на поле, кроме обсидиана, целиком перекрашивается в другой случайный цвет.", "Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.");
 // Port HM 2.9.7's accumulator without changing the pinned upstream.
 const combatPath=path.join(out,'js/combat.js');
 let combat=fs.readFileSync(combatPath,'utf8');
@@ -276,13 +276,24 @@ game=replaceOnce(game,'const bumped = new Set();', "const tide = collectTide?.(t
 const tideStart=game.indexOf('async function castTide(');
 const tideEnd=game.indexOf('async function castTemper(',tideStart);
 assert(tideStart>=0&&tideEnd>tideStart);
-game=game.slice(0,tideStart)+replaceOnce(game.slice(tideStart,tideEnd),'return afterSpell(side);','return afterSpell(side, true, 1, Combat.tideCollector());')+game.slice(tideEnd);
+let tideCode=game.slice(tideStart,tideEnd);
+tideCode=replaceOnce(tideCode,'const changed = [];','const changed = [], transformed = new WeakSet();');
+tideCode=replaceOnce(tideCode,"grid[r][c].el.classList.add('arrive');","transformed.add(grid[r][c]); grid[r][c].el.classList.add('arrive');");
+tideCode=replaceOnce(tideCode,'return afterSpell(side);',`const collect = Combat.tideCollector();
+  return afterSpell(side, true, 1, (types, values, bonuses, onyx, wisp) => collect(types, values, Array.from(bonuses, (b,i) => transformed.has(grid[Math.floor(i / N)][i % N]) ? 0 : b), onyx, wisp));`);
+game=game.slice(0,tideStart)+tideCode+game.slice(tideEnd);
 game=replaceOnce(game,'async function afterSpell(side, finish = true, cascadeMult = 1)','async function afterSpell(side, finish = true, cascadeMult = 1, collectTide = null)');
 game=replaceOnce(game,'await resolveBoard(side, cascadeMult);','await resolveBoard(side, cascadeMult, collectTide);');
 game=replaceOnce(game,'async function resolveBoard(side, cascadeMult = 1)','async function resolveBoard(side, cascadeMult = 1, collectTide = null)');
 game=replaceOnce(game,'const amount = tile.value * bon[i];','const amount = tide && tile.ti !== ONYX ? tide[i] : tile.value * bon[i];');
-game=replaceOnce(game,'if (tile.type === home) charge += amount;', 'if (tile.type === home) charge += tile.value * bon[i];');
-game=replaceOnce(game,'Ход тратится, каскады действуют как обычно.', 'Ход тратится. Бонус линии до ×2. Первые 24 маны полностью, далее половина. До 40 за все каскады. Повтор после хода соперника.');
+// Faction charge uses the same eligible amount as mana; keep the original charge += amount.
+game=replaceOnce(game,'Выберите, какой цвет перекрасить и в какой. Все его камни меняют цвет; обсидиан не участвует. Ход тратится, каскады действуют как обычно.', 'Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.');
+assert.equal(game.split('Прилив: на поле нет камней, которые можно перекрасить').length,3);
+game=game.replaceAll('Прилив: на поле нет камней, которые можно перекрасить','Прилив: на поле нет камней, которые можно преобразовать');
+const enPath=path.join(out,'js/en.js');
+let en=fs.readFileSync(enPath,'utf8');
+en=replaceOnce(en,'"Прилив": "Tide",','"Прилив": "Tide",\n  "Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.": "Transforms stones of one colour into another, except obsidian. Transformed stones participate in combinations but do not replenish mana. The spell\'s cascades do not grant elixirs or scrolls.",\n  "Прилив: на поле нет камней, которые можно преобразовать": "Tide: no stones on the board can be transformed",');
+fs.writeFileSync(enPath,en);
 // Apply the same visible-turn safety as the HM maintenance branch, without changing the pinned upstream.
 const restrictedEnginePath=path.join(out,'js/engine.js');
 let restrictedEngine=fs.readFileSync(restrictedEnginePath,'utf8');
