@@ -33,6 +33,10 @@ if(process.argv[2]==='worker'){
   let record=structuredClone(old),moves=control.rules.legalMoves(record.state);assert.ok(moves.length);
   const next={v:2,matchId,requestId:'after-restart',revision:1,kind:'swap',a:moves[0].a,b:moves[0].b};
   const expected=control.protocol.apply(record,'left',JSON.stringify(next));assert.equal(expected.ok,true);
+  // Simulate an unavailable storage directory before the rename boundary.
+  const moved=dir+'-offline';fs.renameSync(dir,moved);
+  try{const failed=await call('left',next);assert.equal(failed.status,503);assert.deepEqual(await inspect(),old);}
+  finally{fs.renameSync(moved,dir);}
   assert.equal((await call('left',next)).status,200);assert.deepEqual(await inspect(),expected.record);
   old=await inspect();await stop(false);info=await start();assert.deepEqual(await inspect(),old);
   assert.equal((await call('left',next)).data.duplicate,true);
@@ -40,6 +44,6 @@ if(process.argv[2]==='worker'){
   assert.throws(()=>createHarness({...settings,hmVenom:false}),/mismatch/);
   const good=fs.readFileSync(file,'utf8');fs.writeFileSync(file,good.replace(/"sha256":"[a-f0-9]+"/,'"sha256":"bad"'));
   assert.throws(()=>createHarness(settings),/corrupt/);
-  console.log('TACTICAL_PERSISTENCE '+JSON.stringify({revision:old.state.revision,forcedRestart:true,gracefulRestart:true,identicalRng:true,duplicateReceipts:true,corruptionRejected:true,settingsRejected:true,hashedTokens:true}));
+  console.log('TACTICAL_PERSISTENCE '+JSON.stringify({revision:old.state.revision,forcedRestart:true,gracefulRestart:true,identicalRng:true,duplicateReceipts:true,corruptionRejected:true,settingsRejected:true,hashedTokens:true,storageFailureNoCommit:true}));
  }finally{await stop(true);fs.rmSync(dir,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});
