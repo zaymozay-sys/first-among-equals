@@ -105,7 +105,15 @@ async function test(){
       const move={id:host.id,revision:0,a:x,b:y};
       await command(second,'move',move,409);
       await command(first,'move',{...move,b:x},422);
-      const after=await command(first,'move',move);
+      // Two concurrent deliveries of the same revision must commit only once.
+      const moveRequest=()=>fetch('http://127.0.0.1:'+server.address().port+'/api/v1/arena',{
+        method:'POST',headers:{origin,cookie:first,'Content-Type':'application/json'},
+        body:JSON.stringify({action:'move',...move})
+      });
+      const races=await Promise.all([moveRequest(),moveRequest()]);
+      assert.deepEqual(races.map(r=>r.status).sort(),[200,409]);
+      const after=await races.find(r=>r.status===200).json();
+      await races.find(r=>r.status===409).json();
       await command(first,'move',move,409);
       assert.equal(after.revision,1);
       assert.deepEqual((await command(second,'status')).board,after.board);
