@@ -46,3 +46,38 @@ for(const ti of [0,1,2,3])for(const value of [1,3,5])for(const b of [1,2,3,10]){
  assert.equal(evaluate({ti,value},[b]),value*b);
  assert.equal(evaluate({ti,value},[b],collect()([ti],[value],[b],3,false)),value*(ti===3?b:Math.min(2,b)));
 }
+
+ // Execute the actual generated castTide against a controlled board. The same tile
+ // objects survive a fall/shift; a replacement tile must not inherit the mark.
+(async()=>{
+ const N=6, GEM_TYPES=['ruby','sapphire','emerald','onyx'], ONYX=3;
+ const element=()=>({remove(){},classList:{add(){}}});
+ const tile=(ti,value)=>({ti,type:GEM_TYPES[ti],value,el:element()});
+ const grid=Array.from({length:N},()=>Array(N).fill(null));
+ grid[0][0]=tile(0,5);grid[0][1]=tile(1,3);grid[0][2]=tile(0,1);
+ const typOf=()=>grid.flat().map(t=>t?.ti??-1);
+ const valOf=()=>grid.flat().map(t=>t?.value??0);
+ const fighters={left:{soloPreparation:true,name:'test'},right:{}};
+ const ctx={N,GEM_TYPES,GEM_NAMES:{},ONYX,grid,typOf,valOf,fighters,
+   Combat:{tidePairs:()=>[{from:0,to:1}],tideCollector:collect,preparedSpellAvailable:f=>!f.prepUsed?.tide},
+   clearSelection(){},note(){},_t:s=>s,_nn:()=>'',logEvent(){},spendMagic(){},SND:{transmute(){}},
+   createTile:(data)=>tile(data.ti,data.value),sleep:async()=>{},
+   afterSpell:async(side,finish,mult,collector)=>{
+     assert.deepEqual([side,finish,mult],['left',true,1]);
+     const wave=(indices)=>{const bon=Array(N*N).fill(0);for(const i of indices)bon[i]=3;return Array.from(collector(typOf(),valOf(),bon,ONYX,false));};
+     const first=wave([0,1]);assert.equal(first[0],0);assert.equal(first[1],6);
+     // Move a surviving transformed tile down and to the right as compaction does.
+     grid[5][5]=grid[0][2];grid[0][2]=null;
+     grid[5][4]=tile(1,5);
+     const next=wave([34,35]);assert.equal(next[35],0);assert.equal(next[34],10);
+     // A different tile at the same coordinate can earn mana on later waves.
+     grid[5][5]=tile(1,1);assert.equal(wave([35])[35],2);
+     return 2;
+   }};
+ const start=game.indexOf('async function castTide('),end=game.indexOf('// Закалка:',start);
+ assert.ok(start>=0&&end>start);
+ const cast=vm.runInNewContext(game.slice(start,end)+';castTide',ctx);
+ assert.equal(await cast('left',{from:0,to:1}),2);
+ assert.equal(await cast('left',{from:0,to:1}),0);
+ console.log('Approved Tide: generated cast, transformed identity across waves, replacement and repeat guard OK');
+})().catch(e=>{console.error(e);process.exitCode=1;});
