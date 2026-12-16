@@ -1,0 +1,208 @@
+{
+  "preliminary": {
+    "N": 30,
+    "seedBase": 240001,
+    "results": {
+      "none/standard": {
+        "matches": 60,
+        "wins": 30,
+        "draws": 0,
+        "steps": 1526,
+        "tides": 114,
+        "mana": 2875,
+        "drops": 76,
+        "extra": 104,
+        "casts": 374
+      },
+      "none/no-drops": {
+        "matches": 60,
+        "wins": 28,
+        "draws": 0,
+        "steps": 1471,
+        "tides": 85,
+        "mana": 2200,
+        "drops": 0,
+        "extra": 78,
+        "casts": 362
+      },
+      "none/unchanged": {
+        "matches": 60,
+        "wins": 33,
+        "draws": 0,
+        "steps": 1517,
+        "tides": 79,
+        "mana": 1528,
+        "drops": 57,
+        "extra": 73,
+        "casts": 386
+      },
+      "none/both": {
+        "matches": 60,
+        "wins": 29,
+        "draws": 0,
+        "steps": 1491,
+        "tides": 55,
+        "mana": 1128,
+        "drops": 0,
+        "extra": 50,
+        "casts": 374
+      },
+      "none/both-no-extra": {
+        "matches": 60,
+        "wins": 20,
+        "draws": 0,
+        "steps": 1470,
+        "tides": 35,
+        "mana": 797,
+        "drops": 0,
+        "extra": 0,
+        "casts": 348
+      },
+      "standard/standard": {
+        "matches": 60,
+        "wins": 30,
+        "draws": 0,
+        "steps": 1418,
+        "tides": 93,
+        "mana": 2501,
+        "drops": 59,
+        "extra": 85,
+        "casts": 337
+      },
+      "standard/no-drops": {
+        "matches": 60,
+        "wins": 27,
+        "draws": 0,
+        "steps": 1401,
+        "tides": 84,
+        "mana": 2259,
+        "drops": 0,
+        "extra": 77,
+        "casts": 331
+      },
+      "standard/unchanged": {
+        "matches": 60,
+        "wins": 29,
+        "draws": 0,
+        "steps": 1428,
+        "tides": 73,
+        "mana": 1571,
+        "drops": 61,
+        "extra": 69,
+        "casts": 339
+      },
+      "standard/both": {
+        "matches": 60,
+        "wins": 27,
+        "draws": 0,
+        "steps": 1447,
+        "tides": 55,
+        "mana": 1180,
+        "drops": 0,
+        "extra": 50,
+        "casts": 327
+      },
+      "standard/both-no-extra": {
+        "matches": 60,
+        "wins": 24,
+        "draws": 0,
+        "steps": 1438,
+        "tides": 39,
+        "mana": 923,
+        "drops": 0,
+        "extra": 0,
+        "casts": 314
+      }
+    }
+  },
+  "confirmation": {
+    "N": 100,
+    "seedBase": 560001,
+    "results": {
+      "none/standard": {
+        "matches": 200,
+        "wins": 108,
+        "draws": 0,
+        "steps": 5122,
+        "tides": 367,
+        "mana": 9413,
+        "drops": 264,
+        "extra": 347,
+        "casts": 1330,
+        "pairsBoth": 25,
+        "pairsSplit": 58,
+        "pairsNeither": 17
+      },
+      "none/no-drops": {
+        "matches": 200,
+        "wins": 104,
+        "draws": 0,
+        "steps": 5001,
+        "tides": 306,
+        "mana": 8083,
+        "drops": 0,
+        "extra": 294,
+        "casts": 1302,
+        "pairsBoth": 20,
+        "pairsSplit": 64,
+        "pairsNeither": 16
+      },
+      "none/unchanged": {
+        "matches": 200,
+        "wins": 116,
+        "draws": 0,
+        "steps": 5051,
+        "tides": 273,
+        "mana": 5577,
+        "drops": 218,
+        "extra": 259,
+        "casts": 1338,
+        "pairsBoth": 28,
+        "pairsSplit": 60,
+        "pairsNeither": 12
+      },
+      "none/both": {
+        "matches": 200,
+        "wins": 109,
+        "draws": 0,
+        "steps": 4984,
+        "tides": 193,
+        "mana": 4146,
+        "drops": 0,
+        "extra": 175,
+        "casts": 1326,
+        "pairsBoth": 17,
+        "pairsSplit": 75,
+        "pairsNeither": 8
+      },
+      "none/both-no-extra": {
+        "matches": 200,
+        "wins": 90,
+        "draws": 0,
+        "steps": 5116,
+        "tides": 110,
+        "mana": 2450,
+        "drops": 0,
+        "extra": 0,
+        "casts": 1305,
+        "pairsBoth": 6,
+        "pairsSplit": 78,
+        "pairsNeither": 16
+      },
+      "standard/both": {
+        "matches": 200,
+        "wins": 108,
+        "draws": 0,
+        "steps": 4788,
+        "tides": 180,
+        "mana": 3983,
+        "drops": 0,
+        "extra": 165,
+        "casts": 1174,
+        "pairsBoth": 20,
+        "pairsSplit": 68,
+        "pairsNeither": 12
+      }
+    }
+  }
+}

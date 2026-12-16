@@ -54,9 +54,9 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   const B=copy(balance),F=copy(factions),ch=B.board.multiplierChance;
   if(!ch||![ch.x3,ch.x5].every(x=>Number.isFinite(x)&&x>=0)||ch.x3+ch.x5>1)throw new TypeError('Invalid board chances');
   if(typeof ruleId!=='string'||!ruleId)throw new TypeError('Missing rule id');
-  if(!['standard','no-drops','unchanged','both'].includes(tidePolicy))throw new TypeError('Invalid experimental Tide policy');
+  if(!['standard','no-drops','unchanged','both','both-no-extra'].includes(tidePolicy))throw new TypeError('Invalid experimental Tide policy');
   if(tidePolicy!=='standard'&&!ruleId.includes('experiment'))throw new TypeError('Experimental Tide requires separate rule ID');
-  const tideNoDrops=tidePolicy==='no-drops'||tidePolicy==='both',tideUnchanged=tidePolicy==='unchanged'||tidePolicy==='both';
+  const tideNoDrops=tidePolicy==='no-drops'||tidePolicy.startsWith('both'),tideUnchanged=tidePolicy==='unchanged'||tidePolicy.startsWith('both');
   if(!['local','legacy-enemy'].includes(chaosMode))throw new TypeError('Invalid chaos mode');
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
   const combat=rng=>createCombat({balance:B,random:rng.next,caps});
@@ -407,7 +407,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     }
     if(monstersEnabled&&side==='left'&&(!free||['chaos','pierce'].includes(spell))){if(!free)clearHeroEffects(next);else next.veiled=[];}
     if(next.streaks&&!free){next.streaks[side].invalid=0;next.streaks[side].skips=0;}
-    if(!next.result){const extra=wave(next,side,c,events,cascadeMult,spell==='tide',recolored);completeAction(next,side,c,rng,events,extra,!free);}
+    if(!next.result){const extra=wave(next,side,c,events,cascadeMult,spell==='tide',recolored);completeAction(next,side,c,rng,events,spell==='tide'&&tidePolicy==='both-no-extra'?false:extra,!free);}
     next.rng=rng.snapshot();
     return {ok:true,state:next,events};
   }
