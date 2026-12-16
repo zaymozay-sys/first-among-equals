@@ -64,6 +64,7 @@ jobs:
           node tests/pvp-lifecycle.cjs
           node tests/pvp-items.cjs
           node tests/pvp-gameplay.cjs
+          node tests/pvp-tide-experiment.cjs
       - name: Verify friend room on desktop and mobile
         run: |
           npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
