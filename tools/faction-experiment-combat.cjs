@@ -342,7 +342,7 @@ function createCombat({ balance, random, caps = { block: 50, cunning: 30 }, elix
     if (!p || !(p.turns > 0)) return 0;
     const dealt = p.dmg;
     if (p.layers) {
-      for (const l of p.layers) l.turns--;
+      for (const l of p.layers) { l.turns--; if(l.firstBonus){l.dmg-=l.firstBonus;l.firstBonus=0;} }
       p.layers = p.layers.filter((l) => l.turns > 0);
       p.turns = p.layers.length ? Math.max(...p.layers.map((l) => l.turns)) : 0;
       p.dmg = p.layers.reduce((s, l) => s + l.dmg, 0);
@@ -350,6 +350,15 @@ function createCombat({ balance, random, caps = { block: 50, cunning: 30 }, elix
     return dealt;
   }
   const venomTick = (pow, dmg = 1) => Math.ceil(C_B.faction.venom.base * dmg + 0.25 * pow);
+  // Exact mastery formula copied from HM js/combat.js; optional QA rules only.
+  function masteryVenom(target,power,dmg,level){
+    const tier=Math.max(0,Math.min(9,Math.floor(((Number(level)||1)-1)/10)));
+    const base=Math.ceil((C_B.faction.venom.base+tier*.05)*dmg+.25*power);
+    const first=Math.ceil(base*(tier>=9?.5:tier>=5?.25:0));
+    const p=addVenomLayer(target,base+first,C_B.faction.venom.turns);
+    if(first)p.layers[p.layers.length-1].firstBonus=first;
+    return p;
+  }
 
   // Цена заклинания kind в камнях каждого вида при Магии бойца (по умолчанию — Шаровая молния, самое частое
   // заклинание). Смола Древеня (см. ability 'sap') на 1 ход добавляет камень, независимо от заклинания.
@@ -793,6 +802,6 @@ function createCombat({ balance, random, caps = { block: 50, cunning: 30 }, elix
   }
 
 
-  return Object.freeze({ useConsumable, spellCost, petSpellCost, areaSpellRules, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, cunningSteal, monsterTurnStart, effectTurns, wantGems, intelBonus, nextMove, rainHeal, hpUnits, aiView, winChance, dangerBand, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated, invalidPenalty, continueMagic, TURN_TIMER, registerSkip, chance, armorAt, armorUnit, armorOf, mitigate, buffPower, buffStat, levelPower, basePower, power, loseHp, preparationRules, preparationDamageMult, tidePairs, tideYield, tideCollector, hit, projectileBaseDamage, strikeDamage, applyMirror, freePreparation, preparedSpellAvailable, applySacrifice, applyFury, firstMoveChance, costSpec, stoneCost, stoneTotal, paidMode, canPay, startStones, addVenomLayer, tickPoison, venomTick, VENOM_LAYERS });
+  return Object.freeze({ useConsumable, spellCost, petSpellCost, areaSpellRules, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, cunningSteal, monsterTurnStart, effectTurns, wantGems, intelBonus, nextMove, rainHeal, hpUnits, aiView, winChance, dangerBand, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated, invalidPenalty, continueMagic, TURN_TIMER, registerSkip, chance, armorAt, armorUnit, armorOf, mitigate, buffPower, buffStat, levelPower, basePower, power, loseHp, preparationRules, preparationDamageMult, tidePairs, tideYield, tideCollector, hit, projectileBaseDamage, strikeDamage, applyMirror, freePreparation, preparedSpellAvailable, applySacrifice, applyFury, firstMoveChance, costSpec, stoneCost, stoneTotal, paidMode, canPay, startStones, addVenomLayer, tickPoison, venomTick, masteryVenom, VENOM_LAYERS });
 }
 module.exports = Object.freeze({ createCombat });
