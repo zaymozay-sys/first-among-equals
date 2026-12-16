@@ -1,8 +1,29 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {createPvpSession}=require('../src/pvp-session.cjs');
-const {tideMana}=require('../src/pvp-battle.cjs');
+const {tideMana,tideYield,tideCollector}=require('../src/pvp-battle.cjs');
 for(const value of [1,3,5])for(const bonus of [1,2,3,10])assert.equal(tideMana(value,bonus),value*Math.min(bonus,2));
+// The released client uses a single accumulator across all cascade waves.
+assert.deepEqual([0,24,25,26,40,56,100].map(tideYield),[0,24,24,25,32,40,40]);
+const collect=tideCollector(),sum=xs=>xs.reduce((a,b)=>a+b,0);
+assert.equal(sum(collect([0,0,1],[5,5,3],[10,3,2],3,false)),25);
+assert.equal(sum(collect([1,2,3],[5,5,5],[10,10,10],3,false)),10);
+assert.equal(sum(collect([2,1],[5,5],[10,10],3,false)),5);
+assert.equal(sum(collect([0],[5],[10],3,false)),0);
+assert.deepEqual(tideCollector()([0,1,3],[1,3,5],[3,3,10],3,true),[0,6,0]);
+for(let seed=1;seed<=1000;seed++){
+  const c=tideCollector();let raw=0,actual=0;
+  for(let wave=0;wave<5;wave++){
+    const types=Array.from({length:36},(_,i)=>(seed*17+i*7+wave)%4);
+    const values=types.map((_,i)=>[1,3,5][(seed+i+wave)%3]);
+    const bonuses=types.map((_,i)=>[0,1,2,3,10][(seed+i*3+wave)%5]);
+    const got=c(types,values,bonuses,3,false);
+    got.forEach((n,i)=>assert.ok(n>=0&&n<=(types[i]===3?0:values[i]*Math.min(2,bonuses[i]))));
+    raw+=sum(types.map((t,i)=>t===3?0:values[i]*Math.min(2,bonuses[i])));
+    actual+=sum(got);assert.equal(actual,tideYield(raw));
+  }
+}
+console.log('Tide: pinned PSR 1.1.1 cap, cumulative rounding, per-colour distribution, obsidian/wisp and 5000 waves OK');
 const early=createPvpSession({seed:1});
 assert.deepEqual(early.view('left').fighters.left.bag,{});
 assert.equal(early.view('right').fighters.left.bag,undefined);
