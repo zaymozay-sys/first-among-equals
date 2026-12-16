@@ -12,7 +12,7 @@ function load(name,globals={}){
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dev/legacy','wip-'+name+'-293.cjs'),'utf8'),ctx,{filename:name,timeout:5000});
   return ctx.module.exports;
 }
-function createDevelopmentRules(){
+function createDevelopmentRules({pvpRulesFactory=createBattleRules}={}){
   const Balance=load('balance'),Tiers=load('tiers'),Hero=load('hero',{Tiers,Balance}),Gear=load('items',{Tiers,Hero,Balance}),Factions=load('factions',{Tiers,Balance});
   const Bestiary=load('bestiary',{Tiers,Gear,Balance});
   const tierRules=createTierRules(),progression=createProgression({balance:Balance,tierRules});
@@ -21,7 +21,7 @@ function createDevelopmentRules(){
   const fighters=createFighterRules({gear,runes,elixirs:createElixirs({duration:'one-turn'}),progression,tierRules,factions:Factions.LIST,talents:Balance.talents});
   const common={balance:Balance,factions:Factions.LIST,spellsEnabled:true,factionsEnabled:true,itemsEnabled:true,elixirDuration:'one-turn',penaltiesEnabled:true,timerEnabled:true};
   const pve=createBattleRules({...common,monstersEnabled:true,ruleId:'psr-dev-pve-1'});
-  const pvp=createBattleRules({...common,ruleId:'psr-dev-pvp-1'});
+  const pvp=pvpRulesFactory({...common,ruleId:'psr-dev-pvp-1'});
   function hero({level=1,faction='human',loadout=gear.emptyLoadout(),talentRanks={}}={}){
     const f=fighters.createHero({level,faction,gear:loadout,talentRanks});
     f.soloPreparation=true;f.counts={ruby:8,sapphire:8,emerald:8,onyx:0};

@@ -27,7 +27,7 @@ jobs:
       # Test both clients before promoting the pinned hunt build.
       - uses: actions/checkout@v4
         with:
-          ref: 827ce39c6642646b85d1c09b4ae9bb0bc9c9785b
+          ref: fbe62ea279031ec4fb539c57ed3a6e917d7c14ec
           path: original-preview-source
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -106,7 +106,13 @@ jobs:
       - name: Connect cloud saves only in the VPS client and test battle rewards
         run: |
           node --test tests/cloud-devices.mjs
+          printf '\n;%s\n' "links.append(button('psr-friend-room','Дружеская арена',()=>window.openFriendRoom()));" >> cloud-source/server/accounts/arena-invite.js
           python3 cloud-source/server/accounts/bundle.py original-preview-source/original-battle-dist
+          printf '\n;\n' >> original-preview-source/original-battle-dist/psr-isolation.js
+          node tools/pvp-client-parity.cjs original-preview-source/original-battle-dist
+          cat src/friend-room.js >> original-preview-source/original-battle-dist/psr-isolation.js
+          mkdir -p original-preview-source/original-battle-dist/arena-art
+          cp -a public/art/{gems,heroes,spells,items} original-preview-source/original-battle-dist/arena-art/
       - name: Package PSR and test login and sync from the extracted VPS archive
         run: |
           mkdir -p release

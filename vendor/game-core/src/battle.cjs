@@ -63,19 +63,23 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const winner=(monstersEnabled?cDefeated(state.fighters.right):state.fighters.right.hp<=0)?'left':state.fighters.left.hp<=0?'right':null;
     if(winner){state.result={winner,reason:'hp'};events.push({kind:'end',...state.result});return true;}return false;
   }
-  function wave(state,side,c,events,cascadeMult=1){
+  function wave(state,side,c,events,cascadeMult=1,isTide=false,recolored=null){
     const {typ,val}=state.board,f=state.fighters[side],target=state.fighters[other(side)];
     let extra=false,step=0;const gained={};
+    const collectTide=isTide?c.tideCollector():null;
+    const compactMarked=axis=>{for(const [a,b] of Engine.compactMoves(typ,axis)){typ[b]=typ[a];val[b]=val[a];recolored[b]=recolored[a];typ[a]=-1;val[a]=0;recolored[a]=false;}};
     for(let bon=Engine.matchWave(typ,val,3);bon;bon=Engine.matchWave(typ,val,3)){
+      const tide=collectTide?.(typ,val,recolored?Array.from(bon,(b,i)=>recolored[i]?0:b):bon,3,side==='left'&&target.ability==='wisp');
       step++;let dmg=0,maxBonus=1,charge=0;const cells=[],home=f.faction&&Object.hasOwn(F,f.faction)?F[f.faction].gem:null;
       for(let k=0;k<36;k++){
         if(!bon[k])continue;
         const type=TYPES[typ[k]],amount=val[k]*bon[k],blocked=side==='left'&&target.ability==='wisp'&&val[k]<3;
-        cells.push({index:k,type,value:val[k],bonus:bon[k],blocked});
+        cells.push({index:k,type,value:val[k],bonus:bon[k],blocked,...(recolored?{recolored:recolored[k]}:{})});
         if(blocked)continue;
-        f.counts[type]+=amount;
-        if(typ[k]!==3)gained[type]=(gained[type]||0)+amount;
-        if(type===home)charge+=amount;
+        const mana=tide&&typ[k]!==3?tide[k]:amount;
+        f.counts[type]+=mana;
+        if(typ[k]!==3)gained[type]=(gained[type]||0)+mana;
+        if(type===home)charge+=mana;
         if(typ[k]===3||f.magic)dmg+=amount;
         maxBonus=Math.max(maxBonus,bon[k]);
       }
@@ -84,8 +88,8 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       events.push({kind:'wave',side,step,cells,maxBonus,damageStones:dmg});
       if(monstersEnabled&&side==='right'&&f.ability==='clone')c.addSpores(f,cells.reduce((sum,k)=>sum+k.value*k.bonus,0));
       if(dmg>0){const hit=hitWithItems(c,f,victim(state,side,c),dmg,false,undefined,Engine.cascadeMultiplier(typ,3,cascadeMult)*(f.magic?(f.stormMult||B.magic.lightning.mult):1));events.push({kind:'hit',side,target:other(side),hit});}
-      for(const cell of cells){typ[cell.index]=-1;val[cell.index]=0;}
-      Engine.gravity(typ,val);Engine.shiftRight(typ,val);
+      for(const cell of cells){typ[cell.index]=-1;val[cell.index]=0;if(recolored)recolored[cell.index]=false;}
+      if(recolored){compactMarked('down');compactMarked('right');}else{Engine.gravity(typ,val);Engine.shiftRight(typ,val);}
       if(finish(state,events)||monstersEnabled&&side==='right'&&f.hp<=0)return extra;
     }
     const stolen=c.cunningSteal(target,f,gained);if(stolen)events.push({kind:'steal',side:other(side),...stolen});
@@ -306,7 +310,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const free=!enemyChaos&&(c.freePreparation(spell,f)||spell==='pierce');
     if(!enemyChaos&&c.freePreparation(spell,f))(f.prepUsed||(f.prepUsed={}))[spell]=true;
     if(f.magic)f.magicCommitted=true;
-    let cascadeMult=1;
+    let cascadeMult=1,recolored=null;
     if(spell==='chaos'){
       const indices=enemyChaos?typ.flatMap((k,i)=>k>=0?[i]:[]):picks;
       const tiles=indices.map(i=>[typ[i],val[i]]);
@@ -340,7 +344,9 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     if(spell==='temper')for(const k of picks)val[k]+=2;
     if(spell==='transmute')for(const k of picks)typ[k]=3;
     if(spell==='tide'){
+      (f.prepUsed ||= {}).tide=true;
       if(!f.soloPreparation){const present=[0,1,2].filter(k=>typ.includes(k));from=present[Math.floor(rng.next()*present.length)];const rest=[0,1,2].filter(k=>k!==from);to=rest[Math.floor(rng.next()*rest.length)];}
+      recolored=typ.map(t=>t===from);
       const changed=Engine.convertColor(typ,from,to);events.push({kind:'tide',side,from,to,changed});
     }
     if(['fire','square','pierce'].includes(spell)){
@@ -356,7 +362,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     }
     if(monstersEnabled&&side==='left'&&(!free||['chaos','pierce'].includes(spell))){if(!free)clearHeroEffects(next);else next.veiled=[];}
     if(next.streaks&&!free){next.streaks[side].invalid=0;next.streaks[side].skips=0;}
-    if(!next.result){const extra=wave(next,side,c,events,cascadeMult);completeAction(next,side,c,rng,events,extra,!free);}
+    if(!next.result){const extra=wave(next,side,c,events,cascadeMult,spell==='tide',recolored);completeAction(next,side,c,rng,events,extra,!free);}
     next.rng=rng.snapshot();
     return {ok:true,state:next,events};
   }
