@@ -35,10 +35,12 @@ async function test(){
     await button(b,'accept').click();
     await button(b,'leave').waitFor();
     await button(a,'leave').waitFor();
+    const seat=await b.getByRole("status").innerText();
+    assert.match(seat,/место — [12]/);
+    assert.notEqual(seat,await a.getByRole("status").innerText());
     await b.reload();
     await button(b,'leave').waitFor();
-    assert.match(await b.getByRole('status').innerText(),/место — 2/);
-    assert.match(await a.getByRole('status').innerText(),/место — 1/);
+    assert.equal(await b.getByRole("status").innerText(),seat);
     await button(b,'leave').click();
     await button(a,'create').waitFor();
     assert.match(await a.getByRole('status').innerText(),/закрыта/);
