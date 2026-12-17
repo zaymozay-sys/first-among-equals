@@ -19,7 +19,7 @@ const makeSession=o=>{
    const contexts=[],pages=[],errors=[],requests=[];let drop=true;
    try{
     async function device(key,width){
-     const c=await browser.newContext({viewport:{width,height:850},reducedMotion:'reduce'});contexts.push(c);
+     const c=await browser.newContext({viewport:{width,height:width>700?720:850},reducedMotion:'reduce'});contexts.push(c);
      await c.route(origin+'/**',async route=>{
       const q=route.request();
       if(!dist&&q.url()===origin+'/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
@@ -50,6 +50,7 @@ const makeSession=o=>{
       const sizes=await p.locator('#friend-room').evaluate(e=>{const g=e.querySelector('.grid').getBoundingClientRect(),r=e.getBoundingClientRect();return {width:r.width,height:r.height,vw:innerWidth,vh:innerHeight,grid:g.width,gridH:g.height,overflow:e.scrollWidth-e.clientWidth,art:getComputedStyle(e.querySelector('.grid'),'::after').backgroundImage,frame:getComputedStyle(e.querySelector('.fighter')).borderImageSource};});
       assert.ok(sizes.width>=sizes.vw-2&&sizes.height>=sizes.vh-2,JSON.stringify(sizes));assert.ok(sizes.grid>=200&&Math.abs(sizes.grid-sizes.gridH)<2);assert.ok(sizes.overflow<=1,JSON.stringify(sizes));assert.match(sizes.art,/battle3-board-full/);assert.match(sizes.frame,/battle3-card-frame/);
       const images=await p.locator('#friend-room .portrait, #friend-room .grid img').evaluateAll(async nodes=>{await Promise.all(nodes.map(n=>n.decode()));return nodes.every(n=>n.naturalWidth>0)});assert.ok(images);assert.ok(await p.locator('#friend-room .portrait, #friend-room .grid img').evaluateAll(ns=>ns.every(n=>new URL(n.src).pathname.startsWith('/art/'))));assert.equal(await p.locator('#friend-room .hpbar .hptext').count(),2);
+      const layout=await p.locator('#friend-room').evaluate(e=>{const within=n=>{const r=n.getBoundingClientRect();return r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1};return {field:within(e.querySelector('.field-frame')),magic:[...e.querySelectorAll('.magic button')].every(within),surrender:within(e.querySelector('[data-action=surrender]')),scroll:e.scrollHeight-e.clientHeight};});assert.ok(layout.field&&layout.magic&&layout.surrender,JSON.stringify(layout));
       await p.screenshot({path:'test-results/tactical-friend-client/'+(p===a?'desktop':'mobile')+'-'+left+'.png'});
      }}
     const seat0=(await a.locator('#friend-room [role=status]').innerText()).includes('место — 1')?a:b,seat1=seat0===a?b:a;

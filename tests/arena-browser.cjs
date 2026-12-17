@@ -66,8 +66,8 @@ async function test(){
       assert.ok(geometry.scroll<=geometry.width+1,'arena must not overflow horizontally: '+JSON.stringify(geometry));
     }
     const move=require('../vendor/game-core/src/engine.cjs').legalMoves(board)[0];
-    await cells.nth(move.a).click();
-    await cells.nth(move.b).click();
+    const from=await cells.nth(move.a).boundingBox(),to=await cells.nth(move.b).boundingBox();assert.ok(from&&to);
+    await first.mouse.move(from.x+from.width/2,from.y+from.height/2);await first.mouse.down();await first.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:5});await first.mouse.up();
     await first.getByText(/Связь прервалась/).waitFor();
     const snapshot=async page=>{
       await page.locator('.grid[data-revision="1"]').waitFor();
