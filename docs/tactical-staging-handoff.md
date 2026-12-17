@@ -17,3 +17,6 @@ Workflow QA tactical staging package собирает psr-stage.tar.gz, psr-stag
 
 ## Ограничения
 Стенд не является релизом. Сборка и тесты пока не подтверждены, доступ к VPS не использован, DNS/SSL/SMTP и реальные аккаунты не проверены. Архитектура сохраняет прежний одиночный JSONB snapshot очереди под транзакцией; нагрузочный тест необходим до массовой эксплуатации. Используется постоянный экспериментальный профиль, а развитие по цветам отдельно. В тесте сборки почта имитируется, но применяется реальная OTP-логика и отдельная PostgreSQL. 
+
+## Real VPS finding, 17 December 2026
+Deployed source d5937fd473c49416a92fd26734e1ea34e156b248: HTTPS entry, mail OTP and login confirmed by operator; unauthenticated loopback arena POST returned expected 401. Actual browser showed retry without network request. Pinned client dev/psr-isolation.js replaces window.fetch with an always-rejecting offline stub; account binding captures native fetch before that stub, but friend room calls window.fetch. Staging builder now replaces that exact stub only, permitting POST /api/v1/arena on exact staging origin; other destinations/methods remain denied. New generated-client guard regression in package CI. Real authenticated arena and two-PC battle remain unverified. No production change.

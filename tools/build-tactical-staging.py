@@ -48,6 +48,8 @@ accounts=out/'account-build';copy(cloud/'server/accounts',accounts)
 patch(accounts/'game-binding.js',"'https://wiparena.ru'","'https://qa.wiparena.ru'")
 with (accounts/'arena-invite.js').open('a') as f:f.write("\n;links.append(button('psr-friend-room','Дружеская арена',()=>window.openFriendRoom()));\n")
 subprocess.run([sys.executable,str(accounts/'bundle.py'),str(web)],check=True)
+# Only the staging arena may use the native network after the offline guard.
+patch(web/'psr-isolation.js'," window.fetch=()=>Promise.reject(new Error('Offline original-battle test'));"," const stageArenaFetch=window.fetch.bind(window);\n window.fetch=(url,opts)=>location.origin==='https://qa.wiparena.ru'&&url==='/api/v1/arena'&&opts?.method==='POST'?stageArenaFetch(url,opts):Promise.reject(new Error('Offline original-battle test'));")
 patch(web/'index.html',"connect-src https://wiparena.ru/api/v1/;","connect-src https://qa.wiparena.ru/api/v1/;")
 subprocess.run(['node',str(repo/'tools/pvp-client-parity.cjs'),str(web)],check=True)
 with (web/'psr-isolation.js').open('a') as f:f.write('\n;\n'+(repo/'src/friend-room.js').read_text())

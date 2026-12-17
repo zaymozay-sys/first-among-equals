@@ -5,6 +5,7 @@ on:
       - 'ops/psr/staging-*'
       - 'ops/psr/psr-stage.service'
       - 'tools/build-tactical-staging.py'
+      - 'tests/psr-stage-client-network.test.cjs'
       - '.github/workflows/qa-tactical-staging.yml'
       - 'docs/tactical-staging-handoff.md'
   workflow_dispatch:
@@ -48,6 +49,7 @@ jobs:
         run: |
           node --check staging-bundle/server/staging-runtime.cjs
           node --check staging-bundle/client/psr-isolation.js
+          node tests/psr-stage-client-network.test.cjs staging-bundle/client/psr-isolation.js
           npm install --prefix staging-bundle/server --ignore-scripts --save-exact pg@8.13.1 nodemailer@8
           test -f staging-bundle/server/package-lock.json
           test -f staging-bundle/client/index.html
