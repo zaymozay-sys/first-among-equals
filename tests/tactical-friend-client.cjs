@@ -37,7 +37,7 @@ const makeSession=o=>{
       if(q.url()!==origin+'/api/v1/arena')return route.abort();
       const data=q.postDataJSON();if(data.action==='faction'||data.action==='move')requests.push(data);
       const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/v1/arena',{method:'POST',body:q.postData(),headers:{origin,cookie:'__Host-wip='+key.repeat(64),'content-type':'application/json'}});
-      const body=await res.text();const view=JSON.parse(body||'{}');if(view.visual){assert.equal(view.visual.to,view.revision);assert.equal(view.visual.from,view.revision-1);assert.ok(view.visual.frames.length<=24);const last=view.visual.frames.at(-1);assert.deepEqual(last.typ,view.board);assert.deepEqual(last.val,view.values);traceCount++;}
+      const body=await res.text();const view=JSON.parse(body||'{}');if(view.visual){assert.equal(view.visual.to,view.revision);assert.equal(view.visual.from,view.revision-1);assert.ok(view.visual.frames.length<=24);const last=view.visual.frames.at(-1);assert.deepEqual(last.typ,view.board);assert.deepEqual(last.val,view.values);assert.ok(view.visual.frames.every(f=>f.runes.length===36&&f.runes.every((owner,i)=>owner===null||f.typ[i]===3&&['left','right'].includes(owner))));traceCount++;}
       if(drop&&data.action==='faction'&&res.ok){drop=false;return route.abort('connectionreset');}
       await route.fulfill({status:res.status,contentType:'application/json',body});
      });
@@ -53,6 +53,7 @@ const makeSession=o=>{
       const layout=await p.locator('#friend-room').evaluate(e=>{const within=n=>{const r=n.getBoundingClientRect();return r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1};return {field:within(e.querySelector('.field-frame')),magic:[...e.querySelectorAll('.magic button')].every(within),surrender:within(e.querySelector('[data-action=surrender]')),scroll:e.scrollHeight-e.clientHeight};});assert.ok(layout.field&&layout.magic&&layout.surrender,JSON.stringify(layout));
       await p.screenshot({path:'test-results/tactical-friend-client/'+(p===a?'desktop':'mobile')+'-'+left+'.png'});
      }}
+    for(const p of pages){const sides=await p.locator('#friend-room .fighter').evaluateAll(ns=>ns.map(n=>({own:n.dataset.own,x:n.getBoundingClientRect().left})));assert.ok(sides.find(n=>n.own==='true').x<sides.find(n=>n.own==='false').x,'player must appear left on both devices');}
     const seat0=(await a.locator('#friend-room [role=status]').innerText()).includes('место — 1')?a:b,seat1=seat0===a?b:a;
     const byFaction={[left]:a,[right]:b},activated=new Set();
     const sync=async rev=>{for(const p of pages)await p.locator('.grid[data-revision="'+rev+'"]').waitFor();
@@ -75,8 +76,14 @@ const makeSession=o=>{
       await p.screenshot({path:'test-results/tactical-friend-client/'+fac+'.png',fullPage:true});
      }else{const board=await cells.evaluateAll(ns=>ns.map(n=>Number(n.dataset.type)));const move=Engine.legalMoves(board)[0];assert.ok(move);await cells.nth(move.a).click();await cells.nth(move.b).click();await sync(++rev);}
     }
-    assert.equal(activated.size,2);assert.ok(traceCount>0,'server must send actual board timeline');assert.ok(requests.length>=3);const duplicates=requests.filter(x=>x.requestId===requests[0].requestId);assert.equal(duplicates.length,2);assert.deepEqual(duplicates[0],duplicates[1]);
-    await b.reload();if(dist){await b.waitForFunction(()=>typeof window.openFriendRoom==='function');await b.evaluate(()=>window.openFriendRoom());}await sync(rev);assert.deepEqual(errors,[]);
+    assert.equal(activated.size,2);
+    // A fresh legal swap after the intentionally dropped response must animate on
+    // the normal-motion desktop and immediately settle on reduced-motion mobile.
+    const actor=(await seat0.locator('#friend-room [role=status]').innerText()).includes('Ваш ход')?seat0:seat1;
+    const cells=actor.locator('.grid button'),board=await cells.evaluateAll(ns=>ns.map(n=>Number(n.dataset.type))),move=Engine.legalMoves(board)[0];assert.ok(move);await cells.nth(move.a).click();await cells.nth(move.b).click();await sync(++rev);
+    if(dist){assert.equal(await a.locator('#friend-room .grid').getAttribute('data-played'),String(rev));assert.equal(await b.locator('#friend-room .grid').getAttribute('data-played'),null);}
+    assert.ok(traceCount>0,'server must send actual board timeline');assert.ok(requests.length>=3);const duplicates=requests.filter(x=>x.requestId===requests[0].requestId);assert.equal(duplicates.length,2);assert.deepEqual(duplicates[0],duplicates[1]);
+    await b.reload();if(dist){await b.waitForFunction(()=>typeof window.openFriendRoom==='function');await b.evaluate(()=>window.openFriendRoom());}await sync(rev);assert.equal(await b.locator('#friend-room .grid').getAttribute('data-played'),null);assert.deepEqual(errors,[]);
     console.log('TACTICAL_FRIEND_CLIENT '+JSON.stringify({left,right,rev,activated:[...activated],sameRequestRetry:true,reload:true,traceCount}));
    }finally{for(const c of contexts)await c.close();await new Promise(r=>server.close(r));}
   }

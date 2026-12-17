@@ -73,7 +73,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   const view=b=>b.typ.map((type,i)=>type<0?null:{id:i,type,value:b.val[i],...(b.runes?.[i]?{rune:b.runes[i]}:{})});
   const save=(b,x)=>{if(cfg)b.runes=x.map(t=>t?.rune??null);};
   if(visualFrames&&(ruleId!=='faction-experiment-account-timed-v2'||monstersEnabled))throw Error('Visual frames restricted to symmetric staging');
-  const frame=(events,b,phase,moves=[])=>{if(visualFrames&&events.filter(x=>x.kind==='visual-frame').length<25)events.push({kind:'visual-frame',phase,typ:b.typ.slice(),val:b.val.slice(),moves:moves.map(([a,z])=>[a,z])});};
+  const frame=(events,b,phase,moves=[])=>{if(visualFrames&&events.filter(x=>x.kind==='visual-frame').length<25)events.push({kind:'visual-frame',phase,typ:b.typ.slice(),val:b.val.slice(),runes:b.typ.map((t,i)=>t===3?b.runes?.[i]?.owner??null:null),moves:moves.map(([a,z])=>[a,z])});};
   const compact=(b,axis,marked=null,events=null)=>{const moves=Engine.compactMoves(b.typ,axis);for(const [a,z] of moves){
       b.typ[z]=b.typ[a];b.val[z]=b.val[a];b.typ[a]=-1;b.val[a]=0;
       if(b.runes){b.runes[z]=b.runes[a];b.runes[a]=null;}

@@ -66,8 +66,8 @@ function visualTrace(before,after,events){
   if(before.veiled?.length||after.veiled?.length||before.lockCol!=null||after.lockCol!=null)return null;
   const frames=events.filter(e=>e.kind==='visual-frame');if(!frames.length||frames.length>24)return null;
   const clean=[];
-  for(const f of frames){if(!['swap','clear','down','right','refill','spell','wind'].includes(f.phase)||!Array.isArray(f.typ)||f.typ.length!==36||!Array.isArray(f.val)||f.val.length!==36||!f.typ.every((t,i)=>integer(t,-1,3)&&(t===-1?f.val[i]===0:[1,3,5].includes(f.val[i])))||!Array.isArray(f.moves)||f.moves.length>36||!f.moves.every(m=>Array.isArray(m)&&m.length===2&&m.every(i=>integer(i,0,35))))return null;
-    clean.push({phase:f.phase,typ:[...f.typ],val:[...f.val],moves:f.moves.map(m=>[...m])});}
+  for(const f of frames){if(!['swap','clear','down','right','refill','spell','wind'].includes(f.phase)||!Array.isArray(f.typ)||f.typ.length!==36||!Array.isArray(f.val)||f.val.length!==36||!f.typ.every((t,i)=>integer(t,-1,3)&&(t===-1?f.val[i]===0:[1,3,5].includes(f.val[i])))||!Array.isArray(f.runes)||f.runes.length!==36||!f.runes.every((owner,i)=>owner===null||(f.typ[i]===3&&['left','right'].includes(owner)))||!Array.isArray(f.moves)||f.moves.length>36||!f.moves.every(m=>Array.isArray(m)&&m.length===2&&m.every(i=>integer(i,0,35))))return null;
+    clean.push({phase:f.phase,typ:[...f.typ],val:[...f.val],runes:[...f.runes],moves:f.moves.map(m=>[...m])});}
   const last=clean.at(-1);if(last.typ.some((t,i)=>t!==after.board.typ[i]||last.val[i]!==after.board.val[i]))return null;
   return {from:before.revision,to:after.revision,frames:clean};
 }
