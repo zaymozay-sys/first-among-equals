@@ -61,7 +61,10 @@ links=[]
 for name in ['style','battle-dock','ui-theme','battle-finish']:
  matches=re.findall(r'<link\b[^>]*href="css/'+name+r'\.css(?:\?[^"]*)?"[^>]*>',html)
  if len(matches)!=1:raise ValueError('original stylesheet '+name)
- links+=matches
+ # Original PSR startup loads print-only CSS and activates it in PSRLoading.
+ # The network page deliberately has no local game loader; use normal active links.
+ href=re.search(r'href="([^"]+)"',matches[0]).group(1)
+ links.append('<link rel="stylesheet" href="'+href+'"'+(' id="dock-css"' if name=='battle-dock' else '')+'>')
 room=(repo/'src/friend-room.js').read_text()
 (web/'network-battle.html').write_text('<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="connect-src https://qa.wiparena.ru/api/v1/; object-src \'none\'; worker-src \'none\'; form-action \'none\'"><title>Первый среди равных — сетевая арена</title>'+''.join(links)+'</head><body class="mode-map"><template id="psr-native-template">'+main[0]+'</template><script src="js/sound.js" defer></script><script src="psr-network-battle.js" defer></script></body></html>')
 (web/'psr-network-battle.js').write_text('window.PSRNetworkOriginalArt=true;window.PSRNativeBattlePage=true;\n'+room+'\nwindow.openFriendRoom();\n')

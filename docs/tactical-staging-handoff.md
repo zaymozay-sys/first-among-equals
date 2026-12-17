@@ -44,3 +44,6 @@ Native-layout build e34e9a5 passed independent network/browser tests but full pa
 
 ## New ability artwork and copy
 Tactical protocol 2 uses distinct SVG source assets for Vow, Resonance and Wind, unchanged venom art. New IDs select icons only; command IDs and old rules remain unchanged. Descriptions in lobby and own/opponent ability tooltips; copy and preview HTML included, no claim of release. Original offline PSR uses legacy rules and must not be relabelled until the matching native tactical port is enabled and verified. Stage visual-layout CI 50182387423 failed (board geometry 0, missing computed frame); added CSS diagnostics, no deployment. Actual PSR production promo source not present in this branch; preview supplied for integration.
+
+### Native stylesheet root cause
+Run 50184050725 diagnostic shows stylesheet rules loaded but no --board and no gold frame. Pinned PSR build sets media=print on all CSS except dock, activated by original PSRLoading (not loaded in independent network page). Reconstruct normal active stylesheet tags using the same exact pinned hrefs rather than copying deferred attributes. Regression asserts active screen media. No local engine loaded; no VPS changes. Await generated-package browser run.
