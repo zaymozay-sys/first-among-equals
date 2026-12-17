@@ -1,7 +1,7 @@
 'use strict';
 // Isolated candidate; never wired to live runtime. All writers use the same
 // advisory lock: shared for one room, exclusive for membership/lifecycle.
-const assert=require('node:assert/strict');
+const assert=require('node:assert/strict'),{isDeepStrictEqual}=require('node:util');
 function split(s){
  if(!s)return {meta:{version:1,waiting:[],invites:[],choices:[]},members:[],rooms:[]};
  if(s.version!==1||!Array.isArray(s.rooms)||!Array.isArray(s.queue?.active))throw Error('unsupported arena snapshot');
@@ -50,7 +50,7 @@ async function createRoomStore(pool){
   await db.query('UPDATE arena_v2.meta SET data=$1::jsonb WHERE singleton=true',[JSON.stringify(meta)]);
  }
  return Object.freeze({
-  async run(fn){return tx(false,async db=>{const previous=await readAll(db),{response,snapshot}=fn(previous);await writeAll(db,snapshot);return response;});},
+  async run(fn){return tx(false,async db=>{const previous=await readAll(db),{response,snapshot}=fn(structuredClone(previous));if(!isDeepStrictEqual(previous,snapshot))await writeAll(db,snapshot);return response;});},
   async exportSnapshot(){return tx(false,readAll);},
   async importSnapshot(s){return tx(false,async db=>{await writeAll(db,s);assert.deepEqual(await readAll(db),s);});},
   async readRoom(user){const db=await pool.connect();try{const {rows:[r]}=await db.query('SELECT r.item FROM arena_v2.members m JOIN arena_v2.rooms r ON r.id=m.id WHERE m.account=$1',[user]);return r?.item??null;}finally{db.release();}},
@@ -59,12 +59,13 @@ async function createRoomStore(pool){
    if(!r)return null;
    const {rows:members}=await db.query('SELECT account,id,ord FROM arena_v2.members WHERE id=$1 ORDER BY ord',[r.id]);
    const scoped=join({waiting:[],invites:[],choices:[]},members,[r]);
+   const original=structuredClone(scoped);
    const result=fn(scoped);
    if(!result)return null;
    const {response,snapshot}=result;
    // Fast path must not create/delete a room, change membership, or queue.
-   assert.deepEqual(snapshot.queue,scoped.queue);assert.deepEqual(snapshot.choices,[]);
-   assert.equal(snapshot.rooms.length,1);assert.deepEqual(snapshot.rooms[0].room,r.item.room);
+   assert.deepEqual(snapshot.queue,original.queue);assert.deepEqual(snapshot.choices,[]);
+   assert.equal(snapshot.rooms.length,1);assert.deepEqual(snapshot.rooms[0].room,original.rooms[0].room);
    await db.query('UPDATE arena_v2.rooms SET item=$2::jsonb WHERE id=$1 AND item IS DISTINCT FROM $2::jsonb',[r.id,JSON.stringify(snapshot.rooms[0])]);
    return response;
   });}
