@@ -40,11 +40,13 @@ const makeSession=o=>{
     await a.getByLabel('Народ').selectOption(left);await btn(a,'create').click();await a.getByLabel('Код приглашения').waitFor();
     await b.getByLabel('Народ').selectOption(right);await b.getByPlaceholder('Вставьте код').fill(await a.getByLabel('Код приглашения').inputValue());await btn(b,'accept').click();
     for(const p of pages)await p.locator('.grid[data-revision="0"]').waitFor();
+    for(const p of pages)await p.evaluate(()=>{window.__qaCells=[...document.querySelectorAll('.grid button')];});
     const seat0=(await a.getByRole('status').innerText()).includes('место — 1')?a:b,seat1=seat0===a?b:a;
     const byFaction={[left]:a,[right]:b},activated=new Set();
     const sync=async rev=>{for(const p of pages)await p.locator('.grid[data-revision="'+rev+'"]').waitFor();
      const read=p=>p.locator('.grid button').evaluateAll(ns=>ns.map(n=>[n.dataset.type,n.textContent,n.querySelector('.rune-mark')?.dataset.owner||null]));
      assert.deepEqual(await read(a),await read(b));
+     for(const p of pages)assert.ok(await p.evaluate(()=>!window.__qaCells||[...document.querySelectorAll('.grid button')].every((n,i)=>n===window.__qaCells[i])),'existing cells must retain identity across revisions');
      for(const p of pages)assert.ok(await p.locator('#friend-room').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     };
     let rev=0;
