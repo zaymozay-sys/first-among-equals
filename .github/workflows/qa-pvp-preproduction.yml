@@ -46,6 +46,7 @@ jobs:
           tmp=$(mktemp -d)
           cp -a tools src ops vendor dev node_modules "$tmp/"
           sudo chown -R wip_pvp_load_qa:wip_pvp_load_qa "$tmp"
+          sudo chmod 755 "$tmp"
           cd "$tmp"
           sudo -u wip_pvp_load_qa env WIP_LOAD_DATABASE=disposable "$(command -v node)" tools/pvp-preproduction-load.cjs
           cp pvp-load-results.json "$GITHUB_WORKSPACE/"
