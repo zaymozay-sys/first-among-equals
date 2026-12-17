@@ -510,7 +510,14 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       const ready=active&&(cancel||(!f.magic||['transmute','pierce'].includes(spell))&&c.preparedSpellAvailable(f,spell)&&TYPES.slice(0,3).every(k=>f.counts[k]>=cost)&&!(spell==='tide'&&f.tideUsed)&&!(spell==='heal'&&f.hp>=f.max));
       return {spell,cost:cancel?0:cost,ready:!!ready};
     });
-    return {spells,items:items?items.options(f).map(x=>({...x,ready:active&&x.ready})):[],effects:Object.values(f.psrEffects||{}).map(({kind,tier,clock,left})=>({kind,tier,clock,left})),chargeNeed:B.faction.charge,factionReady:active&&f.charge>=B.faction.charge&&(!cfg||!f.qaUsed||f.faction==='lizard')};
+    const ready=active&&f.charge>=B.faction.charge&&(!cfg||!f.qaUsed||f.faction==='lizard');
+    let factionReady=ready;
+    if(ready&&cfg){
+      if(f.faction==='human')factionReady=!f.qaVow;
+      if(f.faction==='dwarf')factionReady=!state.board.runes?.some(r=>r?.owner===side)&&state.board.typ.some((t,i)=>t===3&&!state.board.runes?.[i])&&Math.floor(state.fighters[other(side)].max*cfg.runeCap)>=1;
+      if(f.faction==='elf'){const board=view(state.board);factionReady=false;outer:for(let i=0;i<30;i++)if(i%6!==5)for(const dir of [1,-1])if(Tactical.wind(board,i,dir)){factionReady=true;break outer;}}
+    }
+    return {spells,items:items?items.options(f).map(x=>({...x,ready:active&&x.ready})):[],effects:Object.values(f.psrEffects||{}).map(({kind,tier,clock,left})=>({kind,tier,clock,left})),chargeNeed:B.faction.charge,factionReady};
   }
   return Object.freeze({options,createBattle,swap:timed(swap,'swap'),cast:timed(cast,'cast'),factionAbility:timed(factionAbility,'faction'),useItem:timed(useItem,'item'),expireTurn,legalMoves,ruleId});
 }
