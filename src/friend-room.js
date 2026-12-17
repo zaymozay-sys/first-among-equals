@@ -11,7 +11,11 @@ window.openFriendRoom=function(){
   #friend-room select{width:100%;padding:9px;background:#111621;color:white;border:1px solid #b09057;border-radius:8px}
   #friend-room .magic{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
   #friend-room .magic button{display:flex;align-items:center;gap:5px;margin:0;padding:5px;color:#f5e4be;background:#222937;font-size:12px;text-align:left;min-height:44px}
-  #friend-room .magic img{width:32px;height:32px;object-fit:contain}
+  #friend-room .magic img{width:32px;height:32px;object-fit:contain;flex-shrink:0}
+  #friend-room .magic button{min-width:0;overflow-wrap:anywhere}
+  #friend-room .magic button span{min-width:0}
+  #friend-room .battle-layout > *{min-width:0}
+  #friend-room .fighter{overflow-wrap:anywhere}
   #friend-room .turn-timer .tt-n{font-variant-numeric:tabular-nums}
   #friend-room .turn-timer.low{color:#ff5d5d}
   #friend-room .turn-clock-meta{font-size:12px;margin-bottom:4px}
@@ -41,7 +45,7 @@ window.openFriendRoom=function(){
   #friend-room .counts img{width:19px;height:19px;object-fit:contain}
   #friend-room .delta{min-height:1.4em;font-size:14px;font-weight:bold;color:#ff9c8c}
   #friend-room .delta[data-heal=true]{color:#80e6ac}
-  #friend-room .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;aspect-ratio:1;background:#26211e url('/arena-art/gems/board.webp') center/cover;border:2px solid #80663e;border-radius:6px}
+  #friend-room .grid{box-sizing:border-box;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;aspect-ratio:1;background:#26211e url('/arena-art/gems/board.webp') center/cover;border:2px solid #80663e;border-radius:6px}
   #friend-room .grid button{position:relative;min-width:0;min-height:0;display:grid;place-items:center}
   #friend-room .grid img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
   #friend-room .grid .value{position:absolute;bottom:2px;right:2px;font:700 clamp(10px,2vw,15px) system-ui;background:#111b;color:white;padding:0 3px;border-radius:3px;pointer-events:none}
