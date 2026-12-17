@@ -28,6 +28,8 @@ for name in ['vendor','dev']:copy(repo/name,server/name)
 (server/'accounts').mkdir()
 for name in ['login','mail','api','cloud']:copy(cloud/'server/accounts'/(name+'.cjs'),server/'accounts'/(name+'.cjs'))
 patch(server/'accounts/api.cjs',"'https://wiparena.ru'","'https://qa.wiparena.ru'")
+# Keep the database guard, pin it to the isolated PSR-only staging role.
+patch(server/'accounts/cloud.cjs',"const role='wip_'+game;","if(game!=='psr')throw Error('configuration');\n  const role='wip_psr_stage';")
 patch(server/'accounts/mail.cjs',"'Первый среди равных','wiparena.ru'","'Первый среди равных — тестовая арена','qa.wiparena.ru'")
 # Extract SQL from pinned source; do NOT execute its production installer.
 source=(cloud/'ops/database-v1.sh').read_text()
