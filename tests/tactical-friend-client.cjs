@@ -48,20 +48,20 @@ const makeSession=o=>{
     await b.getByLabel('Народ').selectOption(right);await b.getByPlaceholder('Вставьте код').fill(await a.getByLabel('Код приглашения').inputValue());await btn(b,'accept').click();
     for(const p of pages){await p.locator('.grid[data-revision="0"]').waitFor();if(dist){
       const sizes=await p.locator('#friend-room').evaluate(e=>{const g=e.querySelector('.grid').getBoundingClientRect(),r=e.getBoundingClientRect();return {width:r.width,height:r.height,vw:innerWidth,vh:innerHeight,grid:g.width,gridH:g.height,overflow:e.scrollWidth-e.clientWidth,art:getComputedStyle(e.querySelector('.grid'),'::after').backgroundImage,frame:getComputedStyle(e.querySelector('.fighter')).borderImageSource};});
-      assert.ok(sizes.width>=sizes.vw-2&&sizes.height>=sizes.vh-2,JSON.stringify(sizes));assert.ok(sizes.grid>=200&&Math.abs(sizes.grid-sizes.gridH)<2);assert.ok(sizes.overflow<=1);assert.match(sizes.art,/battle3-board-full/);assert.match(sizes.frame,/battle3-card-frame/);
-      const images=await p.locator('#friend-room .portrait, #friend-room .grid img').evaluateAll(async nodes=>{await Promise.all(nodes.map(n=>n.decode()));return nodes.every(n=>n.naturalWidth>0)});assert.ok(images);
+      assert.ok(sizes.width>=sizes.vw-2&&sizes.height>=sizes.vh-2,JSON.stringify(sizes));assert.ok(sizes.grid>=200&&Math.abs(sizes.grid-sizes.gridH)<2);assert.ok(sizes.overflow<=1,JSON.stringify(sizes));assert.match(sizes.art,/battle3-board-full/);assert.match(sizes.frame,/battle3-card-frame/);
+      const images=await p.locator('#friend-room .portrait, #friend-room .grid img').evaluateAll(async nodes=>{await Promise.all(nodes.map(n=>n.decode()));return nodes.every(n=>n.naturalWidth>0)});assert.ok(images);assert.ok(await p.locator('#friend-room .portrait, #friend-room .grid img').evaluateAll(ns=>ns.every(n=>new URL(n.src).pathname.startsWith('/art/'))));assert.equal(await p.locator('#friend-room .hpbar .hptext').count(),2);
       await p.screenshot({path:'test-results/tactical-friend-client/'+(p===a?'desktop':'mobile')+'-'+left+'.png'});
      }}
-    const seat0=(await a.getByRole('status').innerText()).includes('место — 1')?a:b,seat1=seat0===a?b:a;
+    const seat0=(await a.locator('#friend-room [role=status]').innerText()).includes('место — 1')?a:b,seat1=seat0===a?b:a;
     const byFaction={[left]:a,[right]:b},activated=new Set();
     const sync=async rev=>{for(const p of pages)await p.locator('.grid[data-revision="'+rev+'"]').waitFor();
-     const read=p=>p.locator('.grid button').evaluateAll(ns=>ns.map(n=>[n.dataset.type,n.textContent,n.querySelector('.rune-mark')?.dataset.owner||null]));
+     const read=p=>p.locator('#friend-room .grid button').evaluateAll(ns=>ns.map(n=>[n.dataset.type,n.textContent,n.querySelector('.rune-mark')?.dataset.owner||null]));
      assert.deepEqual(await read(a),await read(b));for(const p of pages)assert.ok(await p.locator('.grid button[data-empty=true]').evaluateAll(ns=>ns.every(n=>!n.textContent.includes('?')&&!n.querySelector('img'))));
      for(const p of pages)assert.ok(await p.locator('#friend-room').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     };
     let rev=0;
     for(let k=0;k<12&&activated.size<2;k++){
-     const p=(await seat0.getByRole('status').innerText()).includes('Ваш ход')?seat0:seat1,fac=p===a?left:right;
+     const p=(await seat0.locator('#friend-room [role=status]').innerText()).includes('Ваш ход')?seat0:seat1,fac=p===a?left:right;
      const ability=p.locator('.magic [data-spell^="ability-"]'),cells=p.locator('.grid button');
      if(!activated.has(fac)&&await ability.isEnabled()){
       await ability.click();

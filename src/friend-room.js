@@ -16,13 +16,13 @@ window.openFriendRoom=function(){
   #friend-room [hidden]{display:none!important}
   /* Full viewport battle surface uses the original gold battle artwork.
      No local engine state or selectors with native game IDs are borrowed. */
-  #friend-room[data-battle=true]{--field:min(43vw,calc(100dvh - 238px),560px);position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:12px 16px;box-shadow:none;overflow:auto;overscroll-behavior:contain;background:linear-gradient(#10141035,#120e08a0),url('/art/ui/bg-battle.webp') center/cover fixed}
+  #friend-room[data-battle=true]{--field:min(39vw,calc((100dvh - 155px) / 1.393),520px);--framed:calc(var(--field)*1.393);position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:12px 16px;box-shadow:none;overflow:auto;overscroll-behavior:contain;background:linear-gradient(#10141035,#120e08a0),url('/art/ui/bg-battle.webp') center/cover fixed}
   #friend-room[data-battle=true] h2{font-size:clamp(19px,2.2vw,28px);margin:0 0 3px}
   #friend-room[data-battle=true] > [role=status]{background:url('/art/ui/battle3-turn-plate.webp') center/100% 100% no-repeat;width:min(560px,96%);min-height:34px;padding:6px 22px;margin:0 auto 2px;box-sizing:border-box;font-weight:700;color:#ffdfa0;text-shadow:0 1px 3px #000}
   #friend-room .turn-clock{color:#ffeac5;font-weight:700;text-shadow:0 1px 3px #000;margin:2px 0;font-variant-numeric:tabular-nums}
   #friend-room .turn-clock.low{color:#ff8772}
   #friend-room .turn-clock-meta{font-size:12px;margin-bottom:5px;text-shadow:0 1px 2px #000}
-  #friend-room .battle-layout{width:min(1260px,100%);margin:0 auto;display:grid;grid-template-columns:minmax(140px,1fr) var(--field) minmax(140px,1fr);grid-template-areas:'left field right' 'magic magic magic' 'bag bag bag' 'target target target';gap:8px 20px;align-items:start;justify-content:center}
+  #friend-room .battle-layout{width:min(1260px,100%);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) var(--framed) minmax(0,1fr);grid-template-areas:'left field right' 'magic field bag' 'target target target';grid-template-rows:auto 1fr auto;gap:6px 10px;align-items:start;justify-content:center}
   #friend-room .fighter{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;min-width:0;max-width:260px;width:100%;justify-self:center;padding:6px 8px;border:22px solid transparent;border-image:url('/art/ui/battle3-card-frame.webp') 110 fill / 22px stretch;background:none;color:#fff2d4;overflow:hidden;gap:5px}
   #friend-room .fighter[data-seat="0"]{grid-area:left}
   #friend-room .fighter[data-seat="1"]{grid-area:right}
@@ -37,21 +37,26 @@ window.openFriendRoom=function(){
   #friend-room .counter img{width:20px;height:20px;object-fit:contain}
   #friend-room .delta{min-height:1.2em;font-size:14px;font-weight:bold;color:#ff9c8c}
   #friend-room .delta[data-heal=true]{color:#80e6ac}
-  #friend-room .grid{grid-area:field;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));box-sizing:border-box;width:var(--field);aspect-ratio:1;gap:0;padding:0;border:0;border-radius:0;background:url('/art/gems/board.webp') center/100% 100% no-repeat}
+  #friend-room .grid{grid-area:field;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));box-sizing:border-box;width:var(--field);max-width:100%;aspect-ratio:1;justify-self:center;align-self:start;margin:calc(var(--field)*.1965) 0;gap:0;padding:0;border:0;border-radius:0;background:url('/art/gems/board.webp') center/100% 100% no-repeat}
   #friend-room .grid::after{content:'';position:absolute;inset:-19.65%;z-index:3;pointer-events:none;background:url('/art/ui/battle3-board-full.webp') center/100% 100% no-repeat}
   #friend-room .grid button{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;margin:0;border:1px solid #b2a18c2b;border-radius:0;background:transparent;aspect-ratio:1;overflow:visible;box-shadow:none;z-index:1}
   #friend-room .grid button:disabled{opacity:1}
+  #friend-room .grid[data-inactive=true] img{filter:brightness(.66) saturate(.8)}
   #friend-room .grid button[aria-pressed=true]{outline:2px solid #ffdb78;outline-offset:-3px;background:#ead28438;z-index:2}
   #friend-room .grid button:focus-visible{outline:2px solid #fff1a6;outline-offset:-3px}
   #friend-room .grid img{width:91%;height:91%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #0008)}
   #friend-room .grid .value{position:absolute;bottom:3px;right:4px;font:800 clamp(10px,1.5vw,17px) system-ui;color:white;text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none}
   #friend-room .grid .rune-mark{position:absolute;top:2px;left:2px;color:#ffdb84;background:#17120edd;border-radius:4px;padding:0 3px;font-size:clamp(11px,2vw,18px);pointer-events:none}
   #friend-room .grid .rune-mark[data-owner=right]{color:#dac0ff}
+  #friend-room .statline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;font-size:11px;min-width:0}
+  #friend-room .statline .sc{display:flex;justify-content:space-between;gap:3px;padding:3px 4px;background:#21170dc9;border:1px solid #99764855;border-radius:5px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+  #friend-room .statline b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  #friend-room .veil-mark{font-size:12px;color:#b5b1ad}
   #friend-room .tactical-effects{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;font-size:11px}
   #friend-room .tactical-effects span{padding:2px 5px;border:1px solid #9f8756;border-radius:4px;background:#241a11b8}
   #friend-room .magic,#friend-room .item-bag{position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:5px 8px;border:10px solid transparent;border-image:url('/art/ui/battle3-panel.webp') 70 fill / 10px stretch}
-  #friend-room .magic{grid-area:magic;margin-top:calc(var(--field)*.075)}
-  #friend-room .item-bag{grid-area:bag;font-size:13px}
+  #friend-room .magic{grid-area:magic;margin-top:0;align-self:start;max-width:100%;min-width:0}
+  #friend-room .item-bag{grid-area:bag;font-size:13px;align-self:start;max-width:100%;min-width:0}
   #friend-room .magic button,#friend-room .item-bag button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;min-width:0;padding:6px 10px;border:0;border-radius:0;background:url('/art/ui/battle3-slot-magic.webp') center/100% 100% no-repeat;font-size:12px;color:#fff0cb;white-space:normal}
   #friend-room .magic button img,#friend-room .item-bag button img{width:29px;height:29px;object-fit:contain;flex:none}
   #friend-room .item-bag button{background-image:url('/art/ui/battle3-slot-item.webp')}
@@ -61,11 +66,17 @@ window.openFriendRoom=function(){
   #friend-room .result-panel{margin:8px auto;padding:10px;max-width:580px;border:2px solid #ba9553;background:#211a12ee}
   #friend-room .result-title{font:bold 23px Georgia;color:#f5d59a}
   #friend-room .result-panel button,#friend-room[data-battle=true]>button{margin:3px;min-height:35px}
+  #friend-room .grid .changed img{animation:arena-gem-change .34s ease-out}
+  #friend-room .grid .cleared{animation:arena-clear .3s ease-out}
+  #friend-room .delta.changed{animation:arena-hit .65s ease-out}
+  @keyframes arena-gem-change{from{opacity:.4;transform:scale(.82);filter:brightness(1.6)}to{opacity:1;transform:scale(1)}}
+  @keyframes arena-clear{from{box-shadow:inset 0 0 16px #ffe7a9aa}to{box-shadow:none}}
+  @keyframes arena-hit{from{transform:translateY(5px);opacity:.65}to{transform:translateY(0);opacity:1}}
   #friend-room .changed{animation:arena-change .32s ease-out}
   @keyframes arena-change{from{filter:brightness(1.7)}to{filter:brightness(1)}}
-  @media(prefers-reduced-motion:reduce){#friend-room .changed{animation:none}#friend-room .hpbar i{transition:none}}
+  @media(prefers-reduced-motion:reduce){#friend-room .changed,#friend-room .grid .changed img,#friend-room .grid .cleared,#friend-room .delta.changed{animation:none}#friend-room .hpbar i{transition:none}}
   @media(max-width:700px){
-    #friend-room[data-battle=true]{--field:min(calc(100vw - 48px),calc(100dvh - 370px),440px);padding:6px 8px}
+    #friend-room[data-battle=true]{--field:min(calc((100vw - 24px) / 1.393),max(180px,calc((100dvh - 300px) / 1.393)),440px);padding:6px 8px}
     #friend-room .battle-layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'left right' 'field field' 'magic magic' 'bag bag' 'target target';gap:7px}
     #friend-room .fighter{max-width:none;display:grid;grid-template-columns:48px minmax(0,1fr);border-width:13px;border-image-width:13px;padding:0 2px;gap:2px 4px}
     #friend-room .portrait{grid-row:1/3;max-height:56px;align-self:center}
@@ -74,9 +85,9 @@ window.openFriendRoom=function(){
     #friend-room .counters{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
     #friend-room .counter{font-size:11px;padding:1px}
     #friend-room .counter img{width:15px;height:15px}
-    #friend-room .delta,#friend-room .tactical-effects{grid-column:1/-1}
+    #friend-room .delta,#friend-room .statline,#friend-room .tactical-effects{grid-column:1/-1}
     #friend-room .delta:empty{display:none}
-    #friend-room .grid{justify-self:center;margin:calc(var(--field)*.085) 0 calc(var(--field)*.085)}
+    #friend-room .grid{justify-self:center;margin:calc(var(--field)*.1965) 0}
     #friend-room .magic{margin-top:0}
     #friend-room .magic,#friend-room .item-bag{padding:2px;border-width:6px;border-image-width:6px;gap:2px}
     #friend-room .magic button,#friend-room .item-bag button{font-size:10px;padding:4px 6px;min-height:34px;max-width:48%}
@@ -84,8 +95,8 @@ window.openFriendRoom=function(){
     #friend-room[data-battle=true]>button{font-size:12px}
   }
   @media(max-height:540px) and (orientation:landscape){
-    #friend-room[data-battle=true]{--field:min(42vw,calc(100dvh - 110px));padding:4px 10px}
-    #friend-room .battle-layout{grid-template-columns:minmax(110px,1fr) var(--field) minmax(110px,1fr);grid-template-areas:'left field right' 'magic field bag' 'target target target';gap:4px 12px}
+    #friend-room[data-battle=true]{--field:min(37vw,max(130px,calc((100dvh - 100px) / 1.393)));padding:4px 10px}
+    #friend-room .battle-layout{grid-template-columns:minmax(0,1fr) var(--framed) minmax(0,1fr);grid-template-areas:'left field right' 'magic field bag' 'target target target';gap:4px 12px}
     #friend-room .fighter{border-width:10px;border-image-width:10px;padding:2px;display:flex}
     #friend-room .portrait{max-height:75px}
     #friend-room .magic,#friend-room .item-bag{margin:0}
@@ -105,7 +116,7 @@ window.openFriendRoom=function(){
   const grid=box.querySelector('.grid'),battle=box.querySelector('.battle-layout');
   const surrender=box.querySelector('[data-action=surrender]'),resultPanel=box.querySelector('.result-panel'),rematch=box.querySelector('[data-action=rematch]'),decline=box.querySelector('[data-action=decline]');
   const colors=['sapphire','ruby','emerald','onyx'],names=['Сапфир','Рубин','Изумруд','Обсидиан'];
-  const img=(path,alt='')=>Object.assign(document.createElement('img'),{src:'/arena-art/'+path,alt});
+  const img=(path,alt='')=>Object.assign(document.createElement('img'),{src:(window.PSRNetworkOriginalArt?'/art/':'/arena-art/')+path,alt});
   const elem=(tag,cls,txt)=>{const n=document.createElement(tag);n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
   const magic=box.querySelector('.magic'),cancelAim=box.querySelector('[data-action=cancel-aim]'),faction=box.querySelector('select');
   const spellNames={lightning:'Шаровая молния',strike:'Удар',heal:'Целебный дождь',fire:'Огненный крест',square:'Захват',transmute:'Превращение',pierce:'Выпад',temper:'Закалка',chaos:'Хаос',tide:'Прилив',mirror:'Зеркало',sacrifice:'Жертва',fury:'Кулак ярости'};
@@ -128,7 +139,8 @@ window.openFriendRoom=function(){
     const stock=data.options?.items||[];
     if(!stock.length)bag.append(elem('span','','Пусто — соберите 5 камней в ряд'));
     for(const item of stock){const [kind,tier]=item.key.split(':');if(!itemNames[kind])continue;const b=elem('button','');b.type='button';b.dataset.item=item.key;b.disabled=!active||!item.ready;
-      if(['health','power','stones'].includes(kind))b.append(img('items/elx-'+kind+'.webp'));
+      const icons={block:'elx-block',ricochet:'elx-ricochet',stones:'elx-stones',venom:'elx-venom',cunning:'elx-cunning',health:'elx-health',leech:'elx-leech',swap:'elx-swap',power:'elx-power',fury:'elx-fury',defense:'elx-defense',scroll:'scroll',scrollregen:'scrollregen',scrollvenom:'scrollvenom'};
+      if(icons[kind]&&(window.PSRNetworkOriginalArt||['health','power','stones'].includes(kind)))b.append(img('items/'+icons[kind]+'.webp'));
       b.append(elem('span','',itemNames[kind]+' '+tier+' · '+item.count));b.onclick=()=>{if(!busy){clearAim();run('item',{key:item.key,revision});}};bag.append(b);
     }
     for(const e of data.options?.effects||[])bag.append(elem('span','',itemNames[e.kind]+' · '+e.left+' х.'));
@@ -151,8 +163,8 @@ window.openFriendRoom=function(){
     const side=seat===0?'left':'right',f=data.fighters?.[side],card=box.querySelector('[data-seat="'+seat+'"]');
     card.dataset.active=String(!data.result&&data.turn===side);
     const faction=['human','dwarf','elf','lizard'].includes(f?.faction)?f.faction:'human';
-    const portrait=Object.assign(document.createElement('img'),{src:'/art/heroes/'+faction+'-m-portrait.webp',alt:''});portrait.className='portrait';
-    const title=elem('strong','name',seat===data.seat?'Вы':'Соперник');
+    const portrait=img('heroes/'+faction+'-m-portrait.webp');portrait.className='portrait';
+    const title=elem('strong','name',(seat===data.seat?'Вы':'Соперник')+(Number.isFinite(f?.level)&&f.level>0?' · ур. '+f.level:''));
     const bar=elem('div','hpbar'),fill=elem('i','');const max=f?.max||data.hp[seat]||1;
     bar.setAttribute('role','meter');bar.setAttribute('aria-label','Здоровье');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(max));bar.setAttribute('aria-valuenow',String(Math.max(0,data.hp[seat])));
     fill.style.width=Math.max(0,Math.min(100,100*data.hp[seat]/max))+'%';bar.append(fill);
@@ -160,11 +172,17 @@ window.openFriendRoom=function(){
     colors.forEach((color,i)=>{const n=elem('span','counter');n.dataset.type=color;n.append(img('gems/'+color+'.webp',names[i]),elem('b','',String(f?.counts?.[color]||0)));counts.append(n)});
     const delta=previous&&previous.id===data.id?data.hp[seat]-previous.hp[seat]:0;
     const feedback=elem('div','delta',delta?(delta>0?'+':'')+delta+' ОЗ':'');feedback.dataset.heal=String(delta>0);if(delta)feedback.classList.add('changed');
-    card.replaceChildren(portrait,title,bar,counts,feedback);
+    const statline=elem('div','statline');
+    const labels={power:'Сила',defense:'Броня',initiative:'Инициатива',block:'Блок',ricochet:'Рикошет',fury:'Ярость',cunning:'Хитрость',venom:'Яд',leech:'Вампиризм'};
+    for(const [key,label] of Object.entries(labels)){const value=f?.stats?.[key];if(!Number.isFinite(value))continue;const stat=elem('span','sc');stat.title=label;stat.append(elem('span','',label),elem('b','',String(Math.round(value*100)/100)));statline.append(stat);}
+    card.replaceChildren(portrait,title,bar,counts,statline,feedback);
     if(tactical(data)){const effects=elem('div','tactical-effects');
       if(f?.vow)effects.append(elem('span','','Клятва: '+(f.vow.phase==='guard'?'защита':'контратака')+' · '+f.vow.bank+' ОЗ · '+f.vow.turns+' х.'));
       for(const l of f?.poison?.layers||[])effects.append(elem('span','','Яд: '+l.dmg+' ОЗ · '+l.turns+' х.'));
       if(f?.haste)effects.append(elem('span','','Бонусное действие'));
+      if(f?.ward>0)effects.append(elem('span','','Защита: '+f.ward));
+      if(f?.magic)effects.append(elem('span','','Шаровая молния'));
+      for(const [key,e] of Object.entries(f?.elixirs||{}))if(itemNames[key]&&e.left>0)effects.append(elem('span','',itemNames[key]+' · '+e.left+' х.'));
       card.append(effects);
     }
   }
@@ -210,17 +228,17 @@ window.openFriendRoom=function(){
     fighter(0,data);fighter(1,data);
     selected=undefined;
     revision=data.revision;
-    grid.dataset.revision=revision;
+    grid.dataset.revision=revision;grid.dataset.inactive=String(!active);
     grid.replaceChildren(...data.board.map((type,i)=>{
-      const cell=document.createElement('button');cell.type='button';
+      const cell=document.createElement('button');cell.type='button';cell.dataset.index=String(i);
       cell.dataset.type=type===null?'':String(type);
       const value=data.values?.[i]||1;
       if(Number.isInteger(type)&&type>=0&&type<4){cell.append(img('gems/'+colors[type]+'.webp'));if(value>1)cell.append(elem('span','value','×'+value));}
-      else cell.dataset.empty='true';
-      if(previous&&previous.id===data.id&&(previous.board[i]!==type||previous.values?.[i]!==data.values?.[i]))cell.classList.add('changed');
+      else if(type===-1)cell.dataset.empty='true';else{cell.dataset.hidden='true';cell.append(elem('span','veil-mark','Туман'));}
+      if(previous&&previous.id===data.id&&data.revision===previous.revision+1&&(previous.board[i]!==type||previous.values?.[i]!==data.values?.[i])){cell.classList.add('changed');if(type===-1)cell.classList.add('cleared');}
       const rune=tactical(data)&&data.runes?.[i];if(rune){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=rune.owner;mark.title='Руна · '+rune.turns+' х.';cell.append(mark);}
-      cell.disabled=!active;
-      cell.setAttribute('aria-label',(names[type]?names[type]+' ×'+value:'Пустая клетка')+', клетка '+(i+1));
+      cell.disabled=!active||type===null;
+      cell.setAttribute('aria-label',(names[type]?names[type]+' ×'+value:type===-1?'Пустая клетка':'Клетка скрыта')+', клетка '+(i+1));
       cell.onclick=()=>{
         if(busy)return;
         if(aim){

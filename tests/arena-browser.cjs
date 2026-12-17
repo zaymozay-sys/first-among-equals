@@ -63,7 +63,7 @@ async function test(){
       assert.ok(await page.locator('.magic [data-spell=strike]').count());
       await page.locator('.grid img').first().evaluate(img=>img.decode());
       const geometry=await page.locator('#friend-room').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
-      assert.ok(geometry.scroll<=geometry.width+1,'arena must not overflow horizontally');
+      assert.ok(geometry.scroll<=geometry.width+1,'arena must not overflow horizontally: '+JSON.stringify(geometry));
     }
     const move=require('../vendor/game-core/src/engine.cjs').legalMoves(board)[0];
     await cells.nth(move.a).click();
