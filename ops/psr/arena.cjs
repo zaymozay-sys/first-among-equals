@@ -30,6 +30,13 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
   const eloPath=require('node:fs').existsSync(require('node:path').join(__dirname,'elo.cjs'))?'./elo.cjs':'../../src/elo.cjs';
   const {INITIAL_RATING}=require(eloPath);
   const validFaction=f=>['human','dwarf','elf','lizard'].includes(f);
+  function pairedView(room,entry,user,time){
+    const seat=room.players.indexOf(user);
+    if(seat<0)throw Error('Invalid active room membership');
+    const v=entry.game.view(seat===0?'left':'right');
+    return {state:'paired',mode:room.kind,id:room.id,seat,
+      ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null};
+  }
   return async(req,res)=>{
     if(req.url!=='/api/v1/arena')return handler(req,res);
     const respond=(status,data={})=>{
@@ -49,6 +56,17 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       const data=JSON.parse(body);
       const user=await identify(token,'psr');
       if(!user)return respond(401);
+      // Opt-in only for v2; expiry or missing mapping falls back to the locked
+      // authoritative dispatcher. Reads never advance clocks or write a snapshot.
+      if(tacticalQA&&data?.action==='status'&&typeof store?.readRoom==='function'){
+        const item=await store.readRoom(user),time=now();
+        if(item&&item.room.players.includes(user)){
+          const game=createSession({seed:item.room.seed,saved:item.game}),v=game.view();
+          const live=!v.result&&Number.isFinite(v.deadlineMs)&&v.deadlineMs>time;
+          const finished=!!v.result&&Number.isFinite(item.end)&&item.end>time;
+          if(live||finished)return respond(200,pairedView(item.room,{game,votes:item.votes},user,time));
+        }
+      }
       function dispatch({q,rooms,choices}){
       const reply=(status,data={})=>({status,data});
       const time=now();
@@ -150,9 +168,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       }
       const room=q.current(user),invite=q.pending(user,time),search=q.searching(user,time);
       if(room){
-        const entry=rooms.get(room),seat=room.players.indexOf(user),v=entry.game.view(seat===0?'left':'right');
-        return reply(200,{state:'paired',mode:room.kind,id:room.id,seat:room.players.indexOf(user),
-          ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
+        return reply(200,pairedView(room,rooms.get(room),user,time));
       }
       if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
