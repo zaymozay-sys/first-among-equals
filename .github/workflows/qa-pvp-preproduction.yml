@@ -27,6 +27,7 @@ jobs:
       - run: node tools/pvp-preproduction-log-test.cjs
       - run: node tools/pvp-preproduction-frames-test.cjs
       - run: node tools/pvp-preproduction-items-test.cjs
+      - run: node tools/pvp-preproduction-stats-test.cjs
       - run: node tools/faction-timed-arena-test.cjs
       - run: node tools/faction-network-test.cjs
       - run: node tools/faction-network-persistence-test.cjs
