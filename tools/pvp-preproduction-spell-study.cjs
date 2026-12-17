@@ -86,13 +86,15 @@ function simulate(level,left,right,seed,first,disabledSide,disabledSpell){
 function tournament(disabled){
  const row={games:0,wins:0,losses:0,draws:0,steps:0,uses:Object.fromEntries(spells.map(x=>[x,0])),net:Object.fromEntries(spells.map(x=>[x,0]))};
  const levels=disabled==='none'?[1,41,91]:[91];
+ const byLevel={};
  for(const level of levels)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)for(const seat of ['left','right']){
   const left=seat==='left'?factions[i]:factions[j],right=seat==='left'?factions[j]:factions[i];
   // same seeds/seat across ablations; restricted player alternates actual opening.
   const x=simulate(level,left,right,610000+level*100+i*4+j,'left',seat,disabled);
+  const v=byLevel[level]??={games:0,wins:0,losses:0,draws:0};v.games++;v.wins+=+(x.winner===seat);v.losses+=+(x.winner===other(seat));v.draws+=+(x.winner==='draw');
   row.games++;row.wins+=+(x.winner===seat);row.losses+=+(x.winner===other(seat));row.draws+=+(x.winner==='draw');row.steps+=x.steps;
   for(const spell of spells){row.uses[spell]+=x.uses[spell];row.net[spell]+=x.net[spell];}
  }
- console.log('SPELL_ABLATION '+JSON.stringify({disabled,levels,...row}));
+ console.log('SPELL_ABLATION '+JSON.stringify({disabled,levels,byLevel,...row}));
 }
 const mode=process.argv[2]||'local';if(mode==='local')local();else if(mode==='none'||spells.includes(mode))tournament(mode);else throw Error('unknown study');
