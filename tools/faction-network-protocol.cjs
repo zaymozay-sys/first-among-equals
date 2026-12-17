@@ -96,12 +96,42 @@ function publicFrames(events,revision){
  }
  return {revision,frames,truncated:(events||[]).some(e=>e.kind==='frame-limit')};
 }
+// Lifetime counters are separate from the bounded replay journal. HP and
+// mana are net per committed revision, not gross damage/healing or mana earned.
+const statsCounters=()=>({swaps:0,casts:0,factions:0,items:0,waves:0,matchedCells:0,areaCells:0,extraActions:0,timeouts:0,invalidMoves:0,turnsPassed:0,hpLost:0,hpGained:0,manaGained:0,manaSpent:0});
+function accumulateStats(record,next,events){
+ const prior=record.state,s=next.state;
+ const previous=record.matchStats;
+ const stats=previous?.version===1&&previous.throughRevision===prior.revision?structuredClone(previous):{version:1,fromRevision:prior.revision,throughRevision:prior.revision,left:statsCounters(),right:statsCounters()};
+ stats.throughRevision=s.revision;
+ for(const e of events||[]){
+  if(!publicSide(e.side))continue;
+  const row=stats[e.side];
+  if(e.kind==='swap')row.swaps++;
+  else if(e.kind==='spell')row.casts++;
+  else if(e.kind==='faction')row.factions++;
+  else if(e.kind==='item')row.items++;
+  else if(e.kind==='wave'){row.waves++;row.matchedCells+=(e.cells||[]).filter(c=>publicCell(c.index)).length;}
+  else if(e.kind==='area')row.areaCells+=(e.cells||[]).filter(publicCell).length;
+  else if(e.kind==='extra')row.extraActions++;
+  else if(e.kind==='timeout')row.timeouts++;
+  else if(e.kind==='invalid-swap')row.invalidMoves++;
+  else if(e.kind==='turn')stats[e.side==='left'?'right':'left'].turnsPassed++;
+ }
+ for(const side of ['left','right']){
+  const a=prior.fighters[side],b=s.fighters[side],row=stats[side],hp=b.hp-a.hp;
+  row.hpLost+=Math.max(0,-hp);row.hpGained+=Math.max(0,hp);
+  const delta=['sapphire','ruby','emerald'].reduce((n,k)=>n+(b.counts[k]||0)-(a.counts[k]||0),0);
+  row.manaGained+=Math.max(0,delta);row.manaSpent+=Math.max(0,-delta);
+ }
+ return stats;
+}
 function appendPublic(record,next,events){
  const s=next.state,prior=record.state;
  // Only this specific PvP controller has fully public tile locations.
  if(s.ruleId!=='faction-experiment-account-timed-v2'||s.veiled?.length||prior.veiled?.length)return next;
  const entry={revision:s.revision,events:publicEvents(events),hp:{left:s.fighters.left.hp-prior.fighters.left.hp,right:s.fighters.right.hp-prior.fighters.right.hp}};
- return {...next,publicLog:[...(record.publicLog||[]),entry].slice(-8),publicFrames:publicFrames(events,s.revision)};
+ return {...next,publicLog:[...(record.publicLog||[]),entry].slice(-8),publicFrames:publicFrames(events,s.revision),matchStats:accumulateStats(record,next,events)};
 }
 function createProtocol(rules){
   if(!rules||typeof rules.ruleId!=='string')throw new TypeError('Rules required');
@@ -116,6 +146,7 @@ function createProtocol(rules){
     return {v:PROTOCOL,matchId:record.matchId,ruleId:s.ruleId,you:side,revision:s.revision,turn:s.turn,
       board:{typ:s.board.typ.map((v,i)=>hidden.has(i)?null:v),val:s.board.val.map((v,i)=>hidden.has(i)?null:v),runes:s.board.typ.map((_,i)=>{const r=s.board.runes?.[i];return !r||hidden.has(i)?null:{owner:r.owner,...safeNumbers(r,['amount','turns','resonanceTotal'])};})},veiled:[...hidden],
       publicLog:s.ruleId==='faction-experiment-account-timed-v2'&&!hidden.size?(record.publicLog||[]):[],
+      matchStats:s.ruleId==='faction-experiment-account-timed-v2'&&!s.veiled?.length?record.matchStats??null:null,
       publicFrames:s.ruleId==='faction-experiment-account-timed-v2'&&!hidden.size&&record.publicFrames?.revision===s.revision?record.publicFrames:null,
       lockCol:side==='left'?s.lockCol??null:null,deadlineMs:s.clock?.deadlineMs??null,
       fighters:{left:viewFighter(s.fighters.left,side==='left'),right:viewFighter(s.fighters.right,side==='right')},
@@ -152,4 +183,4 @@ function createProtocol(rules){
   }
   return Object.freeze({createMatch,view,apply,expire});
 }
-module.exports=Object.freeze({PROTOCOL,MAX_BYTES,MAX_RECEIPTS,decode,createProtocol});
+module.exports=Object.freeze({PROTOCOL,MAX_BYTES,MAX_RECEIPTS,decode,createProtocol,recordPublicTransition:appendPublic});
