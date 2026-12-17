@@ -1,0 +1,31 @@
+name: QA PvP spell study
+on:
+  pull_request:
+    paths:
+      - 'tools/pvp-preproduction-spell-study.cjs'
+      - '.github/workflows/qa-pvp-spell-study.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        study: [focused-chaos, focused-lightning, focused-pierce, focused-tide]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check tools/pvp-preproduction-spell-study.cjs
+      - run: node tools/pvp-preproduction-spell-study.cjs ${{ matrix.study }} | tee spell-${{ matrix.study }}.jsonl
+        env:
+          WIP_SPELL_LOOKAHEAD: '1'
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spell-study-${{ matrix.study }}
+          path: spell-${{ matrix.study }}.jsonl

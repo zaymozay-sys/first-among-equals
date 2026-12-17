@@ -11,7 +11,11 @@ window.openFriendRoom=function(){
   #friend-room select{width:100%;padding:9px;background:#111621;color:white;border:1px solid #b09057;border-radius:8px}
   #friend-room .magic{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
   #friend-room .magic button{display:flex;align-items:center;gap:5px;margin:0;padding:5px;color:#f5e4be;background:#222937;font-size:12px;text-align:left;min-height:44px}
-  #friend-room .magic img{width:32px;height:32px;object-fit:contain}
+  #friend-room .magic img{width:32px;height:32px;object-fit:contain;flex-shrink:0}
+  #friend-room .magic button{min-width:0;overflow-wrap:anywhere}
+  #friend-room .magic button span{min-width:0}
+  #friend-room .battle-layout > *{min-width:0}
+  #friend-room .fighter{overflow-wrap:anywhere}
   #friend-room .turn-timer .tt-n{font-variant-numeric:tabular-nums}
   #friend-room .turn-timer.low{color:#ff5d5d}
   #friend-room .turn-clock-meta{font-size:12px;margin-bottom:4px}
@@ -41,7 +45,7 @@ window.openFriendRoom=function(){
   #friend-room .counts img{width:19px;height:19px;object-fit:contain}
   #friend-room .delta{min-height:1.4em;font-size:14px;font-weight:bold;color:#ff9c8c}
   #friend-room .delta[data-heal=true]{color:#80e6ac}
-  #friend-room .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;aspect-ratio:1;background:#26211e url('/arena-art/gems/board.webp') center/cover;border:2px solid #80663e;border-radius:6px}
+  #friend-room .grid{box-sizing:border-box;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;aspect-ratio:1;background:#26211e url('/arena-art/gems/board.webp') center/cover;border:2px solid #80663e;border-radius:6px}
   #friend-room .grid button{position:relative;min-width:0;min-height:0;display:grid;place-items:center}
   #friend-room .grid img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
   #friend-room .grid .value{position:absolute;bottom:2px;right:2px;font:700 clamp(10px,2vw,15px) system-ui;background:#111b;color:white;padding:0 3px;border-radius:3px;pointer-events:none}
@@ -58,6 +62,27 @@ window.openFriendRoom=function(){
   #friend-room .tactical-effects span{padding:2px 5px;border:1px solid #9f8756;border-radius:4px}
   #friend-room .tactical-targets{grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap}
   #friend-room .tactical-targets button{flex:1;min-width:90px}
+  #friend-room .battle-log{grid-column:1/-1;text-align:left;font-size:12px;color:#ebd9b5;background:#151b25;border:1px solid #675334;border-radius:6px;padding:5px 8px;max-height:120px;overflow:auto}
+  #friend-room .battle-layout{position:relative}
+  #friend-room .cascade-overlay{position:absolute;z-index:3;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:3px;padding:5px;border:2px solid #80663e;box-sizing:border-box;border-radius:6px;background:#26211e url('/arena-art/gems/board.webp') center/cover;pointer-events:none;overflow:hidden}
+  #friend-room .cascade-overlay .tile{position:relative;min-width:0;min-height:0;background:#111b2c;border:1px solid #46516a;border-radius:6px}
+  #friend-room .cascade-overlay img{width:100%;height:100%;object-fit:contain;display:block}
+  #friend-room .cascade-overlay .value{position:absolute;bottom:2px;right:2px;background:#111b;color:white;font-size:11px}
+  #friend-room .cascade-overlay .matched{filter:brightness(1.7);box-shadow:inset 0 0 0 2px #ffe9ab}
+  #friend-room .battle-log summary{cursor:pointer;font-weight:bold}
+  #friend-room .battle-log ol{padding-left:20px;margin:4px 0}
+  #friend-room .match-stats{grid-column:1/-1;text-align:left;font-size:12px;color:#ebd9b5;background:#151b25;border:1px solid #675334;border-radius:6px;padding:5px 8px}
+  #friend-room .history-list{text-align:left;font-size:13px;max-height:40dvh;overflow:auto}
+  #friend-room .history-list article{padding:8px 6px;border-bottom:1px solid #675334;overflow-wrap:anywhere}
+  #friend-room .history-list small{display:block;color:#b9b3a8}
+  #friend-room .match-stats summary{cursor:pointer;font-weight:bold}
+  #friend-room .match-stats table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+  #friend-room .match-stats th,#friend-room .match-stats td{padding:3px 2px;border-bottom:1px solid #67533455;text-align:right;overflow-wrap:anywhere}
+  #friend-room .match-stats :is(th,td):first-child{width:54%;text-align:left}
+  #friend-room .stats-coverage{font-size:11px;color:#b9b3a8;margin:4px 0}
+  #friend-room .grid .event-pulse{animation:arena-event .45s ease-out}
+  @keyframes arena-event{0%{box-shadow:inset 0 0 0 2px #ffe9ab,0 0 10px #ffd470;filter:brightness(1.7)}100%{box-shadow:none;filter:none}}
+  @media(prefers-reduced-motion:reduce){#friend-room .grid .event-pulse{animation:none}}
   </style><h2>Дружеская арена</h2><p role="status">Проверяем вход…</p>
   <section hidden><label>Народ<select aria-label="Народ"><option value="human">Люди</option><option value="dwarf">Гномы</option><option value="elf">Эльфы</option><option value="lizard">Ящеры</option></select></label><button data-action="search">Найти соперника</button><button data-action="create">Создать приглашение</button>
   <label>Есть код друга?<input maxlength="36" autocomplete="off" placeholder="Вставьте код"></label>
@@ -65,8 +90,8 @@ window.openFriendRoom=function(){
   <section hidden><input readonly aria-label="Код приглашения"><button data-action="copy">Скопировать код</button>
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
   <section hidden class="search-panel"><p>Поиск живого соперника</p><button class="secondary" data-action="cancel-search">Отменить поиск</button></section>
-  <div class="turn-timer turn-clock" hidden></div><div class="turn-clock-meta" hidden></div><div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><div class="tactical-targets" hidden><button data-action="seal">Отметить руны</button><button data-action="cw">↻ 90°</button><button data-action="ccw">↺ 90°</button></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
-  <button class="secondary" data-action="close">Закрыть</button>`;
+  <div class="turn-timer turn-clock" hidden></div><div class="turn-clock-meta" hidden></div><div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><details class="battle-log" hidden><summary>Последние события</summary><ol></ol></details><details class="match-stats" hidden><summary>Статистика боя</summary><p class="stats-coverage"></p><table><thead><tr><th scope="col">Показатель</th><th scope="col">Вы</th><th scope="col">Соперник</th></tr></thead><tbody></tbody></table></details><div class="tactical-targets" hidden><button data-action="seal">Отметить руны</button><button data-action="cw">↻ 90°</button><button data-action="ccw">↺ 90°</button></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
+  <button class="secondary" data-action="history" hidden>История сражений</button><div class="history-list" hidden aria-label="История сражений"></div><button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting,searching]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
   const grid=box.querySelector('.grid'),battle=box.querySelector('.battle-layout');
@@ -82,7 +107,92 @@ window.openFriendRoom=function(){
   const itemNames={block:'Блок',ricochet:'Рикошет',stones:'Камни',storm:'Гроза',venom:'Отрава',cunning:'Хитрость',scrollvenom:'Свиток отравы',scroll:'Свиток спешки',health:'Жизнь',leech:'Регенерация',scrollregen:'Свиток регенерации',swap:'Превращение',power:'Сила',fury:'Ярость',defense:'Броня',stoneskin:'Каменная кожа'};
   const tacticalNames={human:'Клятва возмездия',dwarf:'Резонанс рун',elf:'Лесной ветер',lizard:'Ядовитый укус'};
   const targetBar=box.querySelector('.tactical-targets');
-  let previous,aim,pending=null;
+  let previous,aim,pending=null,logAnimation=0,frameSerial=0,frameTimer=null,overlay=null;
+  function cancelFrames(){
+    frameSerial++;clearTimeout(frameTimer);frameTimer=null;overlay?.remove();overlay=null;
+  }
+  function animateFrames(data){
+    cancelFrames();
+    const pack=data.publicFrames;
+    if(!tactical(data)||!previous||previous.id!==data.id||data.revision!==previous.revision+1||pack?.revision!==data.revision||!pack.frames?.length||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const serial=frameSerial,frames=pack.frames.slice(0,12),rect=grid.getBoundingClientRect(),parent=battle.getBoundingClientRect();
+    if(rect.width<=0||rect.height<=0)return;
+    const layer=overlay=elem('div','cascade-overlay');layer.setAttribute('aria-hidden','true');
+    Object.assign(layer.style,{left:rect.left-parent.left+'px',top:rect.top-parent.top+'px',width:rect.width+'px',height:rect.height+'px'});
+    battle.append(layer);
+    let n=0;
+    function play(){
+      if(serial!==frameSerial||!box.open||document.hidden)return cancelFrames();
+      if(n>=frames.length)return cancelFrames();
+      const f=frames[n++],matched=new Set(f.cells||[]);
+      layer.dataset.stage=f.stage;layer.dataset.revision=String(data.revision);
+      layer.replaceChildren(...f.typ.map((t,i)=>{
+        const tile=elem('div','tile');if(matched.has(i)&&f.stage==='match')tile.classList.add('matched');
+        if(colors[t]){tile.append(img('gems/'+colors[t]+'.webp'));if(f.val[i]>1)tile.append(elem('span','value','×'+f.val[i]));}
+        const rune=f.runes?.[i];if(rune){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=rune.owner;tile.append(mark);}
+        return tile;
+      }));
+      const positions=[...layer.children].map(n=>n.getBoundingClientRect());
+      for(const [from,to] of f.moves||[]){
+        const tile=layer.children[to],source=layer.children[from];if(!tile||!source||!tile.animate)continue;
+        const a=positions[from],b=positions[to];
+        tile.animate([{transform:'translate('+(a.left-b.left)+'px,'+(a.top-b.top)+'px)'},{transform:'translate(0,0)'}],{duration:120,easing:'ease-out'});
+      }
+      frameTimer=setTimeout(play,f.stage==='match'?150:110);
+    }
+    play();
+  }
+  const stopOnResize=()=>cancelFrames();
+  window.addEventListener('resize',stopOnResize);
+  document.addEventListener('visibilitychange',stopOnResize);
+  const journal=box.querySelector('.battle-log'),statsPanel=box.querySelector('.match-stats');
+  function renderMatchStats(data){
+    const stats=data.matchStats;
+    statsPanel.hidden=!tactical(data)||!stats||stats.version!==1||stats.throughRevision!==data.revision;
+    if(statsPanel.hidden)return;
+    if(previous?.id!==data.id)statsPanel.open=false;
+    if(data.result)statsPanel.open=true;
+    const mine=data.seat===0?'left':'right',foe=mine==='left'?'right':'left';
+    const labels={swaps:'Успешные обмены',casts:'Применения магии',factions:'Национальные умения',items:'Расходники',waves:'Волны комбинаций',matchedCells:'Камни в волнах',areaCells:'Клетки магии области',extraActions:'Дополнительные действия',turnsPassed:'Передачи хода',invalidMoves:'Ошибочные обмены',timeouts:'Пропуски по времени',hpLost:'Потеря ОЗ (нетто)',hpGained:'Прирост ОЗ (нетто)',manaGained:'Прирост маны (нетто)',manaSpent:'Расход маны (нетто)'};
+    statsPanel.querySelector('.stats-coverage').textContent=(stats.fromRevision===0?'С начала боя.':'Начиная с ревизии '+stats.fromRevision+' (предыдущие действия не учтены).')+' Изменения ОЗ и маны — по итогам отдельных действий, не полный урон или лечение.';
+    statsPanel.querySelector('tbody').replaceChildren(...Object.entries(labels).map(([key,label])=>{
+      const row=elem('tr',''),name=elem('th','',label);name.scope='row';
+      row.append(name,elem('td','',String(stats[mine]?.[key]??0)),elem('td','',String(stats[foe]?.[key]??0)));return row;
+    }));
+    statsPanel.dataset.revision=String(data.revision);
+  }
+  function renderJournal(data){
+    journal.hidden=!tactical(data);if(journal.hidden)return;
+    const list=journal.querySelector('ol'),rows=[];
+    const actor=s=>s===(data.seat===0?'left':'right')?'Вы':'Соперник';
+    for(const r of (data.publicLog||[]).slice(-8)){
+      const words=[];
+      for(const e of r.events||[]){
+        const who=actor(e.side);
+        if(e.kind==='swap')words.push(who+': обмен');
+        else if(e.kind==='spell')words.push(who+': '+(spellNames[e.spell]||'магия'));
+        else if(e.kind==='faction')words.push(who+': национальное умение');
+        else if(e.kind==='wave')words.push('Каскад '+e.step+' ('+e.cells.length+' камн.)');
+        else if(e.kind==='extra'||e.kind==='wind-haste')words.push(who+': дополнительное действие');
+        else if(e.kind==='rune-wave'&&e.resonated)words.push('Резонанс рун');
+        else if(e.kind==='poison')words.push(who+': яд '+e.damage);
+        else if(e.kind==='invalid-swap')words.push(who+': неверный ход');
+        else if(e.kind==='timeout')words.push(who+': пропуск хода');
+      }
+      for(const side of ['left','right'])if(r.hp?.[side])words.push(actor(side)+': '+(r.hp[side]>0?'+':'')+r.hp[side]+' ОЗ');
+      if(words.length)rows.push(elem('li','',words.join(' · ')));
+    }
+    list.replaceChildren(...rows.reverse());
+    const serial=++logAnimation;
+    if(previous?.id!==data.id||data.revision!==previous.revision+1||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const latest=(data.publicLog||[]).find(r=>r.revision===data.revision);
+    const cells=new Set();
+    for(const e of latest?.events||[]){
+      if(e.kind==='swap'){cells.add(e.a);cells.add(e.b);}
+      if(['wave','area'].includes(e.kind))for(const i of e.cells||[])cells.add(i);
+    }
+    requestAnimationFrame(()=>{if(serial!==logAnimation||!box.open)return;for(const i of cells){const n=grid.children[i];if(!n)continue;n.classList.remove('event-pulse');void n.offsetWidth;n.classList.add('event-pulse');n.addEventListener('animationend',()=>n.classList.remove('event-pulse'),{once:true});}});
+  }
   const tactical=data=>data?.protocol===2;
   function targetUI(){
     const kind=aim?.target;targetBar.hidden=!kind;
@@ -178,18 +288,27 @@ window.openFriendRoom=function(){
     selected=undefined;
     revision=data.revision;
     grid.dataset.revision=revision;
-    grid.replaceChildren(...data.board.map((type,i)=>{
-      const cell=document.createElement('button');
+    const sameRoom=previous?.id===data.id&&grid.children.length===data.board.length;
+    if(!sameRoom)grid.replaceChildren(...data.board.map(()=>document.createElement('button')));
+    data.board.forEach((type,i)=>{
+      const cell=grid.children[i],value=data.values?.[i]||1,rune=tactical(data)&&data.runes?.[i];
+      const prevRune=sameRoom&&tactical(previous)&&previous.runes?.[i];
+      const changed=!sameRoom||previous.board[i]!==type||previous.values?.[i]!==data.values?.[i];
+      const runeChanged=(rune?.owner||null)!==(prevRune?.owner||null)||(rune?.turns||0)!==(prevRune?.turns||0);
+      if(changed||runeChanged){
+        cell.replaceChildren();
+        if(colors[type]){cell.append(img('gems/'+colors[type]+'.webp'));if(value>1)cell.append(elem('span','value','×'+value));}
+        else cell.textContent='?';
+        if(rune){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=rune.owner;mark.title='Руна · '+rune.turns+' х.';cell.append(mark);}
+      }
       cell.dataset.type=type===null?'':String(type);
-      const value=data.values?.[i]||1;
-      if(colors[type]){cell.append(img('gems/'+colors[type]+'.webp'));if(value>1)cell.append(elem('span','value','×'+value));}
-      else cell.textContent='?';
-      if(previous&&previous.id===data.id&&(previous.board[i]!==type||previous.values?.[i]!==data.values?.[i]))cell.classList.add('changed');
-      const rune=tactical(data)&&data.runes?.[i];if(rune){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=rune.owner;mark.title='Руна · '+rune.turns+' х.';cell.append(mark);}
+      cell.classList.toggle('changed',sameRoom&&changed);
+      cell.onanimationend=()=>cell.classList.remove('changed');
       cell.disabled=!active;
       cell.setAttribute('aria-label',(names[type]||'Скрытый камень')+' ×'+value+', клетка '+(i+1));
       cell.onclick=()=>{
         if(busy)return;
+        if(overlay){cancelFrames();return;}
         if(aim){
           if(aim.target==='runes'){if(type!==3||data.runes?.[i])return;const at=aim.cells.indexOf(i);if(at>=0)aim.cells.splice(at,1);else if(aim.cells.length<2)aim.cells.push(i);targetUI();return;}
           if(aim.target==='wind'){if(i>=30||i%6===5)return;aim.cell=i;targetUI();return;}
@@ -211,15 +330,38 @@ window.openFriendRoom=function(){
         selected=i;
         cell.setAttribute('aria-pressed','true');
       };
-      return cell;
-    }));
-    actions(data,active);previous=data;
+    });
+    actions(data,active);renderJournal(data);renderMatchStats(data);animateFrames(data);previous=data;
   }
   document.body.append(box);
-  box.onclose=()=>{clearTimeout(timer);clearInterval(clockInterval);box.remove()};
+  box.onclose=()=>{cancelFrames();window.removeEventListener('resize',stopOnResize);document.removeEventListener('visibilitychange',stopOnResize);clearTimeout(timer);clearInterval(clockInterval);box.remove()};
   box.showModal();
+  const historyButton=box.querySelector('[data-action=history]'),historyList=box.querySelector('.history-list');
+  let historyLoading=false;
+  async function loadHistory(){
+    if(historyLoading||busy||last!=='idle'||!box.open)return;
+    if(!historyList.hidden){historyList.hidden=true;return;}
+    historyLoading=true;historyButton.disabled=true;
+    try{
+      const r=await fetch('/api/v1/arena',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'history'}),signal:AbortSignal.timeout(9000)});
+      if(!r.ok)throw Error('history');
+      const data=await r.json();if(!Array.isArray(data.history))throw Error('history');
+      if(!box.open||last!=='idle')return;
+      const factionLabel={human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'},reasonLabel={hp:'по здоровью',surrender:'сдача','timeout-limit':'по времени','invalid-limit':'ошибочные ходы'};
+      historyList.replaceChildren(...data.history.slice(0,20).map(m=>{
+        const side=m.seat===0?'left':'right',win=m.winner===side,card=elem('article','');
+        card.append(elem('strong','',(win?'Победа':'Поражение')+' · '+(m.mode==='search'?'Арена равных':'Дружеский бой')),elem('small','',(factionLabel[m.factions?.[m.seat]]||'Герой')+' — '+(factionLabel[m.factions?.[1-m.seat]]||'Соперник')+' · '+(reasonLabel[m.reason]||m.reason)),elem('small','',new Date(m.finishedAt).toLocaleString('ru-RU')));
+        if(m.eloPreview){const delta=m.eloPreview[side]-m.eloPreview.base;card.append(elem('small','', 'Пробный Elo от 1000: '+(delta>0?'+':'')+delta+' (не начислен)'));}
+        return card;
+      }));
+      if(!data.history.length)historyList.append(elem('p','','Пока нет завершённых сражений.'));
+      historyList.hidden=false;
+    }catch{if(box.open&&last==='idle'){historyList.replaceChildren(elem('p','','Не удалось загрузить историю. Повторите попытку.'));historyList.hidden=false;}}
+    finally{historyLoading=false;historyButton.disabled=false;}
+  }
   async function run(action,move){
     if(busy||!box.open)return;
+    if(action!=='status')cancelFrames();
     clearTimeout(timer);
     busy=true;
     const mutation=['move','cast','faction','item'].includes(action)&&tactical(previous);
@@ -231,7 +373,7 @@ window.openFriendRoom=function(){
         body:JSON.stringify({action,id:pending?.id||id,...move,...(['create','accept','search'].includes(action)?{faction:faction.value}:{}),code:action==='accept'?input.value.trim():code.value}),
         signal:AbortSignal.timeout(9000)});
       if(!box.open)return;
-      if(r.status<500)pending=null;
+      if(r.status<500&&!r.ok)pending=null;
       if(['move','cast','faction','item','surrender','leave','rematch','decline','search','cancel-search'].includes(action)&&[409,422].includes(r.status)){
         clearAim();
         note.textContent=r.status===422?(action==='move'?'Выберите обмен, который соберёт линию.':'Действие недоступно: проверьте цель, камни и заряд.'):'Обновляем поле…';
@@ -246,15 +388,17 @@ window.openFriendRoom=function(){
       if(!r.ok)throw Error(r.status===401?'login':'offline');
       const data=await r.json();
       if(!['waiting','idle','paired','searching'].includes(data.state))throw Error();
+      pending=null;
       retries=0;
       idle.hidden=data.state!=='idle';
+      historyButton.hidden=data.state!=='idle'||!data.historyAvailable;if(historyButton.hidden)historyList.hidden=true;
       waiting.hidden=data.state!=='waiting';
       searching.hidden=data.state!=='searching';
       box.querySelector('h2').textContent=data.state==='paired'&&data.mode==='search'?'Арена равных':'Дружеская арена';
       leave.hidden=surrender.hidden=resultPanel.hidden=true;
       battle.hidden=data.state!=='paired';
       box.dataset.battle=String(!battle.hidden);
-      if(battle.hidden){revision=undefined;previous=undefined;clockEnd=null;paintClock();}
+      if(battle.hidden){cancelFrames();revision=undefined;previous=undefined;clockEnd=null;paintClock();}
       if(data.state==='waiting'){
         code.value=data.code;
         note.textContent='Передайте код другу. Осталось '+data.seconds+' с.';
@@ -269,7 +413,7 @@ window.openFriendRoom=function(){
       id=data.id;last=data.state;
       if(idle.hidden)timer=setTimeout(()=>run('status'),3000);
     }catch(e){
-      clockEnd=null;paintClock();
+      cancelFrames();clockEnd=null;paintClock();
       battle.hidden=idle.hidden=waiting.hidden=searching.hidden=leave.hidden=surrender.hidden=resultPanel.hidden=true;
       if(e.message!=='login'&&box.open&&retries<20){
         note.textContent='Связь прервалась. Проверяем состояние комнаты…';
@@ -290,6 +434,7 @@ window.openFriendRoom=function(){
     }
     if(action==='cancel-aim'){clearAim();note.textContent='Ваш ход';return;}
     if(action==='close')return box.close();
+    if(action==='history')return loadHistory();
     if(action==='copy'){
       try{await navigator.clipboard.writeText(code.value);note.textContent='Код скопирован'}
       catch{code.select();note.textContent='Скопируйте выделенный код'}

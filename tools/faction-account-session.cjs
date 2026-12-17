@@ -2,7 +2,7 @@
 // CI-only adapter to the existing arena room interface. No production activation.
 const {createDevelopmentRules}=require('../src/development-rules.cjs');
 const {createBattleRules}=require('./faction-pvp-experiment.cjs');
-const {createProtocol}=require('./faction-network-protocol.cjs');
+const {createProtocol,recordPublicTransition}=require('./faction-network-protocol.cjs');
 let D;
 function createTacticalSession({seed=1,level=1,faction='human',opponentFaction='human',saved=null,nowMs=1000}={}){
  if(process.env.WIP_TEST_DATABASE!=='disposable'&&process.env.WIP_TACTICAL_STAGE!=='isolated')throw Error('Disposable QA only');
@@ -23,7 +23,7 @@ function createTacticalSession({seed=1,level=1,faction='human',opponentFaction='
   const s=record.state;if(!['left','right'].includes(side)||s.result||revision!==s.revision)return false;
   const next=structuredClone(s);next.result={winner:side==='left'?'right':'left',reason:'surrender'};next.revision++;next.clock.deadlineMs=null;
   for(const f of Object.values(next.fighters))f.bag={};
-  record={...record,state:next};return true;
+  record=recordPublicTransition(record,{...record,state:next},[{kind:'end',winner:next.result.winner}]);return true;
  }
  return Object.freeze({view,command,expire:nowMs=>{const out=protocol.expire(record,record.state.revision,nowMs);if(out.ok)record=out.record;return out.ok;},surrender,snapshot,legalMoves:()=>rules.legalMoves(record.state)});
 }

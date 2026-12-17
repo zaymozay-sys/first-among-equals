@@ -1,0 +1,72 @@
+name: QA PvP preproduction
+on:
+  pull_request:
+    paths:
+      - 'tools/pvp-preproduction*'
+      - 'tools/faction-pvp-experiment.cjs'
+      - 'ops/psr/arena.cjs'
+      - 'ops/psr/arena-room-store.cjs'
+      - 'ops/psr/arena-result-archive.cjs'
+      - 'ops/psr/arena-store.cjs'
+      - 'src/friend-room.js'
+      - 'tests/tactical-friend-client.cjs'
+      - 'tests/pvp-history-browser.cjs'
+      - '.github/workflows/qa-pvp-preproduction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: node tools/pvp-preproduction-readiness-test.cjs
+      - run: node tools/pvp-preproduction-log-test.cjs
+      - run: node tools/pvp-preproduction-frames-test.cjs
+      - run: node tools/pvp-preproduction-items-test.cjs
+      - run: node tools/pvp-preproduction-stats-test.cjs
+      - run: node tools/faction-timed-arena-test.cjs
+      - run: node tools/faction-network-test.cjs
+      - run: node tools/faction-network-persistence-test.cjs
+      - run: npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
+      - run: node tests/arena-browser.cjs
+      - run: node tests/tactical-friend-client.cjs
+      - run: node tests/pvp-history-browser.cjs
+  load:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --ignore-scripts --no-save --package-lock=false pg@8.13.1
+      - name: Run isolated load matrix
+        run: |
+          sudo systemctl start postgresql
+          sudo useradd --system wip_pvp_load_qa
+          sudo -u postgres createuser wip_pvp_load_qa
+          sudo -u postgres createdb -O wip_pvp_load_qa wip_pvp_load_qa
+          tmp=$(mktemp -d)
+          cp -a tools src ops vendor dev node_modules "$tmp/"
+          sudo chown -R wip_pvp_load_qa:wip_pvp_load_qa "$tmp"
+          sudo chmod 755 "$tmp"
+          cd "$tmp"
+          sudo -u wip_pvp_load_qa env WIP_LOAD_DATABASE=disposable "$(command -v node)" tools/pvp-preproduction-load.cjs
+          cp pvp-load-results.json "$GITHUB_WORKSPACE/"
+          sudo -u wip_pvp_load_qa env WIP_LOAD_DATABASE=disposable WIP_LOAD_STORAGE=rooms "$(command -v node)" tools/pvp-preproduction-load.cjs
+          cp pvp-room-load-results.json "$GITHUB_WORKSPACE/"
+          sudo -u wip_pvp_load_qa env WIP_LOAD_DATABASE=disposable "$(command -v node)" tools/pvp-preproduction-archive-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvp-preproduction-load
+          path: |
+            pvp-load-results.json
+            pvp-room-load-results.json
+          if-no-files-found: warn

@@ -30,6 +30,13 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
   const eloPath=require('node:fs').existsSync(require('node:path').join(__dirname,'elo.cjs'))?'./elo.cjs':'../../src/elo.cjs';
   const {INITIAL_RATING}=require(eloPath);
   const validFaction=f=>['human','dwarf','elf','lizard'].includes(f);
+  function pairedView(room,entry,user,time){
+    const seat=room.players.indexOf(user);
+    if(seat<0)throw Error('Invalid active room membership');
+    const v=entry.game.view(seat===0?'left':'right');
+    return {state:'paired',mode:room.kind,id:room.id,seat,
+      ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes,publicLog:v.publicLog||[],publicFrames:v.publicFrames||null,matchStats:v.matchStats||null}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null};
+  }
   return async(req,res)=>{
     if(req.url!=='/api/v1/arena')return handler(req,res);
     const respond=(status,data={})=>{
@@ -49,9 +56,21 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       const data=JSON.parse(body);
       const user=await identify(token,'psr');
       if(!user)return respond(401);
-      function dispatch({q,rooms,choices}){
+      if(tacticalQA&&data?.action==='history'&&typeof store?.history==='function')return respond(200,{history:await store.history(user)});
+      // Opt-in only for v2; expiry or missing mapping falls back to the locked
+      // authoritative dispatcher. Reads never advance clocks or write a snapshot.
+      if(tacticalQA&&data?.action==='status'&&typeof store?.readRoom==='function'){
+        const item=await store.readRoom(user),time=now();
+        if(item&&item.room.players.includes(user)){
+          const game=createSession({seed:item.room.seed,saved:item.game}),v=game.view();
+          const live=!v.result&&Number.isFinite(v.deadlineMs)&&v.deadlineMs>time;
+          const finished=!!v.result&&Number.isFinite(item.end)&&item.end>time;
+          if(live||finished)return respond(200,pairedView(item.room,{game,votes:item.votes},user,time));
+        }
+      }
+      function dispatch({q,rooms,choices},time=now(),completed=[]){
+      const capture=(room,entry)=>{if(typeof store?.history==='function'&&entry.game.view().result)completed.push({room,game:entry.game.snapshot(),end:entry.end});};
       const reply=(status,data={})=>({status,data});
-      const time=now();
       // Resolve elapsed deadlines before handling any request, even after both clients disconnect.
       // Use each original deadline, not poll arrival time, so polling cannot extend a turn.
       for(const [room,entry] of rooms){
@@ -60,10 +79,10 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
           const deadline=v.deadlineMs;
           if(!entry.game.expire(deadline))throw Error('Arena expiry failed');
           v=entry.game.view();
-          if(v.result)entry.end=deadline+300000;
+          if(v.result){entry.end=deadline+300000;capture(room,entry);}
           else if(v.deadlineMs<=deadline)throw Error('Arena clock failed to advance');
         }
-        if(entry.end<=time){q.finish(room);rooms.delete(room)}
+        if(entry.end<=time){capture(room,entry);q.finish(room);rooms.delete(room)}
       }
       for(const [code,c] of choices)if(c.until<=time||q.pending(c.user,time)?.code!==code)choices.delete(code);
       const match=q.current(user);
@@ -72,13 +91,13 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         const entry=rooms.get(match),seat=match.players.indexOf(user),side=seat===0?'left':'right',v=entry.game.view(side);
         if(data.action==='surrender'||data.action==='leave'&&!v.result){
           if(!entry.game.surrender(side,data.revision))return reply(409);
-          entry.end=time+300000;
+          entry.end=time+300000;capture(match,entry);
         }else{
           if(!v.result||data.revision!==v.revision)return reply(409);
           if(data.action==='leave'){
             entry.votes[seat]='declined';
             q.detach(match,user);
-            if(!match.players.some(p=>q.current(p)===match))rooms.delete(match);
+            if(!match.players.some(p=>q.current(p)===match)){capture(match,entry);rooms.delete(match);}
           }else if(data.action==='decline'){
             entry.votes[seat]='declined';
           }else{
@@ -92,7 +111,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
               const next=q.rematch(match,seed);
               if(!next)return reply(409);
               rooms.set(next,{game,factions:nextFactions,votes:['pending','pending'],end:Infinity});
-              rooms.delete(match);
+              capture(match,entry);rooms.delete(match);
             }
           }
         }
@@ -137,7 +156,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         else {payload={};for(const k of tacticalQA?['cell','dir','cells']:['cell'])if(data[k]!==undefined)payload[k]=data[k];}
         const out=game.command(action==='move'?'swap':action,payload,side,revision,time,data.requestId);
         if(!out.ok)return reply(tacticalQA&&['stale-revision','wrong-turn','request-id-conflict','battle-ended'].includes(out.reason)?409:422,{reason:out.reason});
-        if(game.view().result)entry.end=time+300000;
+        if(game.view().result&&!out.duplicate){entry.end=time+300000;capture(match,entry);}
       }else if(data?.action!=='status')return reply(400);
       // Only search/status can create a public pairing; cancellation cannot.
       if(['search','status'].includes(data.action)&&q.searching(user,time)){
@@ -150,17 +169,27 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       }
       const room=q.current(user),invite=q.pending(user,time),search=q.searching(user,time);
       if(room){
-        const entry=rooms.get(room),seat=room.players.indexOf(user),v=entry.game.view(seat===0?'left':'right');
-        return reply(200,{state:'paired',mode:room.kind,id:room.id,seat:room.players.indexOf(user),
-          ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
+        return reply(200,pairedView(room,rooms.get(room),user,time));
       }
       if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
-      return reply(200,{state:'idle'});
+      return reply(200,{state:'idle',...(tacticalQA&&typeof store?.history==='function'?{historyAvailable:true}:{})});
+      }
+      // Candidate per-room transaction: only ordinary battle mutations,
+      // never queue membership, rematch, surrender or room expiration.
+      if(tacticalQA&&['move','cast','faction','item'].includes(data?.action)&&typeof store?.runRoom==='function'){
+        const fast=await store.runRoom(user,saved=>{
+          const item=saved.rooms[0],time=now();
+          const state=restore(saved),entry=[...state.rooms.values()][0],v=entry.game.view();
+          if(v.result?!(Number.isFinite(item.end)&&item.end>time):!(Number.isFinite(v.deadlineMs)&&v.deadlineMs>time))return null;
+          const completed=[],response=dispatch(state,time,completed);
+          return {response,snapshot:snapshot(state),completed};
+        });
+        if(fast)return respond(fast.status,fast.data);
       }
       const result=store?await store.run(saved=>{
-        const state=restore(saved),response=dispatch(state);
-        return {response,snapshot:snapshot(state)};
+        const state=restore(saved),completed=[],response=dispatch(state,now(),completed);
+        return {response,snapshot:snapshot(state),completed};
       }):dispatch(memory);
       return respond(result.status,result.data);
     }catch(e){return respond(e instanceof SyntaxError?400:503)}
