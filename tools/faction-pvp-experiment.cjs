@@ -72,11 +72,18 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   const combat=rng=>createCombat({balance:B,random:rng.next,caps,qaAdjustDamage:cfg?adjust:null});
   const view=b=>b.typ.map((type,i)=>type<0?null:{id:i,type,value:b.val[i],...(b.runes?.[i]?{rune:b.runes[i]}:{})});
   const save=(b,x)=>{if(cfg)b.runes=x.map(t=>t?.rune??null);};
-  const compact=(b,axis,marked=null)=>{for(const [a,z] of Engine.compactMoves(b.typ,axis)){
+  // Only capture visible, authoritative board frames in timed equal PvP.
+  const frame=(events,b,stage,moves=[],cells=[])=>{
+    if(ruleId!=='faction-experiment-account-timed-v2')return;
+    const count=events.filter(e=>e.kind==='board-frame').length;
+    if(count>=12){if(!events.some(e=>e.kind==='frame-limit'))events.push({kind:'frame-limit'});return;}
+    events.push({kind:'board-frame',stage,typ:[...b.typ],val:[...b.val],runes:b.typ.map((_,i)=>b.runes?.[i]?{owner:b.runes[i].owner,turns:b.runes[i].turns}:null),moves:moves.map(x=>[...x]),cells:[...cells]});
+  };
+  const compact=(b,axis,marked=null)=>{const moves=Engine.compactMoves(b.typ,axis);for(const [a,z] of moves){
       b.typ[z]=b.typ[a];b.val[z]=b.val[a];b.typ[a]=-1;b.val[a]=0;
       if(b.runes){b.runes[z]=b.runes[a];b.runes[a]=null;}
       if(marked){marked[z]=marked[a];marked[a]=false;}
-  }};
+  }return moves;};
   function fill(board,rng){
     board.typ.fill(-1);board.val.fill(0);if(cfg)board.runes=Array(36).fill(null);
     Engine.fillEmpty(board.typ,board.val,rng.next,ch,TYPES.length);
@@ -128,7 +135,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     let extra=false,step=0,windChargeGranted=0;const gained={};
     const collectTide=isTide?tideCollector():null;
     // Track identity through both compaction axes for this cast only.
-    const compactMarked=axis=>compact(state.board,axis,recolored);
+    const compactMarked=axis=>{const moves=compact(state.board,axis,recolored);if(moves.length)frame(events,state.board,axis,moves);};
     for(let bon=Engine.matchWave(typ,val,3);bon;bon=Engine.matchWave(typ,val,3)){
       if(items&&!wind&&!(isTide&&tideNoDrops)){
         const dropRng=restoreBattleRng(state.dropRng),drops=rewards.drops(typ,f.level,dropRng.next);
@@ -154,11 +161,13 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       if(charge)f.charge=Math.min(B.faction.charge,(f.charge||0)+charge);
       if(maxBonus>1)extra=true;
       events.push({kind:'wave',side,step,cells,maxBonus,damageStones:dmg});
+      frame(events,state.board,'match',[],cells.map(c=>c.index));
       if(monstersEnabled&&side==='right'&&f.ability==='clone')c.addSpores(f,cells.reduce((sum,k)=>sum+k.value*k.bonus,0));
       if(cfg){const x=Tactical.runeWave(view(state.board),bon,side);save(state.board,x.board);f.qaRuneBonus=x.bonus;if(x.triggered||x.defused)events.push({kind:'rune-wave',side,triggered:x.triggered,defused:x.defused,bonus:x.bonus,resonated:x.resonated,resonanceBonus:x.resonanceBonus});}
       if(dmg>0){const hit=hitWithItems(c,f,victim(state,side,c),dmg,false,undefined,Engine.cascadeMultiplier(typ,3,cascadeMult)*(f.magic?(f.stormMult||B.magic.lightning.mult):1));events.push({kind:'hit',side,target:other(side),hit});}
       if(cfg)delete f.qaRuneBonus;
       for(const cell of cells){typ[cell.index]=-1;val[cell.index]=0;if(state.board.runes)state.board.runes[cell.index]=null;if(recolored)recolored[cell.index]=false;}
+      frame(events,state.board,'clear');
       compactMarked('down');compactMarked('right');
       if(finish(state,events)||monstersEnabled&&side==='right'&&f.hp<=0)return extra;
     }
@@ -182,6 +191,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const {typ,val}=next.board;
     [typ[a],typ[b]]=[typ[b],typ[a]];[val[a],val[b]]=[val[b],val[a]];if(next.board.runes)[next.board.runes[a],next.board.runes[b]]=[next.board.runes[b],next.board.runes[a]];
     next.moves++;next.revision++;if(next.streaks){next.streaks[side].invalid=0;next.streaks[side].skips=0;}if(side==='left')clearHeroEffects(next);
+    frame(events,next.board,'swap',[[a,b],[b,a]]);
     const extra=wave(next,side,c,events),f=next.fighters[side];
     if(spellsEnabled&&f.magic)f.magicCommitted=true;
     completeAction(next,side,c,rng,events,extra,true);
@@ -191,7 +201,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   function completeAction(next,side,c,rng,events,extra,finishTurn,forcePass=false){
     const f=next.fighters[side];
     if(!next.result){
-      if(!Engine.hasMoves(next.board.typ)){fill(next.board,rng);events.push({kind:'refill'});}
+      if(!Engine.hasMoves(next.board.typ)){fill(next.board,rng);events.push({kind:'refill'});frame(events,next.board,'refill');}
       if(!finishTurn&&!(monstersEnabled&&side==='right'&&f.hp<=0)){ensureUnlocked(next,events);return;}
       if(forcePass)f.haste=false;
       const end=c.finishAction(f,extra);
@@ -428,7 +438,8 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       if(shape!=='point'){const hit=hitWithItems(c,f,victim(next,side,c),damageRule.fixed+obs,false,undefined,damageRule.mult);events.push({kind:'hit',side,target:other(side),hit});}
       for(const k of picks){typ[k]=-1;val[k]=0;if(next.board.runes)next.board.runes[k]=null;}
       events.push({kind:'area',side,shape,cells:picks,collect:area.collect});
-      if(!finish(next,events)){compact(next.board,'down');compact(next.board,'right');}
+      frame(events,next.board,'clear',[],picks);
+      if(!finish(next,events)){for(const axis of ['down','right']){const moves=compact(next.board,axis);if(moves.length)frame(events,next.board,axis,moves);}}
       cascadeMult=area.cascadeMult;
     }
     if(monstersEnabled&&side==='left'&&(!free||['chaos','pierce'].includes(spell))){if(!free)clearHeroEffects(next);else next.veiled=[];}
