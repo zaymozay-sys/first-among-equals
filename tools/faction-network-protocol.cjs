@@ -86,12 +86,22 @@ function publicEvents(events){
  }
  return out.slice(0,64);
 }
+function publicFrames(events,revision){
+ const frames=[];
+ for(const e of events||[]){
+  if(e.kind!=='board-frame'||!['swap','match','clear','down','right','refill'].includes(e.stage))continue;
+  if(!Array.isArray(e.typ)||e.typ.length!==36||!Array.isArray(e.val)||e.val.length!==36||!e.typ.every((t,i)=>integer(t,-1,3)&&(t===-1?e.val[i]===0:[1,3,5].includes(e.val[i]))))continue;
+  frames.push({stage:e.stage,typ:e.typ.slice(),val:e.val.slice(),runes:e.typ.map((t,i)=>{const r=e.runes?.[i];return t===3&&publicSide(r?.owner)&&integer(r.turns,1,10)?{owner:r.owner,turns:r.turns}:null;}),moves:(e.moves||[]).filter(m=>Array.isArray(m)&&m.length===2&&m.every(publicCell)).slice(0,36),cells:(e.cells||[]).filter(publicCell).slice(0,36)});
+  if(frames.length===12)break;
+ }
+ return {revision,frames,truncated:(events||[]).some(e=>e.kind==='frame-limit')};
+}
 function appendPublic(record,next,events){
  const s=next.state,prior=record.state;
  // Only this specific PvP controller has fully public tile locations.
  if(s.ruleId!=='faction-experiment-account-timed-v2'||s.veiled?.length||prior.veiled?.length)return next;
  const entry={revision:s.revision,events:publicEvents(events),hp:{left:s.fighters.left.hp-prior.fighters.left.hp,right:s.fighters.right.hp-prior.fighters.right.hp}};
- return {...next,publicLog:[...(record.publicLog||[]),entry].slice(-8)};
+ return {...next,publicLog:[...(record.publicLog||[]),entry].slice(-8),publicFrames:publicFrames(events,s.revision)};
 }
 function createProtocol(rules){
   if(!rules||typeof rules.ruleId!=='string')throw new TypeError('Rules required');
@@ -106,6 +116,7 @@ function createProtocol(rules){
     return {v:PROTOCOL,matchId:record.matchId,ruleId:s.ruleId,you:side,revision:s.revision,turn:s.turn,
       board:{typ:s.board.typ.map((v,i)=>hidden.has(i)?null:v),val:s.board.val.map((v,i)=>hidden.has(i)?null:v),runes:s.board.typ.map((_,i)=>{const r=s.board.runes?.[i];return !r||hidden.has(i)?null:{owner:r.owner,...safeNumbers(r,['amount','turns','resonanceTotal'])};})},veiled:[...hidden],
       publicLog:s.ruleId==='faction-experiment-account-timed-v2'&&!hidden.size?(record.publicLog||[]):[],
+      publicFrames:s.ruleId==='faction-experiment-account-timed-v2'&&!hidden.size&&record.publicFrames?.revision===s.revision?record.publicFrames:null,
       lockCol:side==='left'?s.lockCol??null:null,deadlineMs:s.clock?.deadlineMs??null,
       fighters:{left:viewFighter(s.fighters.left,side==='left'),right:viewFighter(s.fighters.right,side==='right')},
       result:s.result?{winner:s.result.winner,reason:s.result.reason}:null,
