@@ -231,7 +231,7 @@ window.openFriendRoom=function(){
         body:JSON.stringify({action,id:pending?.id||id,...move,...(['create','accept','search'].includes(action)?{faction:faction.value}:{}),code:action==='accept'?input.value.trim():code.value}),
         signal:AbortSignal.timeout(9000)});
       if(!box.open)return;
-      if(r.status<500)pending=null;
+      if(r.status<500&&!r.ok)pending=null;
       if(['move','cast','faction','item','surrender','leave','rematch','decline','search','cancel-search'].includes(action)&&[409,422].includes(r.status)){
         clearAim();
         note.textContent=r.status===422?(action==='move'?'Выберите обмен, который соберёт линию.':'Действие недоступно: проверьте цель, камни и заряд.'):'Обновляем поле…';
@@ -246,6 +246,7 @@ window.openFriendRoom=function(){
       if(!r.ok)throw Error(r.status===401?'login':'offline');
       const data=await r.json();
       if(!['waiting','idle','paired','searching'].includes(data.state))throw Error();
+      pending=null;
       retries=0;
       idle.hidden=data.state!=='idle';
       waiting.hidden=data.state!=='waiting';
