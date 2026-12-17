@@ -182,14 +182,22 @@ window.openFriendRoom=function(){
     selected=undefined;
     revision=data.revision;
     grid.dataset.revision=revision;
-    grid.replaceChildren(...data.board.map((type,i)=>{
-      const cell=document.createElement('button');
+    const sameRoom=previous?.id===data.id&&grid.children.length===data.board.length;
+    if(!sameRoom)grid.replaceChildren(...data.board.map(()=>document.createElement('button')));
+    data.board.forEach((type,i)=>{
+      const cell=grid.children[i],value=data.values?.[i]||1,rune=tactical(data)&&data.runes?.[i];
+      const prevRune=sameRoom&&tactical(previous)&&previous.runes?.[i];
+      const changed=!sameRoom||previous.board[i]!==type||previous.values?.[i]!==data.values?.[i];
+      const runeChanged=(rune?.owner||null)!==(prevRune?.owner||null)||(rune?.turns||0)!==(prevRune?.turns||0);
+      if(changed||runeChanged){
+        cell.replaceChildren();
+        if(colors[type]){cell.append(img('gems/'+colors[type]+'.webp'));if(value>1)cell.append(elem('span','value','×'+value));}
+        else cell.textContent='?';
+        if(rune){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=rune.owner;mark.title='Руна · '+rune.turns+' х.';cell.append(mark);}
+      }
       cell.dataset.type=type===null?'':String(type);
-      const value=data.values?.[i]||1;
-      if(colors[type]){cell.append(img('gems/'+colors[type]+'.webp'));if(value>1)cell.append(elem('span','value','×'+value));}
-      else cell.textContent='?';
-      if(previous&&previous.id===data.id&&(previous.board[i]!==type||previous.values?.[i]!==data.values?.[i]))cell.classList.add('changed');
-      const rune=tactical(data)&&data.runes?.[i];if(rune){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=rune.owner;mark.title='Руна · '+rune.turns+' х.';cell.append(mark);}
+      cell.classList.toggle('changed',sameRoom&&changed);
+      cell.onanimationend=()=>cell.classList.remove('changed');
       cell.disabled=!active;
       cell.setAttribute('aria-label',(names[type]||'Скрытый камень')+' ×'+value+', клетка '+(i+1));
       cell.onclick=()=>{
@@ -215,8 +223,7 @@ window.openFriendRoom=function(){
         selected=i;
         cell.setAttribute('aria-pressed','true');
       };
-      return cell;
-    }));
+    });
     actions(data,active);previous=data;
   }
   document.body.append(box);
