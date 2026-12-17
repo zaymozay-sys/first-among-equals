@@ -10,6 +10,7 @@ on:
       - 'ops/psr/arena-store.cjs'
       - 'src/friend-room.js'
       - 'tests/tactical-friend-client.cjs'
+      - 'tests/pvp-history-browser.cjs'
       - '.github/workflows/qa-pvp-preproduction.yml'
   workflow_dispatch:
 permissions:
@@ -35,6 +36,7 @@ jobs:
       - run: npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
       - run: node tests/arena-browser.cjs
       - run: node tests/tactical-friend-client.cjs
+      - run: node tests/pvp-history-browser.cjs
   load:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
