@@ -76,6 +76,11 @@ const makeSession=o=>{
     }
     assert.equal(activated.size,2);assert.ok(frameChecked);assert.ok(requests.length>=3);const duplicates=requests.filter(x=>x.requestId===requests[0].requestId);assert.equal(duplicates.length,2);assert.deepEqual(duplicates[0],duplicates[1]);
     await b.reload();await sync(rev);assert.deepEqual(errors,[]);
+    const stats=async p=>p.locator('.match-stats tbody tr').evaluateAll(ns=>ns.map(n=>[n.cells[1].textContent,n.cells[2].textContent]));
+    await a.locator('.match-stats summary').click();await b.locator('.match-stats summary').click();
+    const sa=await stats(a),sb=await stats(b);assert.equal(sa.length,15);assert.deepEqual(sa,sb.map(([x,y])=>[y,x]));
+    assert.equal(await b.locator('.match-stats').getAttribute('data-revision'),String(rev));
+    await a.locator('.match-stats summary').click();await b.locator('.match-stats summary').click();
     for(const [width,height] of [[320,568],[360,800],[390,844],[412,915],[768,1024],[1366,768],[1920,1080]]){
      await b.setViewportSize({width,height});
      const geometry=await b.locator('#friend-room').evaluate(el=>{const board=el.querySelector('.grid'),r=board.getBoundingClientRect();return {dialogWidth:el.clientWidth,scrollWidth:el.scrollWidth,boardWidth:r.width,boardHeight:r.height,cellCount:board.children.length,verticalScroll:el.scrollHeight>el.clientHeight+1};});
