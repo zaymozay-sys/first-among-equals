@@ -1,7 +1,7 @@
 'use strict';
 // Isolated candidate; never wired to live runtime. All writers use the same
 // advisory lock: shared for one room, exclusive for membership/lifecycle.
-const assert=require('node:assert/strict'),{isDeepStrictEqual}=require('node:util');
+const assert=require('node:assert/strict'),{isDeepStrictEqual}=require('node:util'),{archiveCompleted,history}=require('./arena-result-archive.cjs');
 function split(s){
  if(!s)return {meta:{version:1,waiting:[],invites:[],choices:[]},members:[],rooms:[]};
  if(s.version!==1||!Array.isArray(s.rooms)||!Array.isArray(s.queue?.active))throw Error('unsupported arena snapshot');
@@ -28,6 +28,9 @@ async function createRoomStore(pool){
   await c.query('CREATE TABLE IF NOT EXISTS arena_v2.rooms(id text PRIMARY KEY,ord integer NOT NULL UNIQUE,item jsonb NOT NULL)');
   await c.query('CREATE TABLE IF NOT EXISTS arena_v2.members(account text PRIMARY KEY,id text NOT NULL REFERENCES arena_v2.rooms(id),ord integer NOT NULL UNIQUE)');
   await c.query("INSERT INTO arena_v2.meta VALUES(true,'{\"version\":1,\"waiting\":[],\"invites\":[],\"choices\":[]}'::jsonb) ON CONFLICT DO NOTHING");
+  await c.query('CREATE TABLE IF NOT EXISTS arena_v2.results(id text PRIMARY KEY,left_account text NOT NULL,right_account text NOT NULL,payload jsonb NOT NULL,CHECK(left_account<>right_account))');
+  await c.query('CREATE INDEX IF NOT EXISTS results_left_idx ON arena_v2.results(left_account)');
+  await c.query('CREATE INDEX IF NOT EXISTS results_right_idx ON arena_v2.results(right_account)');
   await c.query('COMMIT');
  }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
  async function tx(shared,fn){
@@ -50,7 +53,8 @@ async function createRoomStore(pool){
   await db.query('UPDATE arena_v2.meta SET data=$1::jsonb WHERE singleton=true',[JSON.stringify(meta)]);
  }
  return Object.freeze({
-  async run(fn){return tx(false,async db=>{const previous=await readAll(db),{response,snapshot}=fn(structuredClone(previous));if(!isDeepStrictEqual(previous,snapshot))await writeAll(db,snapshot);return response;});},
+  async run(fn){return tx(false,async db=>{const previous=await readAll(db),{response,snapshot,completed}=fn(structuredClone(previous));await archiveCompleted(db,completed);if(!isDeepStrictEqual(previous,snapshot))await writeAll(db,snapshot);return response;});},
+  async history(user){const db=await pool.connect();try{return await history(db,user);}finally{db.release();}},
   async exportSnapshot(){return tx(false,readAll);},
   async importSnapshot(s){return tx(false,async db=>{await writeAll(db,s);assert.deepEqual(await readAll(db),s);});},
   async readRoom(user){const db=await pool.connect();try{const {rows:[r]}=await db.query('SELECT r.item FROM arena_v2.members m JOIN arena_v2.rooms r ON r.id=m.id WHERE m.account=$1',[user]);return r?.item??null;}finally{db.release();}},
@@ -62,10 +66,11 @@ async function createRoomStore(pool){
    const original=structuredClone(scoped);
    const result=fn(scoped);
    if(!result)return null;
-   const {response,snapshot}=result;
+   const {response,snapshot,completed}=result;
    // Fast path must not create/delete a room, change membership, or queue.
    assert.deepEqual(snapshot.queue,original.queue);assert.deepEqual(snapshot.choices,[]);
    assert.equal(snapshot.rooms.length,1);assert.deepEqual(snapshot.rooms[0].room,original.rooms[0].room);
+   await archiveCompleted(db,completed);
    await db.query('UPDATE arena_v2.rooms SET item=$2::jsonb WHERE id=$1 AND item IS DISTINCT FROM $2::jsonb',[r.id,JSON.stringify(snapshot.rooms[0])]);
    return response;
   });}
