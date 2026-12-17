@@ -31,7 +31,7 @@ const makeSession=o=>{
       const data=q.postDataJSON();if(data.action==='faction'||data.action==='move')requests.push(data);
       const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/v1/arena',{method:'POST',body:q.postData(),headers:{origin,cookie:'__Host-wip='+key.repeat(64),'content-type':'application/json'}});
       const body=await res.text();
-      if(drop&&data.action==='faction'&&res.ok){drop=false;return route.abort('connectionreset');}
+      if(drop&&data.action==='faction'&&res.ok){drop=false;return route.fulfill({status:200,contentType:'application/json',body:'{"state":'});}
       await route.fulfill({status:res.status,contentType:'application/json',body});
      });
      const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);await p.goto(origin);pages.push(p);return p;
