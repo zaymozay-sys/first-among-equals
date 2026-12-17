@@ -6,6 +6,7 @@ on:
       - 'tools/faction-pvp-experiment.cjs'
       - 'ops/psr/arena.cjs'
       - 'ops/psr/arena-room-store.cjs'
+      - 'ops/psr/arena-result-archive.cjs'
       - 'ops/psr/arena-store.cjs'
       - 'src/friend-room.js'
       - 'tests/tactical-friend-client.cjs'
@@ -58,6 +59,7 @@ jobs:
           cp pvp-load-results.json "$GITHUB_WORKSPACE/"
           sudo -u wip_pvp_load_qa env WIP_LOAD_DATABASE=disposable WIP_LOAD_STORAGE=rooms "$(command -v node)" tools/pvp-preproduction-load.cjs
           cp pvp-room-load-results.json "$GITHUB_WORKSPACE/"
+          sudo -u wip_pvp_load_qa env WIP_LOAD_DATABASE=disposable "$(command -v node)" tools/pvp-preproduction-archive-test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
