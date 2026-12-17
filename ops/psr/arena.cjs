@@ -173,7 +173,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       }
       if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
-      return reply(200,{state:'idle'});
+      return reply(200,{state:'idle',...(tacticalQA&&typeof store?.history==='function'?{historyAvailable:true}:{})});
       }
       // Candidate per-room transaction: only ordinary battle mutations,
       // never queue membership, rematch, surrender or room expiration.
