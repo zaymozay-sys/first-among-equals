@@ -56,6 +56,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       const data=JSON.parse(body);
       const user=await identify(token,'psr');
       if(!user)return respond(401);
+      if(tacticalQA&&data?.action==='history'&&typeof store?.history==='function')return respond(200,{history:await store.history(user)});
       // Opt-in only for v2; expiry or missing mapping falls back to the locked
       // authoritative dispatcher. Reads never advance clocks or write a snapshot.
       if(tacticalQA&&data?.action==='status'&&typeof store?.readRoom==='function'){
@@ -67,7 +68,8 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
           if(live||finished)return respond(200,pairedView(item.room,{game,votes:item.votes},user,time));
         }
       }
-      function dispatch({q,rooms,choices},time=now()){
+      function dispatch({q,rooms,choices},time=now(),completed=[]){
+      const capture=(room,entry)=>{if(typeof store?.history==='function'&&entry.game.view().result)completed.push({room,game:entry.game.snapshot(),end:entry.end});};
       const reply=(status,data={})=>({status,data});
       // Resolve elapsed deadlines before handling any request, even after both clients disconnect.
       // Use each original deadline, not poll arrival time, so polling cannot extend a turn.
@@ -77,10 +79,10 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
           const deadline=v.deadlineMs;
           if(!entry.game.expire(deadline))throw Error('Arena expiry failed');
           v=entry.game.view();
-          if(v.result)entry.end=deadline+300000;
+          if(v.result){entry.end=deadline+300000;capture(room,entry);}
           else if(v.deadlineMs<=deadline)throw Error('Arena clock failed to advance');
         }
-        if(entry.end<=time){q.finish(room);rooms.delete(room)}
+        if(entry.end<=time){capture(room,entry);q.finish(room);rooms.delete(room)}
       }
       for(const [code,c] of choices)if(c.until<=time||q.pending(c.user,time)?.code!==code)choices.delete(code);
       const match=q.current(user);
@@ -89,13 +91,13 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         const entry=rooms.get(match),seat=match.players.indexOf(user),side=seat===0?'left':'right',v=entry.game.view(side);
         if(data.action==='surrender'||data.action==='leave'&&!v.result){
           if(!entry.game.surrender(side,data.revision))return reply(409);
-          entry.end=time+300000;
+          entry.end=time+300000;capture(match,entry);
         }else{
           if(!v.result||data.revision!==v.revision)return reply(409);
           if(data.action==='leave'){
             entry.votes[seat]='declined';
             q.detach(match,user);
-            if(!match.players.some(p=>q.current(p)===match))rooms.delete(match);
+            if(!match.players.some(p=>q.current(p)===match)){capture(match,entry);rooms.delete(match);}
           }else if(data.action==='decline'){
             entry.votes[seat]='declined';
           }else{
@@ -109,7 +111,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
               const next=q.rematch(match,seed);
               if(!next)return reply(409);
               rooms.set(next,{game,factions:nextFactions,votes:['pending','pending'],end:Infinity});
-              rooms.delete(match);
+              capture(match,entry);rooms.delete(match);
             }
           }
         }
@@ -154,7 +156,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         else {payload={};for(const k of tacticalQA?['cell','dir','cells']:['cell'])if(data[k]!==undefined)payload[k]=data[k];}
         const out=game.command(action==='move'?'swap':action,payload,side,revision,time,data.requestId);
         if(!out.ok)return reply(tacticalQA&&['stale-revision','wrong-turn','request-id-conflict','battle-ended'].includes(out.reason)?409:422,{reason:out.reason});
-        if(game.view().result&&!out.duplicate)entry.end=time+300000;
+        if(game.view().result&&!out.duplicate){entry.end=time+300000;capture(match,entry);}
       }else if(data?.action!=='status')return reply(400);
       // Only search/status can create a public pairing; cancellation cannot.
       if(['search','status'].includes(data.action)&&q.searching(user,time)){
@@ -180,14 +182,14 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
           const item=saved.rooms[0],time=now();
           const state=restore(saved),entry=[...state.rooms.values()][0],v=entry.game.view();
           if(v.result?!(Number.isFinite(item.end)&&item.end>time):!(Number.isFinite(v.deadlineMs)&&v.deadlineMs>time))return null;
-          const response=dispatch(state,time);
-          return {response,snapshot:snapshot(state)};
+          const completed=[],response=dispatch(state,time,completed);
+          return {response,snapshot:snapshot(state),completed};
         });
         if(fast)return respond(fast.status,fast.data);
       }
       const result=store?await store.run(saved=>{
-        const state=restore(saved),response=dispatch(state);
-        return {response,snapshot:snapshot(state)};
+        const state=restore(saved),completed=[],response=dispatch(state,now(),completed);
+        return {response,snapshot:snapshot(state),completed};
       }):dispatch(memory);
       return respond(result.status,result.data);
     }catch(e){return respond(e instanceof SyntaxError?400:503)}
