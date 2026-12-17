@@ -23,3 +23,19 @@ New readRoom(user) does one PostgreSQL MVCC query, finds the authenticated user'
 - arena_v2.members(account_id unique, room_id, seat) for authoritative active mapping; keep historical participant IDs inside room until retention. Queue/invites with transactional membership checks, expiry indexes, unique active account constraints; advisory/row locks in consistent order, ordered UUIDs for two accounts. Status reads one indexed room; expired reads route to locked room advancement.
 - Atomic rematch/leave must update members and rooms together. Match receipt and state committed together. Match expiry cannot detach a member already assigned another room. No client-supplied user or rating. Result TTL must remain unchanged on retry.
 - Migration dry run: validate v1 version, create v2 tables separately, compare reconstructed snapshots including all queue mappings/receipts/RNG/deadlines, run synthetic concurrent workloads and crash recovery; don't duplicate writes in live mode. Cutover only after Work backup and maintenance window with writers stopped. Rollback before v2 writes via original v1; after v2 writes requires tested reverse export of latest state, not stale v1 restoration. Keep old table until explicit approval. No live SQL migration now.
+
+## Candidate 1 — actual confirmed results
+CI 50073146367, commit 63ec535c1cc354c4634100671c481c121d7889d9: regression + load success; all six workflows green. Same isolated burst matrix, independently generated room seeds.
+| Players | Move p95 ms | Status p95 ms | SQL count | Errors/desync |
+|---:|---:|---:|---:|---:|
+|2|108.96|8.42|6|0/0|
+|10|41.82|18.92|30|0/0|
+|20|69.30|22.12|60|0/0|
+|50|263.52|47.93|150|0/0|
+|100|862.70|92.12|300|0/0|
+|200|3199.25|218.67|600|0/0|
+|500|19146.82|925.22|1500|0/0|
+At 500 status p95 improved 33.2x (30691.70 -> 925.22 ms); total burst 51641.57 -> 21132.74 ms; peak RSS 405.1 -> 327.9 MiB. Mutation latency is still ~19s p95; no claimed improvement to writes. One read-only query, expiry fallback and unknown-account rejection verified. Comparisons are CI burst benchmarks, not real VPS capacity.
+
+## Candidate 2 — implementation in disposable environment
+ops/psr/arena-room-store.cjs: normalized room rows with ordered membership and queue metadata. All writers use same advisory transaction lock: shared for regular room commands (plus per-room FOR UPDATE), exclusive for lifecycle or expiry fallback (reconstructs v1 snapshot, writes only if changed). Indexed participant status read. Scope guard compares queue/membership and room identity against immutable precommand copy; commands cannot mutate other rooms. The global lifecycle path still rebuilds changed rows, not final scalable queue. Schema and module hard-gated to disposable wip_pvp_load_qa DB/role; production runtime not wired, no migration on VPS. Reversible import/export preserves v1 order, RNG, receipts, deadlines and state; tests check migration both directions, duplicate request concurrent replay and transaction rollback. SQL size comparison is not identical storage accounting: v2 sum covers room payloads only, excludes member/meta tables and indexes. Same job repeats singleton and v2 matrices; new results pending. Future: differential lifecycle tests, real mixed traffic, indexed expiry and per-account queue transactions; migration approval after measured results.
