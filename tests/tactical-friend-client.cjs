@@ -64,6 +64,13 @@ const makeSession=o=>{
     }
     assert.equal(activated.size,2);assert.ok(requests.length>=3);const duplicates=requests.filter(x=>x.requestId===requests[0].requestId);assert.equal(duplicates.length,2);assert.deepEqual(duplicates[0],duplicates[1]);
     await b.reload();await sync(rev);assert.deepEqual(errors,[]);
+    for(const [width,height] of [[320,568],[360,800],[390,844],[412,915],[768,1024],[1366,768],[1920,1080]]){
+     await b.setViewportSize({width,height});
+     const geometry=await b.locator('#friend-room').evaluate(el=>{const board=el.querySelector('.grid'),r=board.getBoundingClientRect();return {dialogWidth:el.clientWidth,scrollWidth:el.scrollWidth,boardWidth:r.width,boardHeight:r.height,cellCount:board.children.length,verticalScroll:el.scrollHeight>el.clientHeight+1};});
+     assert.ok(geometry.scrollWidth<=geometry.dialogWidth+1,JSON.stringify({width,height,geometry}));
+     assert.equal(geometry.cellCount,36);assert.ok(Math.abs(geometry.boardWidth-geometry.boardHeight)<=2);
+     console.log('PREPRODUCTION_VIEWPORT '+JSON.stringify({width,height,...geometry}));
+    }
     console.log('TACTICAL_FRIEND_CLIENT '+JSON.stringify({left,right,rev,activated:[...activated],sameRequestRetry:true,reload:true}));
    }finally{for(const c of contexts)await c.close();await new Promise(r=>server.close(r));}
   }
