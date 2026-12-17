@@ -35,7 +35,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
     if(seat<0)throw Error('Invalid active room membership');
     const v=entry.game.view(seat===0?'left':'right');
     return {state:'paired',mode:room.kind,id:room.id,seat,
-      ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes,publicLog:v.publicLog||[],publicFrames:v.publicFrames||null}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null};
+      ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes,publicLog:v.publicLog||[],publicFrames:v.publicFrames||null,matchStats:v.matchStats||null}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null};
   }
   return async(req,res)=>{
     if(req.url!=='/api/v1/arena')return handler(req,res);
