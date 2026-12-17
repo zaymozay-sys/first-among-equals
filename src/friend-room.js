@@ -71,6 +71,12 @@ window.openFriendRoom=function(){
   #friend-room .cascade-overlay .matched{filter:brightness(1.7);box-shadow:inset 0 0 0 2px #ffe9ab}
   #friend-room .battle-log summary{cursor:pointer;font-weight:bold}
   #friend-room .battle-log ol{padding-left:20px;margin:4px 0}
+  #friend-room .match-stats{grid-column:1/-1;text-align:left;font-size:12px;color:#ebd9b5;background:#151b25;border:1px solid #675334;border-radius:6px;padding:5px 8px}
+  #friend-room .match-stats summary{cursor:pointer;font-weight:bold}
+  #friend-room .match-stats table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+  #friend-room .match-stats th,#friend-room .match-stats td{padding:3px 2px;border-bottom:1px solid #67533455;text-align:right;overflow-wrap:anywhere}
+  #friend-room .match-stats :is(th,td):first-child{width:54%;text-align:left}
+  #friend-room .stats-coverage{font-size:11px;color:#b9b3a8;margin:4px 0}
   #friend-room .grid .event-pulse{animation:arena-event .45s ease-out}
   @keyframes arena-event{0%{box-shadow:inset 0 0 0 2px #ffe9ab,0 0 10px #ffd470;filter:brightness(1.7)}100%{box-shadow:none;filter:none}}
   @media(prefers-reduced-motion:reduce){#friend-room .grid .event-pulse{animation:none}}
@@ -81,7 +87,7 @@ window.openFriendRoom=function(){
   <section hidden><input readonly aria-label="Код приглашения"><button data-action="copy">Скопировать код</button>
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
   <section hidden class="search-panel"><p>Поиск живого соперника</p><button class="secondary" data-action="cancel-search">Отменить поиск</button></section>
-  <div class="turn-timer turn-clock" hidden></div><div class="turn-clock-meta" hidden></div><div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><details class="battle-log" hidden><summary>Последние события</summary><ol></ol></details><div class="tactical-targets" hidden><button data-action="seal">Отметить руны</button><button data-action="cw">↻ 90°</button><button data-action="ccw">↺ 90°</button></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
+  <div class="turn-timer turn-clock" hidden></div><div class="turn-clock-meta" hidden></div><div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><details class="battle-log" hidden><summary>Последние события</summary><ol></ol></details><details class="match-stats" hidden><summary>Статистика боя</summary><p class="stats-coverage"></p><table><thead><tr><th scope="col">Показатель</th><th scope="col">Вы</th><th scope="col">Соперник</th></tr></thead><tbody></tbody></table></details><div class="tactical-targets" hidden><button data-action="seal">Отметить руны</button><button data-action="cw">↻ 90°</button><button data-action="ccw">↺ 90°</button></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
   <button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting,searching]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
@@ -136,7 +142,22 @@ window.openFriendRoom=function(){
   const stopOnResize=()=>cancelFrames();
   window.addEventListener('resize',stopOnResize);
   document.addEventListener('visibilitychange',stopOnResize);
-  const journal=box.querySelector('.battle-log');
+  const journal=box.querySelector('.battle-log'),statsPanel=box.querySelector('.match-stats');
+  function renderMatchStats(data){
+    const stats=data.matchStats;
+    statsPanel.hidden=!tactical(data)||!stats||stats.version!==1||stats.throughRevision!==data.revision;
+    if(statsPanel.hidden)return;
+    if(previous?.id!==data.id)statsPanel.open=false;
+    if(data.result)statsPanel.open=true;
+    const mine=data.seat===0?'left':'right',foe=mine==='left'?'right':'left';
+    const labels={swaps:'Успешные обмены',casts:'Применения магии',factions:'Национальные умения',items:'Расходники',waves:'Волны комбинаций',matchedCells:'Камни в волнах',areaCells:'Клетки магии области',extraActions:'Дополнительные действия',turnsPassed:'Передачи хода',invalidMoves:'Ошибочные обмены',timeouts:'Пропуски по времени',hpLost:'Потеря ОЗ (нетто)',hpGained:'Прирост ОЗ (нетто)',manaGained:'Прирост маны (нетто)',manaSpent:'Расход маны (нетто)'};
+    statsPanel.querySelector('.stats-coverage').textContent=(stats.fromRevision===0?'С начала боя.':'Начиная с ревизии '+stats.fromRevision+' (предыдущие действия не учтены).')+' Изменения ОЗ и маны — по итогам отдельных действий, не полный урон или лечение.';
+    statsPanel.querySelector('tbody').replaceChildren(...Object.entries(labels).map(([key,label])=>{
+      const row=elem('tr',''),name=elem('th','',label);name.scope='row';
+      row.append(name,elem('td','',String(stats[mine]?.[key]??0)),elem('td','',String(stats[foe]?.[key]??0)));return row;
+    }));
+    statsPanel.dataset.revision=String(data.revision);
+  }
   function renderJournal(data){
     journal.hidden=!tactical(data);if(journal.hidden)return;
     const list=journal.querySelector('ol'),rows=[];
@@ -307,7 +328,7 @@ window.openFriendRoom=function(){
         cell.setAttribute('aria-pressed','true');
       };
     });
-    actions(data,active);renderJournal(data);animateFrames(data);previous=data;
+    actions(data,active);renderJournal(data);renderMatchStats(data);animateFrames(data);previous=data;
   }
   document.body.append(box);
   box.onclose=()=>{cancelFrames();window.removeEventListener('resize',stopOnResize);document.removeEventListener('visibilitychange',stopOnResize);clearTimeout(timer);clearInterval(clockInterval);box.remove()};
