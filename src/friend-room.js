@@ -123,9 +123,10 @@ window.openFriendRoom=function(){
         const rune=f.runes?.[i];if(rune){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=rune.owner;tile.append(mark);}
         return tile;
       }));
+      const positions=[...layer.children].map(n=>n.getBoundingClientRect());
       for(const [from,to] of f.moves||[]){
         const tile=layer.children[to],source=layer.children[from];if(!tile||!source||!tile.animate)continue;
-        const a=source.getBoundingClientRect(),b=tile.getBoundingClientRect();
+        const a=positions[from],b=positions[to];
         tile.animate([{transform:'translate('+(a.left-b.left)+'px,'+(a.top-b.top)+'px)'},{transform:'translate(0,0)'}],{duration:120,easing:'ease-out'});
       }
       frameTimer=setTimeout(play,f.stage==='match'?150:110);
@@ -283,6 +284,7 @@ window.openFriendRoom=function(){
       cell.setAttribute('aria-label',(names[type]||'Скрытый камень')+' ×'+value+', клетка '+(i+1));
       cell.onclick=()=>{
         if(busy)return;
+        if(overlay){cancelFrames();return;}
         if(aim){
           if(aim.target==='runes'){if(type!==3||data.runes?.[i])return;const at=aim.cells.indexOf(i);if(at>=0)aim.cells.splice(at,1);else if(aim.cells.length<2)aim.cells.push(i);targetUI();return;}
           if(aim.target==='wind'){if(i>=30||i%6===5)return;aim.cell=i;targetUI();return;}
