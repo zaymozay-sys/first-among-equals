@@ -61,10 +61,39 @@ function local(){
  console.log('SPELL_LOCAL_TOTAL '+JSON.stringify({attempts,tideCases,levels:8,states:96,allSpells:true}));
 }
 function simulate(level,left,right,seed,first,disabledSide,disabledSpell){
+ const deep=process.env.WIP_SPELL_LOOKAHEAD==='1';
  let s=game(level,left,right,seed,first),steps=0;const uses=Object.fromEntries(spells.map(x=>[x,0])),net=Object.fromEntries(spells.map(x=>[x,0]));
  for(;steps<220&&!s.result;steps++){
   const side=s.turn,o=R.options(s,side),f=s.fighters[side];let best=null;
-  function consider(out,kind,cost=0,bonus=0){if(!out.ok)return;const m=metrics(s,out,cost);const score=m.score+bonus;if(!best||score>best.score)best={out,kind,m,score};}
+  const prep=new Set(['lightning','mirror','sacrifice','temper','fury','chaos','pierce','item','faction']);
+  function value(out){
+   let score=metrics(s,out).score;
+   // Compare a sampled opponent reply for moves that pass the turn.
+   if(deep&&!out.state.result&&out.state.turn!==side){
+    let risk=0;const next=out.state;
+    for(const m of R.legalMoves(next).slice(0,5)){
+     const reply=R.swap(next,{...base(next),...m});if(!reply.ok)continue;
+     const x=next.fighters[side],y=reply.state.fighters[side];
+     risk=Math.max(risk,(x.hp-y.hp)*110/x.max+(reply.state.result?.winner===other(side)?100000:0));
+    }
+    score-=risk*.7;
+   }
+   return score;
+  }
+  function consider(out,kind,cost=0,bonus=0){
+   if(!out.ok)return;
+   const m=metrics(s,out,cost);let score=deep?value(out):m.score+bonus;
+   if(deep&&prep.has(kind)&&!out.state.result&&out.state.turn===side){
+    let follow=-Infinity;
+    for(const swap of R.legalMoves(out.state)){
+     const r=R.swap(out.state,{...base(out.state),...swap});if(r.ok)follow=Math.max(follow,value(r));
+    }
+    // A preparation must beat the ordinary move after paying its full cost.
+    if(Number.isFinite(follow))score=Math.max(score,follow-.25);
+    if(kind==='faction')score+=2;
+   }
+   if(!best||score>best.score)best={out,kind,m,score};
+  }
   for(const m of R.legalMoves(s))consider(R.swap(s,{...base(s),...m}),'swap');
   for(const x of o.spells)if(x.ready&&!(side===disabledSide&&x.spell===disabledSpell)){
    // Cancellation has zero tactical value and can produce a prep/cancel loop.
@@ -85,16 +114,17 @@ function simulate(level,left,right,seed,first,disabledSide,disabledSpell){
 }
 function tournament(disabled){
  const row={games:0,wins:0,losses:0,draws:0,steps:0,uses:Object.fromEntries(spells.map(x=>[x,0])),net:Object.fromEntries(spells.map(x=>[x,0]))};
- const levels=disabled==='none'?[1,41,91]:[91];
+ const deep=process.env.WIP_SPELL_LOOKAHEAD==='1',levels=deep?[91]:disabled==='none'?[1,41,91]:[91];
+ const repetitions=deep?4:1;
  const byLevel={};
- for(const level of levels)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)for(const seat of ['left','right']){
+ for(const level of levels)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)for(const seat of ['left','right'])for(let trial=0;trial<repetitions;trial++){
   const left=seat==='left'?factions[i]:factions[j],right=seat==='left'?factions[j]:factions[i];
   // same seeds/seat across ablations; restricted player alternates actual opening.
-  const x=simulate(level,left,right,610000+level*100+i*4+j,'left',seat,disabled);
+  const x=simulate(level,left,right,(deep?910000+trial*10000:610000)+level*100+i*4+j,'left',seat,disabled);
   const v=byLevel[level]??={games:0,wins:0,losses:0,draws:0};v.games++;v.wins+=+(x.winner===seat);v.losses+=+(x.winner===other(seat));v.draws+=+(x.winner==='draw');
   row.games++;row.wins+=+(x.winner===seat);row.losses+=+(x.winner===other(seat));row.draws+=+(x.winner==='draw');row.steps+=x.steps;
   for(const spell of spells){row.uses[spell]+=x.uses[spell];row.net[spell]+=x.net[spell];}
  }
- console.log('SPELL_ABLATION '+JSON.stringify({disabled,levels,byLevel,...row}));
+ console.log('SPELL_ABLATION '+JSON.stringify({disabled,levels,byLevel,lookahead:deep,repetitions,...row}));
 }
 const mode=process.argv[2]||'local';if(mode==='local')local();else if(mode==='none'||spells.includes(mode))tournament(mode);else throw Error('unknown study');
