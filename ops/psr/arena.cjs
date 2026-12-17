@@ -67,9 +67,8 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
           if(live||finished)return respond(200,pairedView(item.room,{game,votes:item.votes},user,time));
         }
       }
-      function dispatch({q,rooms,choices}){
+      function dispatch({q,rooms,choices},time=now()){
       const reply=(status,data={})=>({status,data});
-      const time=now();
       // Resolve elapsed deadlines before handling any request, even after both clients disconnect.
       // Use each original deadline, not poll arrival time, so polling cannot extend a turn.
       for(const [room,entry] of rooms){
@@ -173,6 +172,18 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});
       return reply(200,{state:'idle'});
+      }
+      // Candidate per-room transaction: only ordinary battle mutations,
+      // never queue membership, rematch, surrender or room expiration.
+      if(tacticalQA&&['move','cast','faction','item'].includes(data?.action)&&typeof store?.runRoom==='function'){
+        const fast=await store.runRoom(user,saved=>{
+          const item=saved.rooms[0],time=now();
+          const state=restore(saved),entry=[...state.rooms.values()][0],v=entry.game.view();
+          if(v.result?!(Number.isFinite(item.end)&&item.end>time):!(Number.isFinite(v.deadlineMs)&&v.deadlineMs>time))return null;
+          const response=dispatch(state,time);
+          return {response,snapshot:snapshot(state)};
+        });
+        if(fast)return respond(fast.status,fast.data);
       }
       const result=store?await store.run(saved=>{
         const state=restore(saved),response=dispatch(state);
