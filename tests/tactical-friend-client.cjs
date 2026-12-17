@@ -2,7 +2,8 @@
 process.env.WIP_TEST_DATABASE='disposable';
 const assert=require('node:assert/strict'),{chromium}=require('playwright-core'),{readFileSync,mkdirSync}=require('node:fs'),{createServer}=require('node:http');
 const {createTacticalSession}=require('../tools/faction-account-session.cjs'),T=require('../tools/faction-tactical-rules.cjs'),Engine=require('../vendor/game-core/src/engine.cjs');
-const origin='https://wiparena.ru',script=readFileSync('src/friend-room.js','utf8');
+const dist=process.env.PSR_STAGE_DIST,origin=dist?'https://qa.wiparena.ru':'https://wiparena.ru',script=readFileSync('src/friend-room.js','utf8');
+const path=require('node:path');
 const makeSession=o=>{
  const session=createTacticalSession(o);if(o.saved)return session;
  const saved=session.snapshot();for(const f of Object.values(saved.record.state.fighters))f.charge=15;
@@ -13,7 +14,7 @@ const makeSession=o=>{
  mkdirSync('test-results/tactical-friend-client',{recursive:true});
  try{
   for(const [left,right] of [['human','lizard'],['dwarf','elf']]){
-   const handler=require('../ops/psr/arena.cjs')((q,r)=>{r.writeHead(404);r.end();},async token=>token[0],Date.now,require('../src/queue.cjs').createQueue,makeSession,null,true);
+   const handler=require('../ops/psr/arena.cjs')((q,r)=>{r.writeHead(404);r.end();},async token=>token[0],Date.now,require('../src/queue.cjs').createQueue,makeSession,null,true,origin);
    const server=createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));
    const contexts=[],pages=[],errors=[],requests=[];let drop=true;
    try{
@@ -21,7 +22,13 @@ const makeSession=o=>{
      const c=await browser.newContext({viewport:{width,height:850},reducedMotion:'reduce'});contexts.push(c);
      await c.route(origin+'/**',async route=>{
       const q=route.request();
-      if(q.url()===origin+'/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
+      if(!dist&&q.url()===origin+'/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
+      if(dist&&q.url()!==origin+'/api/v1/arena'){
+       const u=new URL(q.url()),file=path.resolve(dist,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!file.startsWith(path.resolve(dist)+path.sep))return route.abort();
+       const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.json':'application/json'}[path.extname(file)]||'application/octet-stream';
+       try{return route.fulfill({contentType:mime,body:readFileSync(file)});}catch{return route.fulfill({status:404,body:''});}
+      }
+      if(q.url().startsWith(origin+'/art/heroes/')){const name=q.url().slice((origin+'/art/').length);try{return route.fulfill({contentType:'image/webp',body:readFileSync('public/art/'+name)});}catch{return route.abort();}}
       if(q.url().startsWith(origin+'/arena-art/')){
        const name=q.url().slice((origin+'/arena-art/').length);
        if(!/^(gems|heroes|spells|items)\/[a-z-]+\.webp$/.test(name))return route.abort();
@@ -34,17 +41,22 @@ const makeSession=o=>{
       if(drop&&data.action==='faction'&&res.ok){drop=false;return route.abort('connectionreset');}
       await route.fulfill({status:res.status,contentType:'application/json',body});
      });
-     const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);await p.goto(origin);pages.push(p);return p;
+     const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);await p.goto(origin);if(dist){await p.waitForFunction(()=>typeof window.openFriendRoom==='function');await p.evaluate(()=>window.openFriendRoom());}pages.push(p);return p;
     }
     const a=await device('a',1280),b=await device('b',360),btn=(p,x)=>p.locator('[data-action='+x+']');
     await a.getByLabel('Народ').selectOption(left);await btn(a,'create').click();await a.getByLabel('Код приглашения').waitFor();
     await b.getByLabel('Народ').selectOption(right);await b.getByPlaceholder('Вставьте код').fill(await a.getByLabel('Код приглашения').inputValue());await btn(b,'accept').click();
-    for(const p of pages)await p.locator('.grid[data-revision="0"]').waitFor();
+    for(const p of pages){await p.locator('.grid[data-revision="0"]').waitFor();if(dist){
+      const sizes=await p.locator('#friend-room').evaluate(e=>{const g=e.querySelector('.grid').getBoundingClientRect(),r=e.getBoundingClientRect();return {width:r.width,height:r.height,vw:innerWidth,vh:innerHeight,grid:g.width,gridH:g.height,overflow:e.scrollWidth-e.clientWidth,art:getComputedStyle(e.querySelector('.grid'),'::after').backgroundImage,frame:getComputedStyle(e.querySelector('.fighter')).borderImageSource};});
+      assert.ok(sizes.width>=sizes.vw-2&&sizes.height>=sizes.vh-2,JSON.stringify(sizes));assert.ok(sizes.grid>=200&&Math.abs(sizes.grid-sizes.gridH)<2);assert.ok(sizes.overflow<=1);assert.match(sizes.art,/battle3-board-full/);assert.match(sizes.frame,/battle3-card-frame/);
+      const images=await p.locator('#friend-room .portrait, #friend-room .grid img').evaluateAll(async nodes=>{await Promise.all(nodes.map(n=>n.decode()));return nodes.every(n=>n.naturalWidth>0)});assert.ok(images);
+      await p.screenshot({path:'test-results/tactical-friend-client/'+(p===a?'desktop':'mobile')+'-'+left+'.png'});
+     }}
     const seat0=(await a.getByRole('status').innerText()).includes('место — 1')?a:b,seat1=seat0===a?b:a;
     const byFaction={[left]:a,[right]:b},activated=new Set();
     const sync=async rev=>{for(const p of pages)await p.locator('.grid[data-revision="'+rev+'"]').waitFor();
      const read=p=>p.locator('.grid button').evaluateAll(ns=>ns.map(n=>[n.dataset.type,n.textContent,n.querySelector('.rune-mark')?.dataset.owner||null]));
-     assert.deepEqual(await read(a),await read(b));
+     assert.deepEqual(await read(a),await read(b));for(const p of pages)assert.ok(await p.locator('.grid button[data-empty=true]').evaluateAll(ns=>ns.every(n=>!n.textContent.includes('?')&&!n.querySelector('img'))));
      for(const p of pages)assert.ok(await p.locator('#friend-room').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     };
     let rev=0;
@@ -63,7 +75,7 @@ const makeSession=o=>{
      }else{const board=await cells.evaluateAll(ns=>ns.map(n=>Number(n.dataset.type)));const move=Engine.legalMoves(board)[0];assert.ok(move);await cells.nth(move.a).click();await cells.nth(move.b).click();await sync(++rev);}
     }
     assert.equal(activated.size,2);assert.ok(requests.length>=3);const duplicates=requests.filter(x=>x.requestId===requests[0].requestId);assert.equal(duplicates.length,2);assert.deepEqual(duplicates[0],duplicates[1]);
-    await b.reload();await sync(rev);assert.deepEqual(errors,[]);
+    await b.reload();if(dist){await b.waitForFunction(()=>typeof window.openFriendRoom==='function');await b.evaluate(()=>window.openFriendRoom());}await sync(rev);assert.deepEqual(errors,[]);
     console.log('TACTICAL_FRIEND_CLIENT '+JSON.stringify({left,right,rev,activated:[...activated],sameRequestRetry:true,reload:true}));
    }finally{for(const c of contexts)await c.close();await new Promise(r=>server.close(r));}
   }

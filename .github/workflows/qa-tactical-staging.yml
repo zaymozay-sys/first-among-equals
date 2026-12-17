@@ -4,6 +4,8 @@ on:
     paths:
       - 'ops/psr/staging-*'
       - 'ops/psr/psr-stage.service'
+      - 'src/friend-room.js'
+      - 'tests/tactical-friend-client.cjs'
       - 'tools/build-tactical-staging.py'
       - 'tests/psr-stage-client-network.test.cjs'
       - '.github/workflows/qa-tactical-staging.yml'
@@ -54,6 +56,15 @@ jobs:
           test -f staging-bundle/server/package-lock.json
           test -f staging-bundle/client/index.html
           test -f staging-bundle/client/arena-art/gems/board.webp
+      - name: Test full generated stage battle UI
+        run: |
+          npm install --no-save --ignore-scripts playwright-core
+          PSR_STAGE_DIST="$PWD/staging-bundle/client" node tests/tactical-friend-client.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psr-stage-battle-screenshots
+          path: test-results/tactical-friend-client/
       - name: Test isolated stage database and API
         run: |
           sudo systemctl start postgresql
