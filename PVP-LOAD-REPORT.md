@@ -39,3 +39,16 @@ At 500 status p95 improved 33.2x (30691.70 -> 925.22 ms); total burst 51641.57 -
 
 ## Candidate 2 — implementation in disposable environment
 ops/psr/arena-room-store.cjs: normalized room rows with ordered membership and queue metadata. All writers use same advisory transaction lock: shared for regular room commands (plus per-room FOR UPDATE), exclusive for lifecycle or expiry fallback (reconstructs v1 snapshot, writes only if changed). Indexed participant status read. Scope guard compares queue/membership and room identity against immutable precommand copy; commands cannot mutate other rooms. The global lifecycle path still rebuilds changed rows, not final scalable queue. Schema and module hard-gated to disposable wip_pvp_load_qa DB/role; production runtime not wired, no migration on VPS. Reversible import/export preserves v1 order, RNG, receipts, deadlines and state; tests check migration both directions, duplicate request concurrent replay and transaction rollback. SQL size comparison is not identical storage accounting: v2 sum covers room payloads only, excludes member/meta tables and indexes. Same job repeats singleton and v2 matrices; new results pending. Future: differential lifecycle tests, real mixed traffic, indexed expiry and per-account queue transactions; migration approval after measured results.
+
+## Candidate 2 — confirmed results
+CI 50075401634 (2a9f9aaf6c88f5e6cbcfc4deaea16adc979be03a), both matrices in same runner; all six workflows passed. P95 ms:
+| Players | Singleton move | Room move | Singleton status | Room status |
+|---:|---:|---:|---:|---:|
+|2|153.88|48.61|11.40|11.66|
+|10|35.01|80.45|19.14|13.09|
+|20|83.56|33.55|22.97|21.01|
+|50|320.66|58.20|50.95|46.50|
+|100|947.84|232.46|99.96|88.18|
+|200|3629.26|287.10|314.65|157.84|
+|500|22024.47|567.72|1080.39|329.29|
+500 players: total burst 24271.83 -> 951.52 ms; peak RSS 329.2 -> 245.9 MiB; queries 1500 -> 2000 (more small queries, no global serialization of ordinary moves). All 14 samples zero errors/desync. PVP_ROOM_MIGRATION import/export/reverse/concurrentReplay/rollback true. Scope: separate CI DB only, no live migration, short burst, synthetic accounts. Mixed lifecycle traffic and long-running tests remain. 
