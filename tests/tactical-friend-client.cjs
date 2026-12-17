@@ -49,7 +49,7 @@ const makeSession=o=>{
      for(const p of pages)assert.ok(await p.evaluate(()=>!window.__qaCells||[...document.querySelectorAll('.grid button')].every((n,i)=>n===window.__qaCells[i])),'existing cells must retain identity across revisions');
      for(const p of pages)assert.ok(await p.locator('#friend-room').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     };
-    let rev=0;
+    let rev=0,frameChecked=false;
     for(let k=0;k<12&&activated.size<2;k++){
      const p=(await seat0.getByRole('status').innerText()).includes('Ваш ход')?seat0:seat1,fac=p===a?left:right;
      const ability=p.locator('.magic [data-spell^="ability-"]'),cells=p.locator('.grid button');
@@ -62,9 +62,19 @@ const makeSession=o=>{
       if(fac==='human')assert.ok((await p.locator('.tactical-effects').allTextContents()).some(x=>x.includes('Клятва')));
       if(fac==='lizard')assert.ok((await p.locator('.tactical-effects').allTextContents()).some(x=>x.includes('Яд')));
       await p.screenshot({path:'test-results/tactical-friend-client/'+fac+'.png',fullPage:true});
-     }else{const board=await cells.evaluateAll(ns=>ns.map(n=>Number(n.dataset.type)));const move=Engine.legalMoves(board)[0];assert.ok(move);await cells.nth(move.a).click();await cells.nth(move.b).click();await sync(++rev);}
+     }else{const board=await cells.evaluateAll(ns=>ns.map(n=>Number(n.dataset.type)));const move=Engine.legalMoves(board)[0];assert.ok(move);if(!frameChecked)await p.emulateMedia({reducedMotion:'no-preference'});
+      await cells.nth(move.a).click();await cells.nth(move.b).click();
+      if(!frameChecked){
+       const layer=p.locator('.cascade-overlay');await layer.waitFor({state:'visible'});
+       assert.equal(await layer.locator('.tile').count(),36);
+       assert.equal(await layer.getAttribute('aria-hidden'),'true');
+       const size=p.viewportSize();await p.setViewportSize({width:size.width+1,height:size.height});
+       await layer.waitFor({state:'detached'});await p.setViewportSize(size);
+       await p.emulateMedia({reducedMotion:'reduce'});frameChecked=true;
+      }
+      await sync(++rev);}
     }
-    assert.equal(activated.size,2);assert.ok(requests.length>=3);const duplicates=requests.filter(x=>x.requestId===requests[0].requestId);assert.equal(duplicates.length,2);assert.deepEqual(duplicates[0],duplicates[1]);
+    assert.equal(activated.size,2);assert.ok(frameChecked);assert.ok(requests.length>=3);const duplicates=requests.filter(x=>x.requestId===requests[0].requestId);assert.equal(duplicates.length,2);assert.deepEqual(duplicates[0],duplicates[1]);
     await b.reload();await sync(rev);assert.deepEqual(errors,[]);
     for(const [width,height] of [[320,568],[360,800],[390,844],[412,915],[768,1024],[1366,768],[1920,1080]]){
      await b.setViewportSize({width,height});
@@ -73,7 +83,7 @@ const makeSession=o=>{
      assert.equal(geometry.cellCount,36);assert.ok(Math.abs(geometry.boardWidth-geometry.boardHeight)<=2);
      console.log('PREPRODUCTION_VIEWPORT '+JSON.stringify({width,height,...geometry}));
     }
-    console.log('TACTICAL_FRIEND_CLIENT '+JSON.stringify({left,right,rev,activated:[...activated],sameRequestRetry:true,reload:true}));
+    console.log('TACTICAL_FRIEND_CLIENT '+JSON.stringify({left,right,rev,activated:[...activated],sameRequestRetry:true,reload:true,frameOverlay:frameChecked,resizeCancels:true}));
    }finally{for(const c of contexts)await c.close();await new Promise(r=>server.close(r));}
   }
  }finally{await browser.close();}
