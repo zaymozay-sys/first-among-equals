@@ -137,7 +137,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
         else {payload={};for(const k of tacticalQA?['cell','dir','cells']:['cell'])if(data[k]!==undefined)payload[k]=data[k];}
         const out=game.command(action==='move'?'swap':action,payload,side,revision,time,data.requestId);
         if(!out.ok)return reply(tacticalQA&&['stale-revision','wrong-turn','request-id-conflict','battle-ended'].includes(out.reason)?409:422,{reason:out.reason});
-        if(game.view().result)entry.end=time+300000;
+        if(game.view().result&&!out.duplicate)entry.end=time+300000;
       }else if(data?.action!=='status')return reply(400);
       // Only search/status can create a public pairing; cancellation cannot.
       if(['search','status'].includes(data.action)&&q.searching(user,time)){
