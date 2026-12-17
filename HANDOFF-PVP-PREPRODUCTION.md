@@ -15,3 +15,6 @@ CI 50078921940 passed previous journal regression and load; PREPRODUCTION_PUBLIC
 
 ## Sixth block
 Frame CI 50079872375 passed: 256 commands, 1282 frames, 308 clears, 1295 moves, 5 truncated sequences, restoration/replay/final parity true. Both browser pairs passed frame overlay and resize cancellation. Load job also passed. Added separate all-13-spell study (96 controlled states / 8 levels and 192 scheduled battles, small ablation screening). Results pending; see PVP-BALANCE-REPORT.md. Approved Tide and other rules unchanged. Next confirm study, expand any promising/imbalanced cases with independent seeds, test consumables, then statistics. No deployment, public data or HM changes.
+
+## Seventh block
+CI 50080601427 first spell study confirmed 14976 attempts, 192 matches, 288 Tide checks; no win-rate imbalance demonstrated in 12 level91 matches/ablation. First agent ignores delayed prep value. Added lookahead and four independent seeds for 672 scheduled matches plus 160 all-tier consumable fixtures and 160 drop pool cases. See PVP-BALANCE-REPORT.md. New CI not confirmed. Next verify new tests, fix genuine defects only, evaluate improved agent usage and prioritize further independent trials if needed. Then persistent match statistics and Elo prototype without real rating writes. No Work or VPS changes.
