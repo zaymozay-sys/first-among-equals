@@ -61,18 +61,51 @@ function canonicalState(s){
     return v;
   }));
 }
+// Explicit public event projection. Only for symmetric visible-board PvP.
+// No raw event objects, RNG, item drops, private inventory or account IDs.
+const publicSide=s=>s==='left'||s==='right';
+const publicCell=n=>integer(n,0,35);
+const publicAmount=n=>Number.isFinite(n)?Math.max(-100000000,Math.min(100000000,n)):0;
+function publicEvents(events){
+ const out=[];
+ for(const e of events||[]){
+  if(!publicSide(e.side)&&e.kind!=='end'&&e.kind!=='refill')continue;
+  const side=e.side;
+  if(e.kind==='swap'&&publicCell(e.a)&&publicCell(e.b))out.push({kind:'swap',side,a:e.a,b:e.b});
+  else if(e.kind==='wave')out.push({kind:'wave',side,step:integer(e.step,1,10000)?e.step:1,cells:(e.cells||[]).filter(c=>publicCell(c.index)).slice(0,36).map(c=>c.index)});
+  else if(e.kind==='hit'&&publicSide(e.target))out.push({kind:'hit',side,target:e.target});
+  else if(e.kind==='heal')out.push({kind:'heal',side,amount:publicAmount(e.amount)});
+  else if(e.kind==='spell'&&Object.hasOwn(spellTargets,e.spell))out.push({kind:'spell',side,spell:e.spell});
+  else if(e.kind==='faction')out.push({kind:'faction',side});
+  else if(e.kind==='poison')out.push({kind:'poison',side,damage:publicAmount(e.damage)});
+  else if(e.kind==='area')out.push({kind:'area',side,cells:(e.cells||[]).filter(publicCell).slice(0,36)});
+  else if(e.kind==='rune-wave')out.push({kind:'rune-wave',side,triggered:publicAmount(e.triggered),defused:publicAmount(e.defused),resonated:!!e.resonated});
+  else if(['turn','extra','wind-haste','invalid-swap','timeout'].includes(e.kind))out.push({kind:e.kind,side});
+  else if(e.kind==='end'&&publicSide(e.winner))out.push({kind:'end',winner:e.winner});
+  else if(e.kind==='refill')out.push({kind:'refill'});
+ }
+ return out.slice(0,64);
+}
+function appendPublic(record,next,events){
+ const s=next.state,prior=record.state;
+ // Only this specific PvP controller has fully public tile locations.
+ if(s.ruleId!=='faction-experiment-account-timed-v2'||s.veiled?.length||prior.veiled?.length)return next;
+ const entry={revision:s.revision,events:publicEvents(events),hp:{left:s.fighters.left.hp-prior.fighters.left.hp,right:s.fighters.right.hp-prior.fighters.right.hp}};
+ return {...next,publicLog:[...(record.publicLog||[]),entry].slice(-8)};
+}
 function createProtocol(rules){
   if(!rules||typeof rules.ruleId!=='string')throw new TypeError('Rules required');
   const sideOf=(record,actor)=>typeof actor==='string'?(actor===record.players.left?'left':actor===record.players.right?'right':null):null;
   function createMatch({matchId,leftId,rightId,state}={}){
     if(!id(matchId)||!id(leftId)||!id(rightId)||leftId===rightId||state?.ruleId!==rules.ruleId||state?.revision!==0)throw new TypeError('Invalid match');
-    return {matchId,players:{left:leftId,right:rightId},state:canonicalState(state),receipts:[]};
+    return {matchId,players:{left:leftId,right:rightId},state:canonicalState(state),receipts:[],publicLog:[]};
   }
   function view(record,actor){
     const side=sideOf(record,actor);if(!side)return null;
     const s=record.state,hidden=new Set(side==='left'?s.veiled||[]:[]);
     return {v:PROTOCOL,matchId:record.matchId,ruleId:s.ruleId,you:side,revision:s.revision,turn:s.turn,
       board:{typ:s.board.typ.map((v,i)=>hidden.has(i)?null:v),val:s.board.val.map((v,i)=>hidden.has(i)?null:v),runes:s.board.typ.map((_,i)=>{const r=s.board.runes?.[i];return !r||hidden.has(i)?null:{owner:r.owner,...safeNumbers(r,['amount','turns','resonanceTotal'])};})},veiled:[...hidden],
+      publicLog:s.ruleId==='faction-experiment-account-timed-v2'&&!hidden.size?(record.publicLog||[]):[],
       lockCol:side==='left'?s.lockCol??null:null,deadlineMs:s.clock?.deadlineMs??null,
       fighters:{left:viewFighter(s.fighters.left,side==='left'),right:viewFighter(s.fighters.right,side==='right')},
       result:s.result?{winner:s.result.winner,reason:s.result.reason}:null,
@@ -97,14 +130,14 @@ function createProtocol(rules){
     const method={swap:'swap',cast:'cast',faction:'factionAbility',item:'useItem'}[cmd.kind];
     const r=rules[method](record.state,{...cmd.payload,side,revision:cmd.revision},nowMs);
     if(!r.ok)return fail(r.reason);
-    const next={...record,state:canonicalState(r.state),receipts:[...record.receipts,{side,id:cmd.requestId,fingerprint,revision:r.state.revision}].slice(-MAX_RECEIPTS)};
-    // Events remain on server: arbitrary internal events may reveal concealed tiles or other private data.
+    const next=appendPublic(record,{...record,state:canonicalState(r.state),receipts:[...record.receipts,{side,id:cmd.requestId,fingerprint,revision:r.state.revision}].slice(-MAX_RECEIPTS)},r.events);
+    // Raw events remain on server; only bounded allowlisted public events are persisted.
     return {ok:true,duplicate:false,expectedRevision:record.state.revision,committedRevision:r.state.revision,record:next,view:view(next,actor)};
   }
   function expire(record,expectedRevision,nowMs){
     const r=rules.expireTurn(record.state,{side:record.state.turn,revision:expectedRevision},nowMs);
     if(!r.ok)return {ok:false,reason:r.reason,record};
-    return {ok:true,expectedRevision,committedRevision:r.state.revision,record:{...record,state:canonicalState(r.state)}};
+    return {ok:true,expectedRevision,committedRevision:r.state.revision,record:appendPublic(record,{...record,state:canonicalState(r.state)},r.events)};
   }
   return Object.freeze({createMatch,view,apply,expire});
 }
