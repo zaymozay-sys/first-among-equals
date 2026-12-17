@@ -10,11 +10,11 @@ permissions:
 jobs:
   study:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        study: [local, none, lightning, fire, square, transmute, heal, pierce, strike, mirror, tide, sacrifice, temper, fury, chaos]
+        study: [focused-chaos, focused-lightning, focused-pierce, focused-tide]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
