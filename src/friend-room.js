@@ -72,6 +72,9 @@ window.openFriendRoom=function(){
   #friend-room .battle-log summary{cursor:pointer;font-weight:bold}
   #friend-room .battle-log ol{padding-left:20px;margin:4px 0}
   #friend-room .match-stats{grid-column:1/-1;text-align:left;font-size:12px;color:#ebd9b5;background:#151b25;border:1px solid #675334;border-radius:6px;padding:5px 8px}
+  #friend-room .history-list{text-align:left;font-size:13px;max-height:40dvh;overflow:auto}
+  #friend-room .history-list article{padding:8px 6px;border-bottom:1px solid #675334;overflow-wrap:anywhere}
+  #friend-room .history-list small{display:block;color:#b9b3a8}
   #friend-room .match-stats summary{cursor:pointer;font-weight:bold}
   #friend-room .match-stats table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
   #friend-room .match-stats th,#friend-room .match-stats td{padding:3px 2px;border-bottom:1px solid #67533455;text-align:right;overflow-wrap:anywhere}
@@ -88,7 +91,7 @@ window.openFriendRoom=function(){
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
   <section hidden class="search-panel"><p>Поиск живого соперника</p><button class="secondary" data-action="cancel-search">Отменить поиск</button></section>
   <div class="turn-timer turn-clock" hidden></div><div class="turn-clock-meta" hidden></div><div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="grid"></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><details class="battle-log" hidden><summary>Последние события</summary><ol></ol></details><details class="match-stats" hidden><summary>Статистика боя</summary><p class="stats-coverage"></p><table><thead><tr><th scope="col">Показатель</th><th scope="col">Вы</th><th scope="col">Соперник</th></tr></thead><tbody></tbody></table></details><div class="tactical-targets" hidden><button data-action="seal">Отметить руны</button><button data-action="cw">↻ 90°</button><button data-action="ccw">↺ 90°</button></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button>
-  <button class="secondary" data-action="close">Закрыть</button>`;
+  <button class="secondary" data-action="history" hidden>История сражений</button><div class="history-list" hidden aria-label="История сражений"></div><button class="secondary" data-action="close">Закрыть</button>`;
   const [idle,waiting,searching]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
   const grid=box.querySelector('.grid'),battle=box.querySelector('.battle-layout');
@@ -333,6 +336,29 @@ window.openFriendRoom=function(){
   document.body.append(box);
   box.onclose=()=>{cancelFrames();window.removeEventListener('resize',stopOnResize);document.removeEventListener('visibilitychange',stopOnResize);clearTimeout(timer);clearInterval(clockInterval);box.remove()};
   box.showModal();
+  const historyButton=box.querySelector('[data-action=history]'),historyList=box.querySelector('.history-list');
+  let historyLoading=false;
+  async function loadHistory(){
+    if(historyLoading||busy||last!=='idle'||!box.open)return;
+    if(!historyList.hidden){historyList.hidden=true;return;}
+    historyLoading=true;historyButton.disabled=true;
+    try{
+      const r=await fetch('/api/v1/arena',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'history'}),signal:AbortSignal.timeout(9000)});
+      if(!r.ok)throw Error('history');
+      const data=await r.json();if(!Array.isArray(data.history))throw Error('history');
+      if(!box.open||last!=='idle')return;
+      const factionLabel={human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'},reasonLabel={hp:'по здоровью',surrender:'сдача','timeout-limit':'по времени','invalid-limit':'ошибочные ходы'};
+      historyList.replaceChildren(...data.history.slice(0,20).map(m=>{
+        const side=m.seat===0?'left':'right',win=m.winner===side,card=elem('article','');
+        card.append(elem('strong','',(win?'Победа':'Поражение')+' · '+(m.mode==='search'?'Арена равных':'Дружеский бой')),elem('small','',(factionLabel[m.factions?.[m.seat]]||'Герой')+' — '+(factionLabel[m.factions?.[1-m.seat]]||'Соперник')+' · '+(reasonLabel[m.reason]||m.reason)),elem('small','',new Date(m.finishedAt).toLocaleString('ru-RU')));
+        if(m.eloPreview){const delta=m.eloPreview[side]-m.eloPreview.base;card.append(elem('small','', 'Пробный Elo от 1000: '+(delta>0?'+':'')+delta+' (не начислен)'));}
+        return card;
+      }));
+      if(!data.history.length)historyList.append(elem('p','','Пока нет завершённых сражений.'));
+      historyList.hidden=false;
+    }catch{if(box.open&&last==='idle'){historyList.replaceChildren(elem('p','','Не удалось загрузить историю. Повторите попытку.'));historyList.hidden=false;}}
+    finally{historyLoading=false;historyButton.disabled=false;}
+  }
   async function run(action,move){
     if(busy||!box.open)return;
     if(action!=='status')cancelFrames();
@@ -365,6 +391,7 @@ window.openFriendRoom=function(){
       pending=null;
       retries=0;
       idle.hidden=data.state!=='idle';
+      historyButton.hidden=data.state!=='idle'||!data.historyAvailable;if(historyButton.hidden)historyList.hidden=true;
       waiting.hidden=data.state!=='waiting';
       searching.hidden=data.state!=='searching';
       box.querySelector('h2').textContent=data.state==='paired'&&data.mode==='search'?'Арена равных':'Дружеская арена';
@@ -407,6 +434,7 @@ window.openFriendRoom=function(){
     }
     if(action==='cancel-aim'){clearAim();note.textContent='Ваш ход';return;}
     if(action==='close')return box.close();
+    if(action==='history')return loadHistory();
     if(action==='copy'){
       try{await navigator.clipboard.writeText(code.value);note.textContent='Код скопирован'}
       catch{code.select();note.textContent='Скопируйте выделенный код'}
