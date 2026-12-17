@@ -112,6 +112,25 @@ function simulate(level,left,right,seed,first,disabledSide,disabledSpell){
  }
  return {winner:s.result?.winner||'draw',steps,uses,net};
 }
+// Paired independent confirmation: both factions in each pair are restricted
+// in turn, both seats, same board seed and same opening seat. Count matched
+// wins lost/gained rather than relying on unpaired raw win percentages.
+function focused(spell){
+ assert.ok(['chaos','lightning','pierce','tide'].includes(spell));
+ assert.equal(process.env.WIP_SPELL_LOOKAHEAD,'1');
+ const rows=[];let gained=0,lost=0,unchanged=0,drawPairs=0,uses=0,baseWins=0,restrictedWins=0;
+ for(const level of [41,91])for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)for(const seat of ['left','right'])for(const restricted of ['left','right'])for(let trial=0;trial<2;trial++){
+  if(spell==='pierce'&&level<61)continue;
+  const left=seat==='left'?factions[i]:factions[j],right=seat==='left'?factions[j]:factions[i],seed=1320000+trial*10000+level*100+i*4+j;
+  const a=simulate(level,left,right,seed,'left',restricted,'none'),b=simulate(level,left,right,seed,'left',restricted,spell);
+  const score=x=>x.winner==='draw'?.5:+(x.winner===restricted),x=score(a),y=score(b);
+  baseWins+=x;restrictedWins+=y;uses+=a.uses[spell];
+  if(x===y)unchanged++;else if(x>y)lost++;else gained++;
+  if(a.winner==='draw'||b.winner==='draw')drawPairs++;
+  rows.push({level,left,right,seed,restricted,base:a.winner,restrictedWinner:b.winner,baseUses:a.uses[spell]});
+ }
+ console.log('SPELL_FOCUSED '+JSON.stringify({spell,pairs:rows.length,games:rows.length*2,baseWins,restrictedWins,lost,gained,unchanged,drawPairs,uses,rows}));
+}
 function tournament(disabled){
  const row={games:0,wins:0,losses:0,draws:0,steps:0,uses:Object.fromEntries(spells.map(x=>[x,0])),net:Object.fromEntries(spells.map(x=>[x,0]))};
  const deep=process.env.WIP_SPELL_LOOKAHEAD==='1',levels=deep?[91]:disabled==='none'?[1,41,91]:[91];
@@ -127,4 +146,4 @@ function tournament(disabled){
  }
  console.log('SPELL_ABLATION '+JSON.stringify({disabled,levels,byLevel,lookahead:deep,repetitions,...row}));
 }
-const mode=process.argv[2]||'local';if(mode==='local')local();else if(mode==='none'||spells.includes(mode))tournament(mode);else throw Error('unknown study');
+const mode=process.argv[2]||'local';if(mode==='local')local();else if(mode.startsWith('focused-'))focused(mode.slice(8));else if(mode==='none'||spells.includes(mode))tournament(mode);else throw Error('unknown study');
