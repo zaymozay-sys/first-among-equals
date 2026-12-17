@@ -342,6 +342,18 @@ window.openFriendRoom=function(){
     }));
     actions(data,active);previous=data;
   }
+  // Replay only one consecutive, authenticated server revision. Never calculate a match or mutate local combat state.
+  async function playVisual(data){
+    const v=data.visual;if(!previous||previous.id!==data.id||data.revision!==previous.revision+1||v?.from!==previous.revision||v.to!==data.revision||!Array.isArray(v.frames)||!v.frames.length||v.frames.length>24||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const valid=v.frames.every(f=>Array.isArray(f.typ)&&f.typ.length===36&&Array.isArray(f.val)&&f.val.length===36&&f.typ.every((t,i)=>Number.isInteger(t)&&t>=-1&&t<=3&&(t===-1?f.val[i]===0:[1,3,5].includes(f.val[i])))&&Array.isArray(f.moves)&&f.moves.length<=36&&f.moves.every(m=>Array.isArray(m)&&m.length===2&&m.every(i=>Number.isInteger(i)&&i>=0&&i<36)));
+    if(!valid||grid.children.length!==36)return;
+    const duration=Math.max(25,Math.min(155,Math.floor(1400/v.frames.length)));grid.dataset.playing='true';grid.dataset.visualFrom=String(v.from);grid.dataset.visualTo=String(v.to);
+    for(const button of grid.children)button.disabled=true;for(const button of magic.querySelectorAll('button'))button.disabled=true;
+    try{for(const f of v.frames){if(!box.open)return;const animations=[];const dest=new Map(f.moves.map(([a,b])=>[b,a]));
+      for(let i=0;i<36;i++){const cell=grid.children[i],type=f.typ[i],value=f.val[i],old=cell.dataset.type;cell.replaceChildren();cell.dataset.type=String(type);cell.dataset.phase=f.phase;cell.removeAttribute('aria-pressed');if(type<0){cell.dataset.empty='true';if(old!=='-1')animations.push(cell.animate([{backgroundColor:'#ffda7455'},{backgroundColor:'transparent'}],{duration}).finished.catch(()=>{}));continue;}delete cell.dataset.empty;const gem=img('gems/'+colors[type]+'.webp');cell.append(gem);if(value>1)cell.append(elem('span','value','×'+value));if(dest.has(i)){const a=dest.get(i);animations.push(gem.animate([{transform:'translate('+((a%6-i%6)*110)+'%,'+((Math.floor(a/6)-Math.floor(i/6))*110)+'%)'},{transform:'translate(0,0)'}],{duration,easing:'ease-out'}).finished.catch(()=>{}));}else if(f.phase==='refill'||old!==String(type))animations.push(gem.animate([{opacity:.2,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}],{duration}).finished.catch(()=>{}));}
+      if(f.phase==='clear')sound('match');await Promise.race([Promise.all(animations),new Promise(resolve=>setTimeout(resolve,duration+30))]);
+    }}finally{delete grid.dataset.playing;grid.dataset.played=String(data.revision);}
+  }
   let drag=null,suppressClickUntil=0;
   grid.addEventListener('pointerdown',e=>{const cell=e.target.closest('button[data-index]');if(!cell||cell.disabled||busy||aim||!e.isPrimary||e.button!==0)return;drag={index:Number(cell.dataset.index),x:e.clientX,y:e.clientY,revision,pointer:e.pointerId};});
   grid.addEventListener('pointercancel',()=>{drag=null;});
@@ -377,7 +389,7 @@ window.openFriendRoom=function(){
       if(!r.ok)throw Error(r.status===401?'login':'offline');
       const data=await r.json();
       if(!['waiting','idle','paired','searching'].includes(data.state))throw Error();
-      retries=0;
+      const reconnected=retries>0;retries=0;
       idle.hidden=data.state!=='idle';
       waiting.hidden=data.state!=='waiting';
       searching.hidden=data.state!=='searching';
@@ -392,7 +404,7 @@ window.openFriendRoom=function(){
       }else if(data.state==='searching'){
         note.textContent='Ищем живого соперника… '+data.seconds+' с.';
       }else if(data.state==='paired'){
-        draw(data);
+        if(!reconnected)await playVisual(data);if(!box.open)return;draw(data);
       }else{
         input.value=code.value='';
         note.textContent=last==='paired'?'Комната закрыта.':last==='waiting'?'Приглашение больше не действует.':last==='searching'?'Поиск завершён. Можно начать новый.':'Код действует пять минут.';
@@ -419,6 +431,7 @@ window.openFriendRoom=function(){
       const payload=action==='seal'&&aim.target==='runes'&&aim.cells.length?{cells:[...aim.cells]}:aim.target==='wind'&&aim.cell!==undefined?{cell:aim.cell,dir:action==='cw'?1:-1}:null;
       if(!payload)return;clearAim();return run('faction',{...payload,revision});
     }
+    if(grid.dataset.playing==='true'&&action!=='close'&&action!=='sound'&&action!=='fullscreen')return;
     if(action==='cancel-aim'){clearAim();note.textContent='Ваш ход';return;}
     if(action==='sound'){try{if(typeof Sound!=='undefined'){Sound.setMuted(!Sound.muted);e.target.textContent=Sound.muted?'Звук: выкл':'Звук: вкл';}}catch{}return;}
     if(action==='fullscreen'){try{if(document.fullscreenElement)await document.exitFullscreen();else await box.requestFullscreen();}catch{}return;}

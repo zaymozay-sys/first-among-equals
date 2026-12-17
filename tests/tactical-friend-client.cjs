@@ -16,10 +16,10 @@ const makeSession=o=>{
   for(const [left,right] of [['human','lizard'],['dwarf','elf']]){
    const handler=require('../ops/psr/arena.cjs')((q,r)=>{r.writeHead(404);r.end();},async token=>token[0],Date.now,require('../src/queue.cjs').createQueue,makeSession,null,true,origin);
    const server=createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));
-   const contexts=[],pages=[],errors=[],requests=[];let drop=true;
+   const contexts=[],pages=[],errors=[],requests=[];let drop=true,traceCount=0;
    try{
     async function device(key,width){
-     const c=await browser.newContext({viewport:{width,height:width>700?720:850},reducedMotion:'reduce'});contexts.push(c);
+     const c=await browser.newContext({viewport:{width,height:width>700?720:850},reducedMotion:width>700&&dist?'no-preference':'reduce'});contexts.push(c);
      await c.route(origin+'/**',async route=>{
       const q=route.request();
       if(!dist&&q.url()===origin+'/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
@@ -37,7 +37,7 @@ const makeSession=o=>{
       if(q.url()!==origin+'/api/v1/arena')return route.abort();
       const data=q.postDataJSON();if(data.action==='faction'||data.action==='move')requests.push(data);
       const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/v1/arena',{method:'POST',body:q.postData(),headers:{origin,cookie:'__Host-wip='+key.repeat(64),'content-type':'application/json'}});
-      const body=await res.text();
+      const body=await res.text();const view=JSON.parse(body||'{}');if(view.visual){assert.equal(view.visual.to,view.revision);assert.equal(view.visual.from,view.revision-1);assert.ok(view.visual.frames.length<=24);const last=view.visual.frames.at(-1);assert.deepEqual(last.typ,view.board);assert.deepEqual(last.val,view.values);traceCount++;}
       if(drop&&data.action==='faction'&&res.ok){drop=false;return route.abort('connectionreset');}
       await route.fulfill({status:res.status,contentType:'application/json',body});
      });
@@ -75,9 +75,9 @@ const makeSession=o=>{
       await p.screenshot({path:'test-results/tactical-friend-client/'+fac+'.png',fullPage:true});
      }else{const board=await cells.evaluateAll(ns=>ns.map(n=>Number(n.dataset.type)));const move=Engine.legalMoves(board)[0];assert.ok(move);await cells.nth(move.a).click();await cells.nth(move.b).click();await sync(++rev);}
     }
-    assert.equal(activated.size,2);assert.ok(requests.length>=3);const duplicates=requests.filter(x=>x.requestId===requests[0].requestId);assert.equal(duplicates.length,2);assert.deepEqual(duplicates[0],duplicates[1]);
+    assert.equal(activated.size,2);assert.ok(traceCount>0,'server must send actual board timeline');assert.ok(requests.length>=3);const duplicates=requests.filter(x=>x.requestId===requests[0].requestId);assert.equal(duplicates.length,2);assert.deepEqual(duplicates[0],duplicates[1]);
     await b.reload();if(dist){await b.waitForFunction(()=>typeof window.openFriendRoom==='function');await b.evaluate(()=>window.openFriendRoom());}await sync(rev);assert.deepEqual(errors,[]);
-    console.log('TACTICAL_FRIEND_CLIENT '+JSON.stringify({left,right,rev,activated:[...activated],sameRequestRetry:true,reload:true}));
+    console.log('TACTICAL_FRIEND_CLIENT '+JSON.stringify({left,right,rev,activated:[...activated],sameRequestRetry:true,reload:true,traceCount}));
    }finally{for(const c of contexts)await c.close();await new Promise(r=>server.close(r));}
   }
  }finally{await browser.close();}
