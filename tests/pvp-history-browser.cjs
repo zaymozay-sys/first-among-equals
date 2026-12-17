@@ -10,7 +10,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright-core')
    page.on('pageerror',e=>errors.push(e.message));
    const script=readFileSync('src/friend-room.js','utf8');let historyRequests=0,available=true;
    await page.route('https://wiparena.ru/**',async route=>{
-    if(route.request().url()==='https://wiparena.ru/')return route.fulfill({contentType:'text/html',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
+    if(route.request().url()==='https://wiparena.ru/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
+    if(route.request().url()!=='https://wiparena.ru/api/v1/arena')return route.abort();
     const action=route.request().postDataJSON().action;
     if(action==='status')return route.fulfill({json:{state:'idle',historyAvailable:available}});
     assert.equal(action,'history');historyRequests++;
