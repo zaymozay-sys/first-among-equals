@@ -47,3 +47,6 @@ Tactical protocol 2 uses distinct SVG source assets for Vow, Resonance and Wind,
 
 ### Native stylesheet root cause
 Run 50184050725 diagnostic shows stylesheet rules loaded but no --board and no gold frame. Pinned PSR build sets media=print on all CSS except dock, activated by original PSRLoading (not loaded in independent network page). Reconstruct normal active stylesheet tags using the same exact pinned hrefs rather than copying deferred attributes. Regression asserts active screen media. No local engine loaded; no VPS changes. Await generated-package browser run.
+
+### Original promo PSR and mobile native menu
+Source recovery: original `/about/` HTML backup is separate from the game repository, with embedded artwork. `tools/update-tactical-promo.py` inserts the four shared descriptions, exact three new SVGs, unchanged venom WebP, approved Tide text into that source without altering its existing illustrations, links or sections; output explicitly marked upcoming update. No deployment. Native stage CSS activation verified: square 500.8125 px / 324.609375 px, zero horizontal overflow, matching art and gem proportions on desktop and mobile. Run 50184529738 failed only mobile surrender visibility. Preserve original dock-menu button and toggle existing dock-open state. New tests pending; visual parity of all panels still incomplete.
