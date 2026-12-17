@@ -59,6 +59,8 @@ jobs:
           npm install --prefix staging-bundle/server --ignore-scripts --save-exact pg@8.13.1 nodemailer@8
           test -f staging-bundle/server/package-lock.json
           test -f staging-bundle/client/index.html
+          test -f staging-bundle/client/network-battle.html
+          node --check staging-bundle/client/psr-network-battle.js
           test -f staging-bundle/client/arena-art/gems/board.webp
       - name: Test full generated stage battle UI
         run: |

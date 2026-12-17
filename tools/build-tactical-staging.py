@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble QA artifacts only; never install or deploy. Pinned cloud source."""
 from pathlib import Path
-import sys, shutil, subprocess, json
+import sys, shutil, subprocess, json, re
 repo=Path(sys.argv[1]).resolve()
 cloud=Path(sys.argv[2]).resolve()
 client=Path(sys.argv[3]).resolve()
@@ -52,7 +52,20 @@ subprocess.run([sys.executable,str(accounts/'bundle.py'),str(web)],check=True)
 patch(web/'psr-isolation.js'," window.fetch=()=>Promise.reject(new Error('Offline original-battle test'));"," const stageArenaFetch=window.fetch.bind(window);\n window.fetch=(url,opts)=>location.origin==='https://qa.wiparena.ru'&&url==='/api/v1/arena'&&opts?.method==='POST'?stageArenaFetch(url,opts):Promise.reject(new Error('Offline original-battle test'));")
 patch(web/'index.html',"connect-src https://wiparena.ru/api/v1/;","connect-src https://qa.wiparena.ru/api/v1/;")
 subprocess.run(['node',str(repo/'tools/pvp-client-parity.cjs'),str(web)],check=True)
-with (web/'psr-isolation.js').open('a') as f:f.write('\n;window.PSRNetworkOriginalArt=true;\n'+(repo/'src/friend-room.js').read_text())
+# Build the network page from the actual original HM main and its own stylesheets.
+# Keep the native offline game untouched, and never load its local battle engine here.
+html=(web/'index.html').read_text()
+main=re.findall(r'<main class="game"[^>]*>[\s\S]*?</main>',html)
+if len(main)!=1:raise ValueError('original battle main not found')
+links=[]
+for name in ['style','battle-dock','ui-theme','battle-finish']:
+ matches=re.findall(r'<link\b[^>]*href="css/'+name+r'\.css(?:\?[^"]*)?"[^>]*>',html)
+ if len(matches)!=1:raise ValueError('original stylesheet '+name)
+ links+=matches
+room=(repo/'src/friend-room.js').read_text()
+(web/'network-battle.html').write_text('<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="connect-src https://qa.wiparena.ru/api/v1/; object-src \'none\'; worker-src \'none\'; form-action \'none\'"><title>Первый среди равных — сетевая арена</title>'+''.join(links)+'</head><body class="mode-map"><template id="psr-native-template">'+main[0]+'</template><script src="js/sound.js" defer></script><script src="psr-network-battle.js" defer></script></body></html>')
+(web/'psr-network-battle.js').write_text('window.PSRNetworkOriginalArt=true;window.PSRNativeBattlePage=true;\n'+room+'\nwindow.openFriendRoom();\n')
+with (web/'psr-isolation.js').open('a') as f:f.write('\n;window.PSRNetworkOriginalArt=true;window.PSRNativeBattleEntry=true;\n'+room)
 art=web/'arena-art';art.mkdir(exist_ok=True)
 for name in ['gems','heroes','spells','items']:copy(repo/'public/art'/name,art/name)
 shutil.rmtree(accounts)

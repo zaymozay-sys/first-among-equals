@@ -1,5 +1,7 @@
 'use strict';
 window.openFriendRoom=function(){
+  if(window.PSRNativeBattleEntry){location.assign('/network-battle.html');return;}
+  const native=!!window.PSRNativeBattlePage;
   if(document.querySelector('#friend-room'))return;
   const box=document.createElement('dialog');
   box.id='friend-room';
@@ -206,9 +208,69 @@ window.openFriendRoom=function(){
   <button class="secondary" data-action="cancel">Отменить приглашение</button></section>
   <section hidden class="search-panel"><p>Поиск живого соперника</p><button class="secondary" data-action="cancel-search">Отменить поиск</button></section>
   <div class="turn-timer turn-clock" hidden></div><div class="turn-clock-meta" hidden></div><div class="battle-layout" hidden><div class="fighter" data-seat="0"></div><div class="field-frame"><div class="grid"></div></div><div class="fighter" data-seat="1"></div><div class="magic"></div><div class="item-bag" aria-label="Расходники"></div><div class="tactical-targets" hidden><button data-action="seal">Отметить руны</button><button data-action="cw">↻ 90°</button><button data-action="ccw">↺ 90°</button></div><button class="secondary" data-action="cancel-aim" hidden>Отменить выбор цели</button></div><div class="result-panel" hidden><strong class="result-title"></strong><p class="rematch-status"></p><button data-action="rematch">Предложить реванш</button><button class="secondary" data-action="decline">Отказаться от реванша</button></div><div class="battle-footer"><button class="secondary" hidden data-action="surrender">Сдаться</button><button hidden data-action="leave">В главное меню</button><button class="secondary" data-action="sound">Звук</button><button class="secondary" data-action="fullscreen">Полный экран</button><button class="secondary" data-action="close">Закрыть</button></div>`;
+  if(native){
+    // The original HM main is extracted at package time. No original game.js,
+    // Profile, AI or local combat listeners are loaded in this document.
+    const old=box.querySelector('.battle-layout'),main=document.getElementById('psr-native-template').content.firstElementChild.cloneNode(true);
+    main.classList.add('battle-layout');main.hidden=true;main.querySelector('h1').textContent='Первый среди равных';
+    const legacyStyle=box.querySelector('style');legacyStyle.textContent=legacyStyle.textContent.replaceAll('#friend-room','#friend-room:not([data-native=true])');
+    const base=document.createElement('style');base.textContent=`
+      #friend-room[data-native=true]{position:fixed;inset:0;margin:0;border:0;border-radius:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:transparent;color:var(--text);overflow:auto;box-shadow:none}
+      #friend-room[data-native=true]::backdrop{background:transparent}
+      #friend-room[data-native=true]>h2{display:none}
+      #friend-room[data-native=true] [hidden]{display:none!important}
+      #friend-room[data-native=true] .game{margin:0 auto}
+      #friend-room[data-native=true] .grid{position:absolute;inset:0;touch-action:none;z-index:2}
+      #friend-room[data-native=true] .grid .tile{padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;outline-offset:-3px}
+      #friend-room[data-native=true] .grid .tile:disabled{cursor:default;opacity:1}
+      #friend-room[data-native=true] .grid .tile[aria-pressed=true] .gem{transform:scale(1.12);filter:brightness(1.25)}
+      #friend-room[data-native=true] .grid .gem{display:block;position:relative}
+      #friend-room[data-native=true] .grid .gem img{width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+      #friend-room[data-native=true] .grid .rune-mark{position:absolute;top:0;left:0;z-index:3;color:#ffe1a1;font-size:clamp(12px,2vmin,20px);text-shadow:0 1px 3px black;pointer-events:none}
+      #friend-room[data-native=true] .grid .rune-mark[data-owner=right]{color:#d9b2ff}
+      #friend-room[data-native=true] .fighter .stats-toggle{display:none}
+      #friend-room[data-native=true] .fighter .delta{color:#ff9c8c}
+      #friend-room[data-native=true] .fighter .delta[data-heal=true]{color:#80e6ac}
+      #friend-room[data-native=true] .fighter .delta:empty,#friend-room[data-native=true] .fighter .tactical-effects:empty{display:none}
+      #friend-room[data-native=true] .spellbar .slot-name{display:none}
+      #friend-room[data-native=true] .spellbar .slot-cost{position:absolute;right:2px;bottom:2px;font-size:10px;color:#ffebad;text-shadow:0 1px 2px #000}
+      #friend-room[data-native=true] .spellbar button[aria-pressed=true]{outline:2px solid #f7d287}
+      #friend-room[data-native=true] .tactical-targets,#friend-room[data-native=true] [data-action=cancel-aim]{position:fixed;z-index:30;bottom:8px;left:50%;transform:translateX(-50%);background:#2b1e14;border:1px solid #a98754;padding:5px;border-radius:6px}
+      #friend-room[data-native=true] .tactical-targets{display:flex;gap:5px;bottom:48px}
+      #friend-room[data-native=true] .battle-footer{display:contents}
+      #friend-room[data-native=true] .result-panel{position:fixed;z-index:40;top:50%;left:50%;transform:translate(-50%,-50%);max-width:90vw;width:360px;padding:20px;background:#2a2116;border:2px solid #b69255;border-radius:8px;text-align:center}
+      #friend-room[data-native=true] .result-panel button{margin:4px}
+      #friend-room[data-native=true] .enemy-col .ec-tile img{width:75%;height:75%;object-fit:contain}
+      #friend-room[data-native=true] .bar .btns{display:flex;flex-wrap:wrap;justify-content:center}
+      #friend-room[data-native=true] .bagbar .bagitem[data-state=empty]{opacity:.6}
+      body.psr-native-network.phone.mode-battle{--dock-actions:32px}
+      body.psr-native-network.phone.mode-battle #friend-room[data-native=true] .bar{display:flex!important;min-height:28px;margin:0}
+      body.psr-native-network.phone.mode-battle #friend-room[data-native=true] .bar .btns button{min-height:28px;padding:3px 5px;font-size:10px}
+      body.psr-native-network.phone.mode-battle #friend-room[data-native=true] .fighter .stats-toggle{display:none}
+    `;box.append(base);
+    const board=main.querySelector('#board');board.classList.add('field-frame');
+    const bg=document.createElement('div');bg.className='cell-bg';for(let i=0;i<36;i++)bg.append(document.createElement('i'));board.append(bg);
+    const glow=document.createElement('div');glow.className='turn-glow';for(let i=0;i<=6;i++)for(const axis of ['h','v']){const seam=document.createElement('i');seam.className='seam seam-'+axis;seam.style[axis==='h'?'top':'left']=(i*100/6)+'%';const light=document.createElement('b');light.style.animationDelay=(i*.22+(axis==='v'?.5:0))+'s';seam.append(light);glow.append(seam);}board.append(glow);
+    board.append(old.querySelector('.grid'));
+    for(const seat of [0,1])main.querySelector(seat===0?'#fighter-left':'#fighter-right').dataset.seat=String(seat);
+    // Keep the original native spellbar and bagbar, with network-owned controls.
+    main.querySelector('#spellbar').classList.add('magic');
+    main.querySelector('#bagbar').classList.add('item-bag');
+    main.querySelector('#status').remove();
+    const timerNode=box.querySelector('.turn-clock');timerNode.id='turn-timer';main.querySelector('#turn-timer').replaceWith(timerNode);
+    main.querySelector('.menu').hidden=true;main.querySelector('.log-wrap').hidden=true;
+    main.querySelector('.bar').replaceChildren();const buttons=document.createElement('span');buttons.className='btns';main.querySelector('.bar').append(buttons);
+    main.querySelector('.center').append(old.querySelector('.tactical-targets'),old.querySelector('[data-action=cancel-aim]'));
+    old.replaceWith(main);
+    const b=document.body;b.classList.add('psr-native-network','ui-columns','ui-modern','bt-gold');
+    const art={'bt3-board':'battle3-board-full','bt3-card':'battle3-card-frame','bt3-panel':'battle3-panel','bt3-slot-magic':'battle3-slot-magic','bt3-slot-item':'battle3-slot-item','bt3-turn':'battle3-turn-plate','bt3-crest':'battle3-turn-crest','battle-bg':'bg-battle'};
+    for(const [k,v] of Object.entries(art))b.style.setProperty('--'+k,"url('/art/ui/"+v+".webp')");
+    const resize=()=>b.classList.toggle('phone',innerWidth<=700||innerHeight<=540&&innerWidth<=1100);resize();window.addEventListener('resize',resize);
+  }
   const [idle,waiting,searching]=box.querySelectorAll('section'),[input,code]=box.querySelectorAll('input');
   const note=box.querySelector('p'),leave=box.querySelector('[data-action=leave]');
   const grid=box.querySelector('.grid'),battle=box.querySelector('.battle-layout');
+  function nativeMode(on){if(!native)return;box.dataset.native=String(on);document.body.classList.toggle('mode-battle',on);document.body.classList.toggle('mode-map',!on);if(on){note.id='status';note.className='status';battle.querySelector('.center').prepend(note);battle.querySelector('.bar .btns').append(box.querySelector('.battle-footer'));}else{note.removeAttribute('id');note.className='';box.insertBefore(note,idle);box.append(box.querySelector('.battle-footer'));}}
   const surrender=box.querySelector('[data-action=surrender]'),resultPanel=box.querySelector('.result-panel'),rematch=box.querySelector('[data-action=rematch]'),decline=box.querySelector('[data-action=decline]');
   const colors=['sapphire','ruby','emerald','onyx'],names=['Сапфир','Рубин','Изумруд','Обсидиан'];
   const img=(path,alt='')=>Object.assign(document.createElement('img'),{src:(window.PSRNetworkOriginalArt?'/art/':'/arena-art/')+path,alt});
@@ -230,17 +292,18 @@ window.openFriendRoom=function(){
   }
   function clearAim(){aim=undefined;selected=undefined;cancelAim.hidden=true;targetBar.hidden=true;for(const n of [...grid.children,...magic.children])n.setAttribute('aria-pressed','false');}
   function actions(data,active){
-    magic.replaceChildren();bag.replaceChildren(elem('strong','','Расходники:'));clearAim();
+    magic.replaceChildren();bag.replaceChildren();if(!native)bag.append(elem('strong','','Расходники:'));clearAim();
     const stock=data.options?.items||[];
-    if(!stock.length)bag.append(elem('span','','Пусто — соберите 5 камней в ряд'));
-    for(const item of stock){const [kind,tier]=item.key.split(':');if(!itemNames[kind])continue;const b=elem('button','');b.type='button';b.dataset.item=item.key;b.disabled=!active||!item.ready;
+    if(!stock.length&&!native)bag.append(elem('span','','Пусто — соберите 5 камней в ряд'));
+    for(const item of stock){const [kind,tier]=item.key.split(':');if(!itemNames[kind])continue;const b=elem('button','');b.type='button';b.dataset.item=item.key;b.disabled=!active||!item.ready;if(native)b.className='bagitem';
       const icons={block:'elx-block',ricochet:'elx-ricochet',stones:'elx-stones',venom:'elx-venom',cunning:'elx-cunning',health:'elx-health',leech:'elx-leech',swap:'elx-swap',power:'elx-power',fury:'elx-fury',defense:'elx-defense',scroll:'scroll',scrollregen:'scrollregen',scrollvenom:'scrollvenom'};
-      if(icons[kind]&&(window.PSRNetworkOriginalArt||['health','power','stones'].includes(kind)))b.append(img('items/'+icons[kind]+'.webp'));
+      if(icons[kind]&&(window.PSRNetworkOriginalArt||['health','power','stones'].includes(kind))){const icon=img('items/'+icons[kind]+'.webp');if(native)icon.className='item-icon';b.append(icon);}
       b.append(elem('span','',itemNames[kind]+' '+tier+' · '+item.count));b.onclick=()=>{if(!busy){clearAim();run('item',{key:item.key,revision});}};bag.append(b);
     }
-    for(const e of data.options?.effects||[])bag.append(elem('span','',itemNames[e.kind]+' · '+e.left+' х.'));
+    if(native){for(let i=stock.length;i<10;i++){const empty=elem('button','bagitem');empty.type='button';empty.disabled=true;empty.dataset.state='empty';empty.title='Свободное место в ранце';bag.append(empty);}}
+    for(const e of data.options?.effects||[])if(!native)bag.append(elem('span','',itemNames[e.kind]+' · '+e.left+' х.'));
 
-    const card=(key,label,ready,fn)=>{const b=elem('button','');b.type='button';b.dataset.spell=key;b.title=label;b.setAttribute('aria-label',label);if(key==='tide')b.title="Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.";b.disabled=!active||!ready;const parts=label.split(' · ');b.append(img('spells/'+key+'.webp'),elem('span','slot-name',parts[0]));if(parts[1])b.append(elem('span','slot-cost',parts[1]));b.onclick=()=>{if(busy)return;clearAim();fn(b)};magic.append(b);return b;};
+    const card=(key,label,ready,fn)=>{const b=elem('button','');b.type='button';b.dataset.spell=key;if(native){b.className='magic '+(key.startsWith('ability-')?'fac':key);b.classList.toggle('ready',!!ready&&active);b.dataset.kind=key;}b.title=label;b.setAttribute('aria-label',label);if(key==='tide')b.title="Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.";b.disabled=!active||!ready;const parts=label.split(' · ');const icon=img('spells/'+key+'.webp');if(native)icon.className='magic-icon';b.append(icon,elem('span','slot-name',parts[0]));if(parts[1])b.append(elem('span','slot-cost',parts[1]));b.onclick=()=>{if(busy)return;clearAim();fn(b)};magic.append(b);return b;};
     const choose=(b,value,hint)=>{aim=value;b.setAttribute('aria-pressed','true');cancelAim.hidden=false;note.textContent=hint;};
     for(const s of data.options?.spells||[]){if(!spellNames[s.spell])continue;card(s.spell,spellNames[s.spell]+' · '+s.cost,s.ready,b=>{
       if(s.spell==='tide')choose(b,{kind:'cast',spell:s.spell,from:null},'Прилив: выберите исходный цвет');
@@ -253,26 +316,28 @@ window.openFriendRoom=function(){
       else if(tactical(data)&&f.faction==='elf'){choose(b,{kind:'faction',target:'wind'},'Выберите квадрат 2×2 и направление');targetUI();}
       else if(a[0]==='growth')choose(b,{kind:'faction'},'Выберите камень для Дикого роста');else run('faction',{revision});
     });
+    if(native&&a){const fac=magic.querySelector('.fac');if(fac)magic.prepend(fac);[...magic.children].forEach((b,i)=>{if(i<10)b.dataset.key=String((i+1)%10);});}
   }
   function fighter(seat,data){
     const side=seat===0?'left':'right',f=data.fighters?.[side],card=box.querySelector('[data-seat="'+seat+'"]');
     card.dataset.own=String(seat===data.seat);
+    if(native){card.classList.toggle('left',seat===data.seat);card.classList.toggle('right',seat!==data.seat);card.classList.toggle('active',!data.result&&data.turn===side);card.classList.toggle('dead',data.hp[seat]<=0);}
     card.dataset.active=String(!data.result&&data.turn===side);
     const faction=['human','dwarf','elf','lizard'].includes(f?.faction)?f.faction:'human';
-    const portrait=img('heroes/'+faction+'-m-portrait.webp');portrait.className='portrait';
-    const title=elem('strong','name',(seat===data.seat?'Вы':'Соперник')+(Number.isFinite(f?.level)&&f.level>0?' · ур. '+f.level:''));
+    const portrait=img('heroes/'+faction+'-m-portrait.webp');portrait.className='portrait';const avatar=elem('div','avatar');avatar.append(portrait);
+    const title=elem(native?'div':'strong','name');const playerName=(seat===data.seat?'Вы':'Соперник');if(native){title.append(elem('span','fname',playerName),elem('span','hero-lvl','ур. '+(f?.level||1)));}else title.textContent=playerName+(Number.isFinite(f?.level)&&f.level>0?' · ур. '+f.level:'');
     const bar=elem('div','hpbar'),fill=elem('i','');const max=f?.max||data.hp[seat]||1;
     bar.setAttribute('role','meter');bar.setAttribute('aria-label','Здоровье');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(max));bar.setAttribute('aria-valuenow',String(Math.max(0,data.hp[seat])));
     fill.style.width=Math.max(0,Math.min(100,100*data.hp[seat]/max))+'%';bar.append(fill);
     const hp=elem('span','hptext',data.hp[seat]+' / '+max),counts=elem('div','counters');bar.append(hp);
-    colors.forEach((color,i)=>{const n=elem('span','counter');n.dataset.type=color;n.append(img('gems/'+color+'.webp',names[i]),elem('b','',String(f?.counts?.[color]||0)));counts.append(n)});
+    colors.forEach((color,i)=>{if(native&&i===3)return;const n=elem(native?'div':'span','counter');n.dataset.type=color;n.append(img('gems/'+color+'.webp',names[i]),elem('b','',String(f?.counts?.[color]||0)));counts.append(n)});
     const delta=previous&&previous.id===data.id&&data.revision===previous.revision+1&&!suppressEffects?data.hp[seat]-previous.hp[seat]:0;
     const feedback=elem('div','delta',delta?(delta>0?'+':'')+delta+' ОЗ':'');feedback.dataset.heal=String(delta>0);if(delta)feedback.classList.add('changed');
     const statline=elem('div','statline');
     const labels={power:'Сила',defense:'Броня',initiative:'Инициатива',block:'Блок',ricochet:'Рикошет',fury:'Ярость',cunning:'Хитрость',venom:'Яд',leech:'Вампиризм'};
     for(const [key,label] of Object.entries(labels)){const value=f?.stats?.[key];if(!Number.isFinite(value))continue;const stat=elem('span','sc');stat.title=label;stat.append(elem('span','',label),elem('b','',String(Math.round(value*100)/100)));statline.append(stat);}
     const statsButton=elem('button','stats-toggle',card.dataset.stats==='true'?'Скрыть характеристики':'Характеристики');statsButton.type='button';statsButton.setAttribute('aria-expanded',String(card.dataset.stats==='true'));statsButton.onclick=()=>{const show=card.dataset.stats!=='true';card.dataset.stats=String(show);statsButton.setAttribute('aria-expanded',String(show));statsButton.textContent=show?'Скрыть характеристики':'Характеристики';};
-    card.replaceChildren(portrait,title,bar,counts,statsButton,statline,feedback);
+    card.replaceChildren(native?avatar:portrait,title,bar,counts,statsButton,statline,feedback);
     if(tactical(data)){const effects=elem('div','tactical-effects');
       if(f?.vow)effects.append(elem('span','','Клятва: '+(f.vow.phase==='guard'?'защита':'контратака')+' · '+f.vow.bank+' ОЗ · '+f.vow.turns+' х.'));
       for(const l of f?.poison?.layers||[])effects.append(elem('span','','Яд: '+l.dmg+' ОЗ · '+l.turns+' х.'));
@@ -280,7 +345,7 @@ window.openFriendRoom=function(){
       if(f?.ward>0)effects.append(elem('span','','Защита: '+f.ward));
       if(f?.magic)effects.append(elem('span','','Шаровая молния'));
       for(const [key,e] of Object.entries(f?.elixirs||{}))if(itemNames[key]&&e.left>0)effects.append(elem('span','',itemNames[key]+' · '+e.left+' х.'));
-      card.append(effects);
+      card.append(effects);if(native&&seat!==data.seat){const col=battle.querySelector('#enemy-col');col.replaceChildren();const group=elem('div','ec-group');const badge=elem('div','ec-tile ability');badge.title=tacticalNames[faction]+' · '+f.charge+'/'+data.options?.chargeNeed;const art=img('spells/ability-'+abilities[faction][0]+'.webp');art.className='ec-art';badge.append(art,elem('b','',String(f.charge)));group.append(badge);for(const e of effects.children){const tile=elem('div','ec-tile buff');tile.title=e.textContent;tile.append(elem('i','ec-letter',e.textContent[0]));group.append(tile);}col.append(group);}
     }
   }
   let retries=0,timer,busy=false,id,last,revision,selected;
@@ -331,12 +396,12 @@ window.openFriendRoom=function(){
     fighter(0,data);fighter(1,data);
     selected=undefined;
     revision=data.revision;
-    grid.dataset.revision=revision;grid.dataset.inactive=String(!active);
+    grid.dataset.revision=revision;grid.dataset.inactive=String(!active);if(native)grid.parentElement.classList.toggle('enemy-turn',!active);
     grid.replaceChildren(...data.board.map((type,i)=>{
-      const cell=document.createElement('button');cell.type='button';cell.dataset.index=String(i);
+      const cell=document.createElement('button');cell.type='button';cell.dataset.index=String(i);if(native){cell.className='tile';cell.style.transform='translate('+((i%6)*100)+'%,'+(Math.floor(i/6)*100)+'%)';const corner={0:'tl',5:'tr',30:'bl',35:'br'}[i];if(corner)cell.classList.add('corner-'+corner);}
       cell.dataset.type=type===null?'':String(type);
       const value=data.values?.[i]||1;
-      if(Number.isInteger(type)&&type>=0&&type<4){cell.append(img('gems/'+colors[type]+'.webp'));if(value>1)cell.append(elem('span','value','×'+value));}
+      if(Number.isInteger(type)&&type>=0&&type<4){const gem=img('gems/'+colors[type]+'.webp'),wrap=native?elem('div','gem'):cell;wrap.append(gem);if(value>1)wrap.append(elem('span',native?'value mult x'+value:'value','×'+value));if(native)cell.append(wrap);}
       else if(type===-1)cell.dataset.empty='true';else{cell.dataset.hidden='true';cell.append(elem('span','veil-mark','Туман'));}
       if(!suppressEffects&&previous&&previous.id===data.id&&data.revision===previous.revision+1&&(previous.board[i]!==type||previous.values?.[i]!==data.values?.[i])){cell.classList.add('changed');if(type===-1)cell.classList.add('cleared');}
       const rune=tactical(data)&&data.runes?.[i];if(rune){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=rune.owner;mark.title='Руна · '+rune.turns+' х.';cell.append(mark);}
@@ -377,7 +442,7 @@ window.openFriendRoom=function(){
     const duration=Math.max(25,Math.min(155,Math.floor(1400/v.frames.length)));grid.dataset.playing='true';grid.dataset.visualFrom=String(v.from);grid.dataset.visualTo=String(v.to);
     for(const button of grid.children)button.disabled=true;for(const button of magic.querySelectorAll('button'))button.disabled=true;
     try{for(const f of v.frames){if(!box.open)return;const animations=[];const dest=new Map(f.moves.map(([a,b])=>[b,a]));
-      for(let i=0;i<36;i++){const cell=grid.children[i],type=f.typ[i],value=f.val[i],old=cell.dataset.type;cell.replaceChildren();cell.dataset.type=String(type);cell.dataset.phase=f.phase;cell.removeAttribute('aria-pressed');if(type<0){cell.dataset.empty='true';if(old!=='-1')animations.push(cell.animate([{backgroundColor:'#ffda7455'},{backgroundColor:'transparent'}],{duration}).finished.catch(()=>{}));continue;}delete cell.dataset.empty;const gem=img('gems/'+colors[type]+'.webp');cell.append(gem);if(value>1)cell.append(elem('span','value','×'+value));if(f.runes[i]){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=f.runes[i];cell.append(mark);}if(dest.has(i)){const a=dest.get(i);animations.push(gem.animate([{transform:'translate('+((a%6-i%6)*110)+'%,'+((Math.floor(a/6)-Math.floor(i/6))*110)+'%)'},{transform:'translate(0,0)'}],{duration,easing:'ease-out'}).finished.catch(()=>{}));}else if(f.phase==='refill'||old!==String(type))animations.push(gem.animate([{opacity:.2,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}],{duration}).finished.catch(()=>{}));}
+      for(let i=0;i<36;i++){const cell=grid.children[i],type=f.typ[i],value=f.val[i],old=cell.dataset.type;cell.replaceChildren();cell.dataset.type=String(type);cell.dataset.phase=f.phase;cell.removeAttribute('aria-pressed');if(type<0){cell.dataset.empty='true';if(old!=='-1')animations.push(cell.animate([{backgroundColor:'#ffda7455'},{backgroundColor:'transparent'}],{duration}).finished.catch(()=>{}));continue;}delete cell.dataset.empty;const gem=img('gems/'+colors[type]+'.webp'),wrap=native?elem('div','gem'):cell;wrap.append(gem);if(value>1)wrap.append(elem('span',native?'value mult x'+value:'value','×'+value));if(native)cell.append(wrap);if(f.runes[i]){const mark=elem('span','rune-mark','ᚱ');mark.dataset.owner=f.runes[i];cell.append(mark);}if(dest.has(i)){const a=dest.get(i);animations.push(gem.animate([{transform:'translate('+((a%6-i%6)*110)+'%,'+((Math.floor(a/6)-Math.floor(i/6))*110)+'%)'},{transform:'translate(0,0)'}],{duration,easing:'ease-out'}).finished.catch(()=>{}));}else if(f.phase==='refill'||old!==String(type))animations.push(gem.animate([{opacity:.2,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}],{duration}).finished.catch(()=>{}));}
       if(f.phase==='clear')sound('match');await Promise.race([Promise.all(animations),new Promise(resolve=>setTimeout(resolve,duration+30))]);
     }}finally{delete grid.dataset.playing;grid.dataset.played=String(data.revision);}
   }
@@ -386,7 +451,7 @@ window.openFriendRoom=function(){
   grid.addEventListener('pointercancel',()=>{drag=null;});
   grid.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.pointer!==e.pointerId||d.revision!==revision||busy||aim||grid.dataset.inactive!=='false')return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.max(Math.abs(dx),Math.abs(dy))<grid.clientWidth/6*.32)return;const horizontal=Math.abs(dx)>Math.abs(dy),step=horizontal?(dx>0?1:-1):(dy>0?6:-6),to=d.index+step;if(to<0||to>35||horizontal&&Math.floor(to/6)!==Math.floor(d.index/6)||grid.children[to]?.disabled)return;clearAim();suppressClickUntil=performance.now()+250;e.preventDefault();run('move',{a:d.index,b:to,revision});});
   document.body.append(box);
-  box.onclose=()=>{clearTimeout(timer);clearInterval(clockInterval);if(document.fullscreenElement===box)document.exitFullscreen().catch(()=>{});box.remove()};
+  box.onclose=()=>{clearTimeout(timer);clearInterval(clockInterval);if(document.fullscreenElement===box)document.exitFullscreen().catch(()=>{});box.remove();if(native)location.assign('/')};
   box.showModal();
   async function run(action,move){
     if(busy||!box.open)return;
@@ -423,7 +488,7 @@ window.openFriendRoom=function(){
       box.querySelector('h2').textContent=data.state==='paired'&&data.mode==='search'?'Арена равных':'Дружеская арена';
       leave.hidden=surrender.hidden=resultPanel.hidden=true;
       battle.hidden=data.state!=='paired';
-      box.dataset.battle=String(!battle.hidden);
+      box.dataset.battle=String(!battle.hidden);nativeMode(!battle.hidden);
       if(battle.hidden){revision=undefined;previous=undefined;clockEnd=null;paintClock();}
       if(data.state==='waiting'){
         code.value=data.code;
@@ -440,7 +505,7 @@ window.openFriendRoom=function(){
       if(idle.hidden)timer=setTimeout(()=>run('status'),3000);
     }catch(e){
       clockEnd=null;paintClock();
-      battle.hidden=idle.hidden=waiting.hidden=searching.hidden=leave.hidden=surrender.hidden=resultPanel.hidden=true;
+      battle.hidden=idle.hidden=waiting.hidden=searching.hidden=leave.hidden=surrender.hidden=resultPanel.hidden=true;nativeMode(false);
       if(e.message!=='login'&&box.open&&retries<20){
         note.textContent='Связь прервалась. Проверяем состояние комнаты…';
         // Legacy commands are never replayed. v2 retains the original request ID in memory.
