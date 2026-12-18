@@ -69,7 +69,10 @@ room=(repo/'src/friend-room.js').read_text()
 (web/'network-battle.html').write_text('<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="connect-src https://qa.wiparena.ru/api/v1/; object-src \'none\'; worker-src \'none\'; form-action \'none\'"><title>Первый среди равных — сетевая арена</title>'+''.join(links)+'</head><body class="mode-map"><template id="psr-native-template">'+main[0]+'</template><script src="js/sound.js" defer></script><script src="psr-network-battle.js" defer></script></body></html>')
 (web/'psr-network-battle.js').write_text('window.PSRNetworkOriginalArt=true;window.PSRNativeBattlePage=true;\n'+room+'\nwindow.openFriendRoom();\n')
 with (web/'psr-isolation.js').open('a') as f:f.write('\n;window.PSRNetworkOriginalArt=true;window.PSRNativeBattleEntry=true;\n'+room)
-for name in ['vow','resonance','wind']:copy(repo/'public/art/spells'/('ability-'+name+'.svg'),web/'art/spells'/('ability-'+name+'.svg'))
+for name in ['vow','resonance','wind']:
+ for suffix in ['.webp','-art.webp']:
+  filename='ability-'+name+suffix
+  copy(repo/'public/art/spells'/filename,web/'art/spells'/filename)
 copy(repo/'public/tactical-preview.html',web/'tactical-preview.html')
 art=web/'arena-art';art.mkdir(exist_ok=True)
 for name in ['gems','heroes','spells','items']:copy(repo/'public/art'/name,art/name)

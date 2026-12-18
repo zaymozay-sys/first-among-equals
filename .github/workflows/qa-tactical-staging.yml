@@ -5,6 +5,8 @@ on:
       - 'ops/psr/staging-*'
       - 'ops/psr/psr-stage.service'
       - 'src/friend-room.js'
+      - 'public/art/spells/ability-*.webp'
+      - 'public/tactical-preview.html'
       - 'tools/faction-pvp-experiment.cjs'
       - 'tools/faction-network-protocol.cjs'
       - 'tools/faction-account-session.cjs'
@@ -62,6 +64,11 @@ jobs:
           test -f staging-bundle/client/network-battle.html
           node --check staging-bundle/client/psr-network-battle.js
           test -f staging-bundle/client/arena-art/gems/board.webp
+          for ability in vow resonance wind; do
+            for suffix in .webp -art.webp; do
+              cmp "public/art/spells/ability-$ability$suffix" "staging-bundle/client/art/spells/ability-$ability$suffix"
+            done
+          done
       - name: Test full generated stage battle UI
         run: |
           npm install --no-save --ignore-scripts playwright-core

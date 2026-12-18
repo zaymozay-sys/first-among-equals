@@ -53,3 +53,6 @@ Source recovery: original `/about/` HTML backup is separate from the game reposi
 
 ### Fictional rune glyph (18 Dec)
 Replace historical Unicode rune on marked obsidian tiles with newly drawn crescent-and-lozenge SVG silhouette, same as HM. Both final views and intermediate frames use the fictional sign. No combat or protocol change. Painted WebP master assets prepared separately; not yet transferred into Git. New CI pending; no live change.
+
+### Painted artwork integration
+Six final WebP assets added, 256×256 icons and 960×1200 illustrations. Their Git blob hashes match the exported originals. Native and legacy tactical battle use the new WebP icons, unchanged venom and old skills; stage builder copies all six assets, preview and original-promo updater use full artwork. Native rune CSS also renders the fictional sign rather than the old glyph (legacy CSS is scoped away). No rules or production deployment changes. CI pending.
