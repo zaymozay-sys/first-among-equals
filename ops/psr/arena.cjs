@@ -2,8 +2,9 @@
 
 
 // Attach only to the PSR API. No player identifiers ever leave the server.
-module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/pvp-session.cjs').createPvpSession,store=null,tacticalQA=false){
-  if(tacticalQA&&process.env.WIP_TEST_DATABASE!=='disposable')throw Error('Disposable QA only');
+module.exports=function arena(handler,identify,now=Date.now,createQueue=require('./queue.cjs').createQueue,createSession=require('./src/pvp-session.cjs').createPvpSession,store=null,tacticalQA=false,origin='https://wiparena.ru'){
+  if(tacticalQA&&process.env.WIP_TEST_DATABASE!=='disposable'&&!(process.env.WIP_TACTICAL_STAGE==='isolated'&&origin==='https://qa.wiparena.ru'))throw Error('Isolated QA only');
+  if(origin!=='https://wiparena.ru'&&!(tacticalQA&&origin==='https://qa.wiparena.ru'))throw Error('Invalid arena origin');
   function restore(saved){
     const q=createQueue(),rooms=new Map(),choices=new Map(saved?.choices||[]);
     if(saved){
@@ -35,7 +36,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'private, no-store'});
       res.end(JSON.stringify(data));
     };
-    if(req.method!=='POST'||req.headers.origin!=='https://wiparena.ru')return respond(403);
+    if(req.method!=='POST'||req.headers.origin!==origin)return respond(403);
     if(req.headers['content-type']!=='application/json')return respond(415);
     const token=(req.headers.cookie||'').match(/(?:^|;\s*)__Host-wip=([a-f0-9]{64})(?:;|$)/)?.[1];
     if(!token)return respond(401);
@@ -151,7 +152,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       if(room){
         const entry=rooms.get(room),seat=room.players.indexOf(user),v=entry.game.view(seat===0?'left':'right');
         return reply(200,{state:'paired',mode:room.kind,id:room.id,seat:room.players.indexOf(user),
-          ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
+          ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes,visual:v.visual,abilityFx:v.abilityFx}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
       }
       if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});

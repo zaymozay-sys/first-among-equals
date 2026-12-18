@@ -19,8 +19,8 @@ async function test(){
         if(req.url()===origin+'/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body><script>'+script+';openFriendRoom()</script>'});
         if(req.url().startsWith(origin+'/arena-art/')){
           const path=req.url().slice((origin+'/arena-art/').length);
-          if(!/^(gems|heroes|spells|items)\/[a-z-]+\.webp$/.test(path))return route.abort();
-          return route.fulfill({contentType:'image/webp',body:readFileSync('public/art/'+path)});
+          if(!/^(gems|heroes|spells|items)\/[a-z-]+\.(webp|svg)$/.test(path))return route.abort();
+          return route.fulfill({contentType:path.endsWith('.svg')?'image/svg+xml':'image/webp',body:readFileSync('public/art/'+path)});
         }
         if(req.url()!==origin+'/api/v1/arena')return route.abort();
         const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/v1/arena',{
@@ -63,11 +63,11 @@ async function test(){
       assert.ok(await page.locator('.magic [data-spell=strike]').count());
       await page.locator('.grid img').first().evaluate(img=>img.decode());
       const geometry=await page.locator('#friend-room').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
-      assert.ok(geometry.scroll<=geometry.width+1,'arena must not overflow horizontally');
+      assert.ok(geometry.scroll<=geometry.width+1,'arena must not overflow horizontally: '+JSON.stringify(geometry));
     }
     const move=require('../vendor/game-core/src/engine.cjs').legalMoves(board)[0];
-    await cells.nth(move.a).click();
-    await cells.nth(move.b).click();
+    const from=await cells.nth(move.a).boundingBox(),to=await cells.nth(move.b).boundingBox();assert.ok(from&&to);
+    await first.mouse.move(from.x+from.width/2,from.y+from.height/2);await first.mouse.down();await first.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:5});await first.mouse.up();
     await first.getByText(/Связь прервалась/).waitFor();
     const snapshot=async page=>{
       await page.locator('.grid[data-revision="1"]').waitFor();

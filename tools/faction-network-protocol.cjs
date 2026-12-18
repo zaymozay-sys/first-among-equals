@@ -61,7 +61,39 @@ function canonicalState(s){
     return v;
   }));
 }
-function createProtocol(rules){
+// Opt-in staging-only frames: expose only bounded public board data, never raw events.
+function visualTrace(before,after,events){
+  if(before.veiled?.length||after.veiled?.length||before.lockCol!=null||after.lockCol!=null)return null;
+  const frames=events.filter(e=>e.kind==='visual-frame');if(!frames.length||frames.length>24)return null;
+  const clean=[];
+  for(const f of frames){if(!['swap','clear','down','right','refill','spell','wind'].includes(f.phase)||!Array.isArray(f.typ)||f.typ.length!==36||!Array.isArray(f.val)||f.val.length!==36||!f.typ.every((t,i)=>integer(t,-1,3)&&(t===-1?f.val[i]===0:[1,3,5].includes(f.val[i])))||!Array.isArray(f.runes)||f.runes.length!==36||!f.runes.every((owner,i)=>owner===null||(f.typ[i]===3&&['left','right'].includes(owner)))||!Array.isArray(f.moves)||f.moves.length>36||!f.moves.every(m=>Array.isArray(m)&&m.length===2&&m.every(i=>integer(i,0,35))))return null;
+    clean.push({phase:f.phase,typ:[...f.typ],val:[...f.val],runes:[...f.runes],moves:f.moves.map(m=>[...m])});}
+  const last=clean.at(-1);if(last.typ.some((t,i)=>t!==after.board.typ[i]||last.val[i]!==after.board.val[i]))return null;
+  return {from:before.revision,to:after.revision,frames:clean};
+}
+// A separate bounded visual-only packet, including free abilities with no board frames.
+function abilityTrace(before,after,events,cmd,side){
+  if(before.veiled?.length||after.veiled?.length||before.lockCol!=null||after.lockCol!=null)return null;
+  const fx=[],other=side==='left'?'right':'left';
+  const push=(kind,owner,extra={})=>{if(fx.length<12&&['left','right'].includes(owner))fx.push({kind,side:owner,...extra});};
+  if(cmd.kind==='faction'){
+    const faction=before.fighters[side].faction;
+    if(faction==='human')push('vow-arm',side);
+    if(faction==='dwarf')push('rune-seal',side,{cells:[...cmd.payload.cells]});
+    if(faction==='elf'){const i=cmd.payload.cell;push('wind',side,{cells:[i,i+1,i+7,i+6],dir:cmd.payload.dir});}
+  }
+  for(const e of events){
+    if(e.kind==='rune-wave'&&e.resonated)push('rune-resonance',e.side);
+    else if(e.kind==='rune-wave'&&e.triggered)push('rune-hit',e.side);
+    if(e.kind==='hit'&&e.side===side&&e.target===other)for(const h of e.hit?.qaEffects||[]){
+      if(h.kind==='vow-counter'&&h.who==='attacker'&&integer(h.amount,1,Number.MAX_SAFE_INTEGER))push('vow-counter',side,{amount:h.amount});
+      if(h.kind==='vow-guard'&&h.who==='target'&&integer(h.amount,1,Number.MAX_SAFE_INTEGER))push('vow-guard',other,{amount:h.amount});
+    }
+  }
+  return fx.length?{from:before.revision,to:after.revision,fx}:null;
+}
+function createProtocol(rules,{visual=false}={}){
+  if(visual&&rules?.ruleId!=='faction-experiment-account-timed-v2')throw Error('Visual protocol restricted to staging rule');
   if(!rules||typeof rules.ruleId!=='string')throw new TypeError('Rules required');
   const sideOf=(record,actor)=>typeof actor==='string'?(actor===record.players.left?'left':actor===record.players.right?'right':null):null;
   function createMatch({matchId,leftId,rightId,state}={}){
@@ -75,6 +107,8 @@ function createProtocol(rules){
       board:{typ:s.board.typ.map((v,i)=>hidden.has(i)?null:v),val:s.board.val.map((v,i)=>hidden.has(i)?null:v),runes:s.board.typ.map((_,i)=>{const r=s.board.runes?.[i];return !r||hidden.has(i)?null:{owner:r.owner,...safeNumbers(r,['amount','turns','resonanceTotal'])};})},veiled:[...hidden],
       lockCol:side==='left'?s.lockCol??null:null,deadlineMs:s.clock?.deadlineMs??null,
       fighters:{left:viewFighter(s.fighters.left,side==='left'),right:viewFighter(s.fighters.right,side==='right')},
+      ...(visual&&record.visual?.to===s.revision&&!hidden.size&&s.lockCol==null?{visual:record.visual}:{}),
+      ...(visual&&record.abilityFx?.to===s.revision&&!hidden.size&&s.lockCol==null?{abilityFx:record.abilityFx}:{}),
       result:s.result?{winner:s.result.winner,reason:s.result.reason}:null,
       streaks:s.streaks?{left:safeNumbers(s.streaks.left,['invalid','skips']),right:safeNumbers(s.streaks.right,['invalid','skips'])}:null};
   }
@@ -98,13 +132,14 @@ function createProtocol(rules){
     const r=rules[method](record.state,{...cmd.payload,side,revision:cmd.revision},nowMs);
     if(!r.ok)return fail(r.reason);
     const next={...record,state:canonicalState(r.state),receipts:[...record.receipts,{side,id:cmd.requestId,fingerprint,revision:r.state.revision}].slice(-MAX_RECEIPTS)};
-    // Events remain on server: arbitrary internal events may reveal concealed tiles or other private data.
+    if(visual){next.visual=visualTrace(record.state,next.state,r.events);next.abilityFx=abilityTrace(record.state,next.state,r.events,cmd,side);}
+    // Raw events remain on server: only validated symmetric board frames can be exposed.
     return {ok:true,duplicate:false,expectedRevision:record.state.revision,committedRevision:r.state.revision,record:next,view:view(next,actor)};
   }
   function expire(record,expectedRevision,nowMs){
     const r=rules.expireTurn(record.state,{side:record.state.turn,revision:expectedRevision},nowMs);
     if(!r.ok)return {ok:false,reason:r.reason,record};
-    return {ok:true,expectedRevision,committedRevision:r.state.revision,record:{...record,state:canonicalState(r.state)}};
+    return {ok:true,expectedRevision,committedRevision:r.state.revision,record:{...record,state:canonicalState(r.state),...(visual?{visual:null,abilityFx:null}:{})}};
   }
   return Object.freeze({createMatch,view,apply,expire});
 }
