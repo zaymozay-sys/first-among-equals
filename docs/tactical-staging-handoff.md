@@ -50,3 +50,6 @@ Run 50184050725 diagnostic shows stylesheet rules loaded but no --board and no g
 
 ### Original promo PSR and mobile native menu
 Source recovery: original `/about/` HTML backup is separate from the game repository, with embedded artwork. `tools/update-tactical-promo.py` inserts the four shared descriptions, exact three new SVGs, unchanged venom WebP, approved Tide text into that source without altering its existing illustrations, links or sections; output explicitly marked upcoming update. No deployment. Native stage CSS activation verified: square 500.8125 px / 324.609375 px, zero horizontal overflow, matching art and gem proportions on desktop and mobile. Run 50184529738 failed only mobile surrender visibility. Preserve original dock-menu button and toggle existing dock-open state. New tests pending; visual parity of all panels still incomplete.
+
+### Fictional rune glyph (18 Dec)
+Replace historical Unicode rune on marked obsidian tiles with newly drawn crescent-and-lozenge SVG silhouette, same as HM. Both final views and intermediate frames use the fictional sign. No combat or protocol change. Painted WebP master assets prepared separately; not yet transferred into Git. New CI pending; no live change.
