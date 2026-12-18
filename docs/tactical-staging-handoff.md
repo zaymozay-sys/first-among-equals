@@ -56,3 +56,6 @@ Replace historical Unicode rune on marked obsidian tiles with newly drawn cresce
 
 ### Painted artwork integration
 Six final WebP assets added, 256×256 icons and 960×1200 illustrations. Their Git blob hashes match the exported originals. Native and legacy tactical battle use the new WebP icons, unchanged venom and old skills; stage builder copies all six assets, preview and original-promo updater use full artwork. Native rune CSS also renders the fictional sign rather than the old glyph (legacy CSS is scoped away). No rules or production deployment changes. CI pending.
+
+### Confirmed national ability effects
+Server sends a separate bounded cosmetic packet for accepted faction commands (vow shield, exact rune targets, exact wind rotation) and real guarded/counter hits, rune hits and resonance. No raw events or hidden board data, no changes to rules/timer. Client uses non-blocking gold/blue shield, amber-violet runes and green wind effects over the original board and fighters, with the painted icons. Consecutive revisions only, no replay on refresh or reconnect; reduced motion skips overlays. Tests check both clients receive identical effect packets and consecutive revision handling. New CI pending; not deployed.

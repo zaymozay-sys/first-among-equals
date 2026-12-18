@@ -462,6 +462,41 @@ window.openFriendRoom=function(){
     actions(data,active);previous=data;
   }
   // Replay only one consecutive, authenticated server revision. Never calculate a match or mutate local combat state.
+  // Cosmetic only: server-confirmed, consecutive revision; never mutate game state.
+  const effectStyle=elem('style','');
+  effectStyle.textContent=`
+    #friend-room .ability-fx{position:fixed;pointer-events:none;z-index:48;box-sizing:border-box;transform-origin:center;display:grid;place-items:center;isolation:isolate}
+    #friend-room .ability-fx img{position:absolute;inset:10%;width:80%;height:80%;object-fit:contain;border-radius:50%;opacity:.8;mix-blend-mode:screen}
+    #friend-room .ability-fx[data-kind^=vow]{border:3px solid #c0eaff;border-radius:46% 46% 60% 60%;background:radial-gradient(ellipse,#e8f5ff48,#368dd325 55%,transparent 75%);box-shadow:inset 0 0 18px #9be4ff,0 0 24px #68c6ff}
+    #friend-room .ability-fx[data-kind=vow-counter]{border-color:#ffe5a0;box-shadow:inset 0 0 22px #fff4bc,0 0 32px #f0b550}
+    #friend-room .ability-fx[data-kind^=rune]{border:2px solid #efd08a;border-radius:16%;background:radial-gradient(ellipse,#f5db9f66,#ba79f127 60%,transparent);box-shadow:inset 0 0 18px #ffe8b4,0 0 22px #c696f8}
+    #friend-room .ability-fx[data-kind=rune-resonance]{border:3px double #fff1c9;box-shadow:0 0 30px #e4b3ff,inset 0 0 18px #f6d38a}
+    #friend-room .ability-fx[data-kind=wind]{border:4px solid transparent;border-top-color:#d9ffce;border-right-color:#65d9a2;border-radius:50%;background:conic-gradient(from 0deg,transparent,#71ef9f4d,transparent,#b5ffe65e,transparent);box-shadow:0 0 16px #69e3a466}
+    #friend-room .ability-fx-label{position:relative;z-index:1;color:#fff3cf;font:bold clamp(11px,1.7vw,18px) Georgia;text-shadow:0 2px 4px #000,0 0 5px #000;text-align:center;padding:2px 5px;background:#100d17a0;border-radius:3px}
+  `;box.append(effectStyle);
+  function playAbilityFx(data){
+    const v=data.abilityFx;if(!tactical(data)||!previous||previous.id!==data.id||data.revision!==previous.revision+1||v?.from!==previous.revision||v.to!==data.revision||!Array.isArray(v.fx)||!v.fx.length||v.fx.length>12)return;
+    const labels={'vow-arm':'Клятва возмездия','vow-guard':'Поглощение','vow-counter':'Возмездие','rune-seal':'Резонанс рун','rune-hit':'Руна','rune-resonance':'Резонанс','wind':'Лесной ветер'};
+    const valid=v.fx.every(e=>Object.hasOwn(labels,e.kind)&&['left','right'].includes(e.side)&&(!['rune-seal','wind'].includes(e.kind)||(Array.isArray(e.cells)&&e.cells.length>0&&e.cells.length<=(e.kind==='wind'?4:2)&&new Set(e.cells).size===e.cells.length&&e.cells.every(i=>Number.isInteger(i)&&i>=0&&i<36)))&&(e.kind!=='wind'||e.cells.length===4&&[-1,1].includes(e.dir)));
+    if(!valid||grid.children.length!==36)return;
+    grid.dataset.fxRevision=String(data.revision);grid.dataset.fxKinds=v.fx.map(e=>e.kind).join(',');
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    // One overlay per confirmed event/target; cap visual load. No blocking or timer changes.
+    for(const e of v.fx.slice(0,6)){
+      const owner=e.side==='left'?0:1,enemy=1-owner;
+      const rects=e.cells?e.cells.map(i=>grid.children[i].getBoundingClientRect()):[box.querySelector('[data-seat="'+(['rune-hit','rune-resonance','vow-counter'].includes(e.kind)?enemy:owner)+'"]').getBoundingClientRect()];
+      const targets=e.kind==='wind'?[{left:Math.min(...rects.map(r=>r.left)),top:Math.min(...rects.map(r=>r.top)),right:Math.max(...rects.map(r=>r.right)),bottom:Math.max(...rects.map(r=>r.bottom))}]:rects;
+      for(const r of targets){
+        if(r.right-r.left<1||r.bottom-r.top<1)continue;
+        const node=elem('div','ability-fx');node.dataset.kind=e.kind;node.setAttribute('aria-hidden','true');Object.assign(node.style,{left:r.left+'px',top:r.top+'px',width:(r.right-r.left)+'px',height:(r.bottom-r.top)+'px'});
+        const id=e.kind.startsWith('vow')?'vow':e.kind.startsWith('rune')?'resonance':'wind';
+        if(e.kind!=='wind')node.append(img('spells/ability-'+id+'.webp'));
+        if(e.kind!=='rune-seal'&&e.kind!=='wind')node.append(elem('span','ability-fx-label',labels[e.kind]+(Number.isSafeInteger(e.amount)?' · '+e.amount:'')));
+        box.append(node);const motion=e.kind==='wind'?[{opacity:0,transform:'scale(.8) rotate(0deg)'},{opacity:.95,offset:.22},{opacity:0,transform:'scale(1.12) rotate('+e.dir*180+'deg)'}]:[{opacity:0,transform:'scale(.76)'},{opacity:.95,transform:'scale(1.02)',offset:.25},{opacity:0,transform:'scale(1.12)'}];
+        try{node.animate(motion,{duration:e.kind==='wind'?630:850,easing:'ease-out'}).finished.catch(()=>{}).finally(()=>node.remove());}catch{node.remove();}
+      }
+    }
+  }
   async function playVisual(data){
     const v=data.visual;if(!previous||previous.id!==data.id||data.revision!==previous.revision+1||v?.from!==previous.revision||v.to!==data.revision||!Array.isArray(v.frames)||!v.frames.length||v.frames.length>24||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const valid=v.frames.every(f=>Array.isArray(f.typ)&&f.typ.length===36&&Array.isArray(f.val)&&f.val.length===36&&f.typ.every((t,i)=>Number.isInteger(t)&&t>=-1&&t<=3&&(t===-1?f.val[i]===0:[1,3,5].includes(f.val[i])))&&Array.isArray(f.runes)&&f.runes.length===36&&f.runes.every((owner,i)=>owner===null||(f.typ[i]===3&&['left','right'].includes(owner)))&&Array.isArray(f.moves)&&f.moves.length<=36&&f.moves.every(m=>Array.isArray(m)&&m.length===2&&m.every(i=>Number.isInteger(i)&&i>=0&&i<36)));
@@ -523,7 +558,7 @@ window.openFriendRoom=function(){
       }else if(data.state==='searching'){
         note.textContent='Ищем живого соперника… '+data.seconds+' с.';
       }else if(data.state==='paired'){
-        if(!reconnected)await playVisual(data);if(!box.open)return;suppressEffects=reconnected;try{draw(data,receivedAt);}finally{suppressEffects=false;}
+        if(!reconnected){playAbilityFx(data);await playVisual(data);}if(!box.open)return;suppressEffects=reconnected;try{draw(data,receivedAt);}finally{suppressEffects=false;}
       }else{
         input.value=code.value='';
         note.textContent=last==='paired'?'Комната закрыта.':last==='waiting'?'Приглашение больше не действует.':last==='searching'?'Поиск завершён. Можно начать новый.':'Код действует пять минут.';

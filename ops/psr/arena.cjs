@@ -152,7 +152,7 @@ module.exports=function arena(handler,identify,now=Date.now,createQueue=require(
       if(room){
         const entry=rooms.get(room),seat=room.players.indexOf(user),v=entry.game.view(seat===0?'left':'right');
         return reply(200,{state:'paired',mode:room.kind,id:room.id,seat:room.players.indexOf(user),
-          ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes,visual:v.visual}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
+          ...(tacticalQA?{protocol:v.v,ruleId:v.ruleId,runes:v.board.runes,visual:v.visual,abilityFx:v.abilityFx}:{}),revision:v.revision,turn:v.turn,deadlineMs:v.deadlineMs,serverNowMs:time,streaks:v.streaks,board:v.board.typ,values:v.board.val,fighters:v.fighters,options:v.options,hp:[v.fighters.left.hp,v.fighters.right.hp],result:v.result,rematch:v.result?{mine:entry.votes[seat],other:entry.votes[1-seat]}:null});
       }
       if(search)return reply(200,{state:'searching',seconds:Math.ceil((search.until-time)/1000)});
       if(invite)return reply(200,{state:'waiting',code:invite.code,seconds:Math.ceil((invite.until-time)/1000)});

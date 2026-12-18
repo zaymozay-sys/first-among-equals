@@ -71,6 +71,27 @@ function visualTrace(before,after,events){
   const last=clean.at(-1);if(last.typ.some((t,i)=>t!==after.board.typ[i]||last.val[i]!==after.board.val[i]))return null;
   return {from:before.revision,to:after.revision,frames:clean};
 }
+// A separate bounded visual-only packet, including free abilities with no board frames.
+function abilityTrace(before,after,events,cmd,side){
+  if(before.veiled?.length||after.veiled?.length||before.lockCol!=null||after.lockCol!=null)return null;
+  const fx=[],other=side==='left'?'right':'left';
+  const push=(kind,owner,extra={})=>{if(fx.length<12&&['left','right'].includes(owner))fx.push({kind,side:owner,...extra});};
+  if(cmd.kind==='faction'){
+    const faction=before.fighters[side].faction;
+    if(faction==='human')push('vow-arm',side);
+    if(faction==='dwarf')push('rune-seal',side,{cells:[...cmd.payload.cells]});
+    if(faction==='elf'){const i=cmd.payload.cell;push('wind',side,{cells:[i,i+1,i+7,i+6],dir:cmd.payload.dir});}
+  }
+  for(const e of events){
+    if(e.kind==='rune-wave'&&e.resonated)push('rune-resonance',e.side);
+    else if(e.kind==='rune-wave'&&e.triggered)push('rune-hit',e.side);
+    if(e.kind==='hit'&&e.side===side&&e.target===other)for(const h of e.hit?.qaEffects||[]){
+      if(h.kind==='vow-counter'&&h.who==='attacker'&&integer(h.amount,1,Number.MAX_SAFE_INTEGER))push('vow-counter',side,{amount:h.amount});
+      if(h.kind==='vow-guard'&&h.who==='target'&&integer(h.amount,1,Number.MAX_SAFE_INTEGER))push('vow-guard',other,{amount:h.amount});
+    }
+  }
+  return fx.length?{from:before.revision,to:after.revision,fx}:null;
+}
 function createProtocol(rules,{visual=false}={}){
   if(visual&&rules?.ruleId!=='faction-experiment-account-timed-v2')throw Error('Visual protocol restricted to staging rule');
   if(!rules||typeof rules.ruleId!=='string')throw new TypeError('Rules required');
@@ -87,6 +108,7 @@ function createProtocol(rules,{visual=false}={}){
       lockCol:side==='left'?s.lockCol??null:null,deadlineMs:s.clock?.deadlineMs??null,
       fighters:{left:viewFighter(s.fighters.left,side==='left'),right:viewFighter(s.fighters.right,side==='right')},
       ...(visual&&record.visual?.to===s.revision&&!hidden.size&&s.lockCol==null?{visual:record.visual}:{}),
+      ...(visual&&record.abilityFx?.to===s.revision&&!hidden.size&&s.lockCol==null?{abilityFx:record.abilityFx}:{}),
       result:s.result?{winner:s.result.winner,reason:s.result.reason}:null,
       streaks:s.streaks?{left:safeNumbers(s.streaks.left,['invalid','skips']),right:safeNumbers(s.streaks.right,['invalid','skips'])}:null};
   }
@@ -110,14 +132,14 @@ function createProtocol(rules,{visual=false}={}){
     const r=rules[method](record.state,{...cmd.payload,side,revision:cmd.revision},nowMs);
     if(!r.ok)return fail(r.reason);
     const next={...record,state:canonicalState(r.state),receipts:[...record.receipts,{side,id:cmd.requestId,fingerprint,revision:r.state.revision}].slice(-MAX_RECEIPTS)};
-    if(visual)next.visual=visualTrace(record.state,next.state,r.events);
+    if(visual){next.visual=visualTrace(record.state,next.state,r.events);next.abilityFx=abilityTrace(record.state,next.state,r.events,cmd,side);}
     // Raw events remain on server: only validated symmetric board frames can be exposed.
     return {ok:true,duplicate:false,expectedRevision:record.state.revision,committedRevision:r.state.revision,record:next,view:view(next,actor)};
   }
   function expire(record,expectedRevision,nowMs){
     const r=rules.expireTurn(record.state,{side:record.state.turn,revision:expectedRevision},nowMs);
     if(!r.ok)return {ok:false,reason:r.reason,record};
-    return {ok:true,expectedRevision,committedRevision:r.state.revision,record:{...record,state:canonicalState(r.state),...(visual?{visual:null}:{})}};
+    return {ok:true,expectedRevision,committedRevision:r.state.revision,record:{...record,state:canonicalState(r.state),...(visual?{visual:null,abilityFx:null}:{})}};
   }
   return Object.freeze({createMatch,view,apply,expire});
 }
